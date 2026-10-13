@@ -24,11 +24,11 @@ enum class NownDialog {
 /**
  * Owns app-level navigation and transient dialog state.
  *
- * Screen and onboarding position are saveable across Activity recreation.
- * Dialogs intentionally remain transient so an old confirmation is never
+ * Screen and onboarding position survive Activity recreation. Confirmation
+ * dialogs intentionally do not, so an old start/end confirmation is never
  * replayed after recreation or process restoration.
  */
-class NownAppState(
+class NownUiState(
     initialScreen: NownScreen,
     initialOnboardingScreen: Int = 0,
 ) {
@@ -46,24 +46,21 @@ class NownAppState(
         when (destination) {
             StartSessionDestination.APP_PICKER -> screen = NownScreen.APP_PICKER
             StartSessionDestination.CONFIRM -> dialog = NownDialog.START_CONFIRM
-            else -> destination.onboardingScreen()?.let { onboardingScreen ->
-                onboardingStartScreen = onboardingScreen
-                screen = NownScreen.ONBOARDING
-            }
+            else -> destination.onboardingScreen()?.let(::showOnboarding)
         }
     }
 
     fun consumePendingAction(
         action: PendingUiAction,
         sessionActive: Boolean,
-        startDestination: StartSessionDestination,
+        currentStartDestination: () -> StartSessionDestination,
     ) {
         when (action) {
             PendingUiAction.APP_PICKER -> screen = NownScreen.APP_PICKER
 
             PendingUiAction.START_CONFIRM -> {
                 screen = NownScreen.DASHBOARD
-                routeStartDestination(startDestination)
+                routeStartDestination(currentStartDestination())
             }
 
             PendingUiAction.END_CONFIRM -> {
@@ -73,17 +70,17 @@ class NownAppState(
                 }
             }
 
-            PendingUiAction.ONBOARDING_PUCK -> openOnboarding(1)
-            PendingUiAction.ONBOARDING_GUARD -> openOnboarding(2)
-            PendingUiAction.ONBOARDING_ACTIVITY -> openOnboarding(3)
-            PendingUiAction.ONBOARDING_HYPEROS -> openOnboarding(4)
+            PendingUiAction.ONBOARDING_PUCK -> showOnboarding(1)
+            PendingUiAction.ONBOARDING_GUARD -> showOnboarding(2)
+            PendingUiAction.ONBOARDING_ACTIVITY -> showOnboarding(3)
+            PendingUiAction.ONBOARDING_HYPEROS -> showOnboarding(4)
         }
     }
 
-    fun onSessionActiveChanged(active: Boolean) {
+    fun reconcileDialogWithSession(sessionActive: Boolean) {
         when {
-            active && dialog == NownDialog.START_CONFIRM -> dialog = null
-            !active && dialog == NownDialog.END_CONFIRM -> dialog = null
+            sessionActive && dialog == NownDialog.START_CONFIRM -> dialog = null
+            !sessionActive && dialog == NownDialog.END_CONFIRM -> dialog = null
         }
     }
 
@@ -91,7 +88,7 @@ class NownAppState(
         dialog = null
     }
 
-    fun openDashboard() {
+    fun showDashboard() {
         screen = NownScreen.DASHBOARD
     }
 
@@ -103,18 +100,18 @@ class NownAppState(
         screen = NownScreen.APP_PICKER
     }
 
-    fun completeOnboarding() {
+    fun finishOnboarding() {
         onboardingStartScreen = 0
         screen = NownScreen.DASHBOARD
     }
 
-    private fun openOnboarding(step: Int) {
+    private fun showOnboarding(step: Int) {
         onboardingStartScreen = step
         screen = NownScreen.ONBOARDING
     }
 
     companion object {
-        val Saver: Saver<NownAppState, List<String>> = Saver(
+        val Saver: Saver<NownUiState, List<String>> = Saver(
             save = { state ->
                 listOf(
                     state.screen.name,
@@ -122,9 +119,10 @@ class NownAppState(
                 )
             },
             restore = { saved ->
-                NownAppState(
-                    initialScreen = runCatching { NownScreen.valueOf(saved[0]) }
-                        .getOrDefault(NownScreen.DASHBOARD),
+                NownUiState(
+                    initialScreen = saved.firstOrNull()
+                        ?.let { runCatching { NownScreen.valueOf(it) }.getOrNull() }
+                        ?: NownScreen.DASHBOARD,
                     initialOnboardingScreen = saved.getOrNull(1)?.toIntOrNull() ?: 0,
                 )
             },
