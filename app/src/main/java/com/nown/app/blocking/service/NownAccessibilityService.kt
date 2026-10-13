@@ -12,6 +12,7 @@ import android.os.SystemClock
 import android.view.accessibility.AccessibilityEvent
 import androidx.core.content.ContextCompat
 import com.nown.app.app.NownApplication
+import com.nown.app.app.SessionRuntimeCoordinator
 import com.nown.app.blocking.detector.AccessibilityDetector
 import com.nown.app.blocking.detector.UsageStatsDetector
 import com.nown.app.blocking.overlay.BlockOverlayController
@@ -31,6 +32,7 @@ class NownAccessibilityService : AccessibilityService() {
     private val handler = Handler(Looper.getMainLooper())
 
     private lateinit var sessionRepository: SessionRepository
+    private lateinit var sessionRuntimeCoordinator: SessionRuntimeCoordinator
     private lateinit var settingsRepository: SettingsRepository
     private lateinit var shouldBlockApp: ShouldBlockApp
     private lateinit var deviceProfile: DeviceProfile
@@ -82,14 +84,12 @@ class NownAccessibilityService : AccessibilityService() {
         override fun onReceive(context: Context?, intent: Intent?) {
             when (intent?.action) {
                 NownActions.ACTION_SESSION_CHANGED -> {
-                    if (sessionRepository.isActive()) {
-                        SessionForegroundService.start(this@NownAccessibilityService)
-                    } else {
+                    if (!sessionRepository.isActive()) {
                         lastForegroundPackage = null
                         cancelPendingOverlayExit()
                         overlayController.hide()
-                        SessionForegroundService.stop(this@NownAccessibilityService)
                     }
+                    sessionRuntimeCoordinator.syncServiceState()
                     kickMonitor()
                 }
 
@@ -114,6 +114,7 @@ class NownAccessibilityService : AccessibilityService() {
         super.onCreate()
         val container = (application as NownApplication).container
         sessionRepository = container.sessionRepository
+        sessionRuntimeCoordinator = container.sessionRuntimeCoordinator
         settingsRepository = container.settingsRepository
         shouldBlockApp = container.shouldBlockApp
         deviceProfile = container.deviceProfile
@@ -144,7 +145,7 @@ class NownAccessibilityService : AccessibilityService() {
             receiverRegistered = true
         }
 
-        if (sessionRepository.isActive()) SessionForegroundService.start(this)
+        sessionRuntimeCoordinator.syncServiceState()
         kickMonitor()
     }
 
