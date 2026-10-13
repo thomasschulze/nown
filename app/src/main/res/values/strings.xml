@@ -1,0 +1,184 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- App & Brand -->
+    <string name="app_name">Nown</string>
+    <string name="app_tagline">Own your now.</string>
+    <string name="accessibility_service_label">Nown Presence Guard</string>
+    <string name="accessibility_description">Detects foreground apps so Nown can gently pause selected distractions during your focus time. Everything stays 100% on your device with no internet access.</string>
+    <string name="app_is_locked">%1$s is taking a pause.</string>
+    <string name="focus_session_running">This moment is yours.</string>
+    <string name="nfc_tap_hint">Tap your Nown puck when you\'re ready to end the session early.</string>
+    <string name="back_to_home">Close</string>
+    <string name="default_app_label">This app</string>
+
+    <!-- Navigation & Core Buttons -->
+    <string name="settings_button">Settings</string>
+    <string name="back_to_dashboard_description">Back to home</string>
+    <string name="back_button">Back</string>
+    <string name="done_button">Done</string>
+    <string name="cancel_button">Cancel</string>
+    <string name="not_yet_button">Not yet</string>
+
+    <!-- Dashboard -->
+    <string name="focus_stat_label">TIME YOURS</string>
+    <string name="sessions_stat_label">SESSIONS</string>
+    <string name="blocked_stat_label">DISTRACTIONS</string>
+    <string name="remaining_label">remaining</string>
+    <string name="remaining_time_accessibility_fmt">%1$s remaining</string>
+    <string name="puck_paired_fmt">Connected · %1$s</string>
+    <string name="puck_not_paired">Not connected</string>
+    <string name="puck_ready">READY</string>
+    <string name="detection_ready">Ready</string>
+    <string name="focus_presets_title">Choose your time</string>
+    <string name="custom_duration_label">Custom time (minutes)</string>
+    <string name="blocked_apps_title">APPS THAT CAN WAIT</string>
+    <string name="selected_count_fmt">%1$d selected</string>
+    <string name="choose_apps_button">Choose apps</string>
+    <string name="start_focus_fmt">Start session</string>
+    <string name="app_version_fmt">Version %1$s</string>
+    <string name="preset_15_min">15 min</string>
+    <string name="preset_45_min">45 min</string>
+    <string name="preset_1_hour">1 hour</string>
+    <string name="preset_2_hours">2 hours</string>
+    <string name="preset_8_hours">8 hours</string>
+    <string name="dashboard_headline">Less noise.\nMore now.</string>
+    <string name="dashboard_intro">Choose a little time away from the scroll. The rest can wait.</string>
+    <string name="dashboard_puck_short">Puck</string>
+    <string name="dashboard_permissions_short">Permissions</string>
+    <string name="dashboard_session_eyebrow">YOUR NEXT SESSION</string>
+    <string name="dashboard_stats_eyebrow">THE TIME YOU\'VE MADE</string>
+
+    <!-- Settings -->
+    <string name="settings_title">Settings</string>
+    <string name="nown_puck_title">Your Nown Puck</string>
+    <string name="nfc_unavailable">NFC unavailable</string>
+    <string name="nfc_disabled">NFC turned off</string>
+    <string name="puck_supporting_paired">Your phone is connected to Nown (%1$s) puck. Tap your puck to open the start confirmation. During a session, tap it again to request an early end; Nown asks before unlocking.</string>
+    <string name="puck_supporting_unpaired">Bring your phone close to your Nown puck. Nown securely stores only a cryptographic hash on your device.</string>
+    <string name="puck_supporting_nfc_off">NFC is turned off in Android settings. Turn on NFC to connect or use your Nown puck.</string>
+    <string name="repair_puck_button">Reconnect Nown Puck</string>
+    <string name="activate_puck_button">Connect Nown Puck</string>
+    <string name="enable_nfc_button">Enable NFC</string>
+    <string name="nfc_enrolling_ready">Ready — hold your Nown puck against the back of your phone.</string>
+    <string name="app_detection_title">Presence Guard</string>
+    <string name="usage_access_title">App Activity Access</string>
+    <string name="usage_access_supporting">Lets Nown reliably identify which app is actually in the foreground, including apps launched fresh from your home screen. We don\'t collect any data — everything stays 100% on your device with no internet access.</string>
+    <string name="enable_usage_access">Enable App Activity Access</string>
+    <string name="open_usage_access_settings">Open App Activity Settings</string>
+    <string name="action_needed">Action needed</string>
+    <string name="permission_enabled">Enabled</string>
+    <string name="open_accessibility_settings">Open Accessibility Settings</string>
+    <string name="enable_presence_guard">Enable Presence Guard</string>
+    <string name="presence_guard_settings_desc">Detects distracting apps during sessions without reading your messages or what you type.</string>
+    <string name="automation_schedules_title">Routines &amp; Schedules</string>
+    <string name="pro_badge">PRO</string>
+    <string name="pro_supporting">Create recurring mindful routines, connect multiple Nown pucks, and discover deeper insights into your focused time.</string>
+
+    <!-- Onboarding -->
+    <string name="onboarding_intro_body">Give your attention a little room to breathe.</string>
+    <string name="onboarding_intro_action">Get started</string>
+    <string name="onboarding_guard_title">Keep distractions out.</string>
+    <string name="onboarding_guard_body">Allow Nown to notice when a distracting app opens.</string>
+    <string name="onboarding_guard_note">We don\'t collect any data. Nown uses Accessibility only to react when a paused app opens — it never reads screen text, passwords, messages, or what you type. Everything runs locally on your device with no internet access.</string>
+    <string name="onboarding_guard_action">Enable app guard</string>
+    <string name="onboarding_activity_title">Make it reliable.</string>
+    <string name="onboarding_activity_body">Allow app activity access so Nown can catch freshly opened apps.</string>
+    <string name="onboarding_activity_note">We don\'t collect any data. App activity access is used only to reliably identify which app is in the foreground. Everything stays 100% on your device with no internet access.</string>
+    <string name="onboarding_activity_action">Allow app activity</string>
+    <string name="onboarding_hyperos_title">Make Nown reliable.</string>
+    <string name="onboarding_hyperos_body">HyperOS can stop Nown in the background. Both settings below are required for reliable app blocking.</string>
+    <string name="onboarding_hyperos_note">Complete both requirements before continuing.</string>
+    <string name="onboarding_hyperos_ready_note">✓ HyperOS reliability setup complete</string>
+    <string name="onboarding_hyperos_battery_title">Battery usage</string>
+    <string name="onboarding_hyperos_battery_body">Set Nown to No restrictions. Nown verifies that Android no longer reports battery restrictions.</string>
+    <string name="onboarding_hyperos_battery_ready">✓ Battery restrictions disabled</string>
+    <string name="onboarding_hyperos_battery_action">Open battery settings</string>
+    <string name="onboarding_hyperos_autostart_title">Background autostart</string>
+    <string name="onboarding_hyperos_autostart_body">Enable Background autostart for Nown. HyperOS does not expose a reliable status API, so confirm this once after enabling it.</string>
+    <string name="onboarding_hyperos_autostart_confirmed">✓ Confirmed by you</string>
+    <string name="onboarding_hyperos_autostart_action">Open autostart settings</string>
+    <string name="onboarding_hyperos_autostart_confirm_action">I enabled Background autostart</string>
+    <string name="onboarding_puck_title">Connect your puck.</string>
+    <string name="onboarding_puck_body">Your puck is the physical key to Nown. After choosing your apps and session length, either tap your puck or tap "Start session" to open the start confirmation. During a session, tap your puck again to request an early end.</string>
+    <string name="onboarding_puck_write_note">Pairing replaces any existing data on the NFC tag. Nown always asks before starting or ending a session.</string>
+    <string name="onboarding_puck_action">Connect my puck</string>
+    <string name="onboarding_puck_waiting">Waiting for puck…</string>
+    <string name="onboarding_puck_waiting_note">Hold your puck against your phone.</string>
+    <string name="onboarding_puck_connected">✓ Puck connected · tap to start, tap again to request an early end</string>
+    <string name="onboarding_nfc_unavailable">This phone doesn\'t support NFC. A puck is needed to begin a session.</string>
+    <string name="onboarding_nfc_off">Turn on NFC to connect your puck.</string>
+    <string name="onboarding_nfc_action">Turn on NFC</string>
+    <string name="onboarding_access_ready">✓ Enabled</string>
+    <string name="onboarding_continue">Continue</string>
+    <string name="onboarding_finish_action">Go to Nown</string>
+    <string name="onboarding_skip">Skip</string>
+
+    <!-- Active Session -->
+    <string name="focus_locked_in">This time is yours.</string>
+    <string name="apps_unavailable_desc">%1$d distracting apps are taking a pause</string>
+    <string name="need_stop_early">End this session early?</string>
+    <string name="tap_puck_instruction">Tap your paired Nown%1$s puck and confirm. Your paused apps will become available again.</string>
+    <string name="emergency_exit_link">Lost your puck? Emergency exit</string>
+    <string name="emergency_exit_dialog_title">Emergency Exit</string>
+    <string name="emergency_exit_dialog_desc">If your Nown puck is lost or damaged, you can end this session without it.</string>
+    <string name="emergency_wait_timer">You can continue in %1$ds…</string>
+    <string name="emergency_unlocked_msg">Emergency exit is now available.</string>
+    <string name="confirm_emergency_unlock">End Session</string>
+
+    <!-- Dialogs & Readiness -->
+    <string name="start_presence_title">Start this time?</string>
+    <string name="start_presence_confirm">Start a %1$s session now? Your selected apps will pause until the timer ends. To end early, tap your Nown puck and confirm.</string>
+    <string name="start_session_confirm_action">Start session</string>
+    <string name="end_session_confirm_title">Return now?</string>
+    <string name="end_session_confirm_text">Your session is still running. Do you really want to unlock your paused apps and end it early?</string>
+    <string name="end_session_confirm_action">Yes, end session</string>
+    <string name="keep_session_action">Stay present</string>
+    <string name="always_allowed_badge">ALWAYS AVAILABLE</string>
+    <string name="search_apps_label">Search apps</string>
+    <string name="picker_subtitle">Decide what deserves a pause.</string>
+    <string name="picker_essential_note">Always available for your safety</string>
+
+    <!-- Toasts & Messages -->
+    <string name="toast_unrecognized_puck">This isn\'t your connected Nown puck.</string>
+    <string name="msg_no_nfc_hardware">This device doesn\'t have NFC.</string>
+    <string name="msg_turn_on_nfc">Turn NFC on, then tap Connect Puck again.</string>
+    <string name="msg_hold_nfc_puck">Hold your Nown puck against the back of your phone. Existing NDEF data will be replaced.</string>
+    <string name="msg_nfc_write_protected">This NFC tag is write-protected.</string>
+    <string name="msg_nfc_insufficient_storage">This NFC tag does not have enough storage.</string>
+    <string name="msg_nfc_not_supported">This tag does not support writable NDEF data.</string>
+    <string name="msg_puck_connected_success">Nown %1$s connected successfully.</string>
+    <string name="msg_puck_write_failed">Could not write NFC tag: %1$s</string>
+    <string name="nfc_tag_display_id_fmt">NW-%02X%02X-%02X%02X</string>
+
+    <!-- Session reliability & Devices -->
+    <string name="notification_channel_name">Active Nown sessions</string>
+    <string name="notification_channel_description">Keeps an active mindful session reliable while selected apps are paused.</string>
+    <string name="notification_session_title">Nown session active</string>
+    <string name="notification_session_action_needed_title">Action needed · Session active</string>
+    <string name="notification_session_action_needed_text">Re-enable Presence Guard to keep selected apps paused.</string>
+    <string name="session_permission_warning_title">Presence Guard Disconnected</string>
+    <string name="session_permission_warning_accessibility">Selected apps cannot be paused because Presence Guard was turned off in Android settings. Re-enable it to resume blocking.</string>
+    <string name="session_permission_warning_usage">App Activity Access was turned off in Android settings. Re-enable it so Nown can reliably catch freshly opened apps.</string>
+    <string name="session_permission_warning_hyperos_title">HyperOS Reliability Needed</string>
+    <string name="session_permission_warning_hyperos">HyperOS may suspend Nown during focus sessions. Set Battery usage to No restrictions and allow Autostart.</string>
+    <string name="session_permission_warning_nfc_title">NFC Turned Off</string>
+    <string name="session_permission_warning_nfc">NFC is disabled in Android settings. Turn on NFC so you can tap your puck to end this session.</string>
+    <string name="notification_session_hyperos_needed_text">Allow Autostart &amp; No restrictions in HyperOS settings.</string>
+    <string name="notification_session_nfc_needed_text">Turn on NFC so you can tap your puck to end the session.</string>
+    <string name="notification_profile_hyperos">HyperOS reliability mode</string>
+    <string name="notification_profile_standard">reliability mode</string>
+    <string name="notification_remaining_hours_fmt">%1$d:%2$02d h remaining</string>
+    <string name="notification_remaining_mins_fmt">%1$d:%2$02d remaining</string>
+    <string name="device_reliability_title">Device reliability</string>
+    <string name="device_detected_fmt">Detected: %1$s</string>
+    <string name="device_standard_supporting">Nown automatically uses the standard Android reliability profile on this device. Presence Guard remains the instant signal, with App Activity Access and an active-session service as independent fallbacks.</string>
+    <string name="device_hyperos_supporting">HyperOS requires both No restrictions and Background autostart for reliable blocking. Battery restrictions are system-checked; autostart is confirmed by you.</string>
+    <string name="device_battery_status_fmt">Battery usage · %1$s</string>
+    <string name="device_autostart_status_fmt">Background autostart · %1$s</string>
+    <string name="device_status_verified">Verified</string>
+    <string name="device_status_confirmed">Confirmed</string>
+    <string name="device_confirm_autostart">I enabled Background autostart</string>
+    <string name="open_autostart_settings">Open autostart settings</string>
+    <string name="open_battery_settings">Open battery settings</string>
+    <string name="device_family_android">Android</string>
+</resources>

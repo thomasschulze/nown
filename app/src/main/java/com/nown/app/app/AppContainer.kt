@@ -1,0 +1,39 @@
+package com.nown.app.app
+
+import android.content.Context
+import android.content.Intent
+import com.nown.app.data.AppRepository
+import com.nown.app.data.PreferencesDataSource
+import com.nown.app.data.SessionRepository
+import com.nown.app.data.SettingsRepository
+import com.nown.app.data.StatsRepository
+import com.nown.app.core.util.NownActions
+import com.nown.app.device.DeviceProfile
+import com.nown.app.domain.usecase.ShouldBlockApp
+import com.nown.app.nfc.NfcRepository
+
+class AppContainer(context: Context) {
+    private val appContext = context.applicationContext
+
+    val preferencesDataSource = PreferencesDataSource(appContext)
+    val settingsRepository = SettingsRepository(preferencesDataSource)
+    val statsRepository = StatsRepository(preferencesDataSource)
+    val sessionRepository = SessionRepository(
+        dataSource = preferencesDataSource,
+        settingsRepository = settingsRepository,
+        statsRepository = statsRepository,
+        onSessionChanged = {
+            appContext.sendBroadcast(
+                Intent(NownActions.ACTION_SESSION_CHANGED).setPackage(appContext.packageName),
+            )
+        },
+    )
+    val appRepository = AppRepository(appContext)
+    val nfcRepository = NfcRepository(appContext, preferencesDataSource)
+    val shouldBlockApp = ShouldBlockApp(
+        isSessionActive = sessionRepository::isActive,
+        selectedPackages = settingsRepository::selectedPackages,
+        isPackageBlockable = appRepository::isBlockablePackage,
+    )
+    val deviceProfile: DeviceProfile = DeviceProfile.current()
+}
