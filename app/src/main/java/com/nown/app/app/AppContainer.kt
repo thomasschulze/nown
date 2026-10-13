@@ -32,6 +32,7 @@ class AppContainer(context: Context) {
     val sessionRuntimeCoordinator = SessionRuntimeCoordinator(appContext, sessionRepository)
     val appRepository = AppRepository(appContext)
     val nfcRepository = NfcRepository(appContext, preferencesDataSource)
+    val deviceProfile: DeviceProfile = DeviceProfile.current()
     val startSessionCoordinator = StartSessionCoordinator(
         context = appContext,
         settingsRepository = settingsRepository,
@@ -49,5 +50,4 @@ class AppContainer(context: Context) {
         selectedPackages = settingsRepository::selectedPackages,
         isPackageBlockable = appRepository::isBlockablePackage,
     )
-    val deviceProfile: DeviceProfile = DeviceProfile.current()
 }
