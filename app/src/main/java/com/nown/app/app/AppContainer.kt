@@ -28,6 +28,7 @@ class AppContainer(context: Context) {
             )
         },
     )
+    val sessionRuntimeCoordinator = SessionRuntimeCoordinator(appContext, sessionRepository)
     val appRepository = AppRepository(appContext)
     val nfcRepository = NfcRepository(appContext, preferencesDataSource)
     val shouldBlockApp = ShouldBlockApp(
