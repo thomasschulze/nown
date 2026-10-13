@@ -22,7 +22,6 @@ import androidx.compose.runtime.setValue
 import androidx.core.content.ContextCompat
 import androidx.core.view.WindowCompat
 import com.nown.app.R
-import com.nown.app.blocking.service.SessionForegroundService
 import com.nown.app.core.ui.NownTheme
 import com.nown.app.core.util.NownActions
 import com.nown.app.domain.model.PendingUiAction
@@ -129,7 +128,7 @@ class MainActivity : ComponentActivity() {
                 ContextCompat.RECEIVER_EXPORTED,
             )
         }
-        if (container.sessionRepository.isActive()) SessionForegroundService.start(this)
+        container.sessionRuntimeCoordinator.syncServiceState()
         if (enrollmentArmed.get()) enableNfcReaderMode()
     }
 
