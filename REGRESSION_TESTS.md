@@ -3,6 +3,29 @@
 Run this list before changing `blocking/service`, `blocking/detector`, or `blocking/overlay` behavior.
 Use at least one standard Android device/emulator and the Xiaomi/HyperOS demo device with **Battery > No restrictions** and Background autostart enabled.
 
+## Quick smoke test
+
+Run this after every build that could affect session start, NFC, app blocking, lifecycle, or HyperOS setup:
+
+1. **Cold start:** start a session, go Home, cold-start a selected app. The blocker must appear immediately.
+2. **Already-open app:** open a selected app before the session, start the session, then return through Recents. The blocker must appear immediately.
+3. **Switching:** alternate selected app -> Home -> selected app and selected app -> Nown -> selected app several times. No flicker, delay, or blocker over Nown.
+4. **Puck:** start with the puck, keep it on the antenna, and verify one action only. During the session, tap again and verify end confirmation without an immediate end.
+5. **HyperOS:** with either Battery > No restrictions or Background autostart confirmation missing, start must route to HyperOS setup instead of starting.
+6. **Runtime:** remove Nown from Recents during an active session, then open a selected app. Blocking must remain active; reopening Nown restores the active-session screen.
+7. **End:** finish the session and verify the blocker disappears, the foreground service stops, and selected apps are immediately usable.
+
+## Automated baseline
+
+CI runs the pure regression tests on every pull request. They currently lock down:
+
+- deterministic start-routing priority and destination/action mappings,
+- the blocking-policy invariant that only selected, blockable apps are blocked during an active session,
+- live selection reads so stale package selections are not captured by the blocking rule,
+- basic focus-session duration invariants.
+
+The device checklist below remains mandatory for behavior that depends on Android services, OEM process management, Accessibility, Usage Access, NFC hardware, overlays, or HyperOS.
+
 ## Session start
 - Button with no apps selected opens the app picker.
 - Puck with no apps selected opens the same app picker.
