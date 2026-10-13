@@ -93,4 +93,4 @@ com.nown.app
 - minSdk: 26
 - targetSdk / compileSdk: 37
 
-The project contains Gradle wrapper scripts and properties; Android Studio can recreate local SDK configuration. `local.properties`, IDE state and build outputs are intentionally not part of the packaged source.
+The project contains Gradle wrapper scripts and properties; Android Studio can recreate local SDK configuration. `local.properties`, IDE state, and build outputs are intentionally excluded from version control.

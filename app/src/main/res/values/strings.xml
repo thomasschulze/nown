@@ -148,7 +148,7 @@
     <string name="msg_nfc_not_supported">This tag does not support writable NDEF data.</string>
     <string name="msg_puck_connected_success">Nown %1$s connected successfully.</string>
     <string name="msg_puck_write_failed">Could not write NFC tag: %1$s</string>
-    <string name="nfc_tag_display_id_fmt">NW-%02X%02X-%02X%02X</string>
+    <string name="nfc_tag_display_id_fmt">NW-%1$02X%2$02X-%3$02X%4$02X</string>
 
     <!-- Session reliability & Devices -->
     <string name="notification_channel_name">Active Nown sessions</string>
