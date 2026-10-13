@@ -17,7 +17,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import com.nown.app.R
-import com.nown.app.blocking.service.SessionForegroundService
 import com.nown.app.core.util.formatMinutes
 import com.nown.app.core.util.isNownAccessibilityEnabled
 import com.nown.app.core.util.isNownUsageAccessGranted
@@ -55,6 +54,7 @@ fun NownApp(
     val context = LocalContext.current
     val container = remember { (context.applicationContext as NownApplication).container }
     val sessionRepository = container.sessionRepository
+    val sessionRuntimeCoordinator = container.sessionRuntimeCoordinator
     val settingsRepository = container.settingsRepository
     val statsRepository = container.statsRepository
     val nfcRepository = container.nfcRepository
@@ -185,8 +185,7 @@ fun NownApp(
     }
 
     LaunchedEffect(active, now) {
-        if (!active && sessionRepository.activeSession() != null && sessionRepository.finishExpired(now)) {
-            SessionForegroundService.stop(context)
+        if (!active && sessionRepository.activeSession() != null && sessionRuntimeCoordinator.finishExpired(now)) {
             onRefresh()
         }
     }
@@ -204,8 +203,7 @@ fun NownApp(
                 confirmButton = {
                     Button(
                         onClick = {
-                            sessionRepository.finish()
-                            SessionForegroundService.stop(context)
+                            sessionRuntimeCoordinator.finish()
                             dialog = null
                             onRefresh()
                         },
@@ -242,8 +240,7 @@ fun NownApp(
                             if (destination != StartSessionDestination.CONFIRM) {
                                 routeStartDestination(destination)
                             } else {
-                                sessionRepository.start(settingsRepository.defaultDurationMinutes())
-                                SessionForegroundService.start(context)
+                                sessionRuntimeCoordinator.start(settingsRepository.defaultDurationMinutes())
                                 dialog = null
                                 screen = NownScreen.DASHBOARD
                                 onRefresh()
@@ -364,8 +361,7 @@ fun NownApp(
             onOpenAppSettings = onOpenAppSettings,
             onOpenAutostartSettings = ::openAutostartSettingsForReview,
             onEmergencyExit = {
-                sessionRepository.emergencyUnlock()
-                SessionForegroundService.stop(context)
+                sessionRuntimeCoordinator.emergencyUnlock()
                 onRefresh()
             },
         )
