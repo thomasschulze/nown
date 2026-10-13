@@ -22,7 +22,6 @@ import com.nown.app.core.util.isNownAccessibilityEnabled
 import com.nown.app.core.util.isNownUsageAccessGranted
 import com.nown.app.domain.model.PendingUiAction
 import com.nown.app.domain.usecase.StartSessionDestination
-import com.nown.app.domain.usecase.onboardingScreen
 import com.nown.app.domain.usecase.resolveStartSessionDestination
 import com.nown.app.feature.apppicker.AppPickerScreen
 import com.nown.app.feature.dashboard.DashboardScreen
@@ -63,13 +62,15 @@ fun NownApp(
 
     var selected by remember(refresh) { mutableStateOf(settingsRepository.selectedPackages()) }
     var durationMinutes by remember(refresh) { mutableStateOf(settingsRepository.defaultDurationMinutes()) }
-    var screen by rememberSaveable {
-        mutableStateOf(
-            if (settingsRepository.onboardingCompleted()) NownScreen.DASHBOARD else NownScreen.ONBOARDING,
+    val uiState = rememberSaveable(saver = NownUiState.Saver) {
+        NownUiState(
+            initialScreen = if (settingsRepository.onboardingCompleted()) {
+                NownScreen.DASHBOARD
+            } else {
+                NownScreen.ONBOARDING
+            },
         )
     }
-    var dialog by remember { mutableStateOf<NownDialog?>(null) }
-    var onboardingStartScreen by rememberSaveable { mutableStateOf(0) }
     var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
     val availablePackageNames = remember(refresh) { appRepository.loadLaunchablePackageNames() }
 
@@ -121,55 +122,15 @@ fun NownApp(
         onOpenAutostartSettings()
     }
 
-    fun routeStartDestination(destination: StartSessionDestination) {
-        dialog = null
-        when (destination) {
-            StartSessionDestination.APP_PICKER -> screen = NownScreen.APP_PICKER
-            StartSessionDestination.CONFIRM -> dialog = NownDialog.START_CONFIRM
-            else -> destination.onboardingScreen()?.let { onboardingScreen ->
-                onboardingStartScreen = onboardingScreen
-                screen = NownScreen.ONBOARDING
-            }
-        }
-    }
-
-    fun consumePendingAction(action: PendingUiAction) {
-        when (action) {
-            PendingUiAction.APP_PICKER -> screen = NownScreen.APP_PICKER
-            PendingUiAction.START_CONFIRM -> {
-                screen = NownScreen.DASHBOARD
-                routeStartDestination(currentStartDestination())
-            }
-            PendingUiAction.END_CONFIRM -> {
-                if (sessionRepository.isActive()) {
-                    screen = NownScreen.DASHBOARD
-                    dialog = NownDialog.END_CONFIRM
-                }
-            }
-            PendingUiAction.ONBOARDING_PUCK -> {
-                onboardingStartScreen = 1
-                screen = NownScreen.ONBOARDING
-            }
-            PendingUiAction.ONBOARDING_GUARD -> {
-                onboardingStartScreen = 2
-                screen = NownScreen.ONBOARDING
-            }
-            PendingUiAction.ONBOARDING_ACTIVITY -> {
-                onboardingStartScreen = 3
-                screen = NownScreen.ONBOARDING
-            }
-            PendingUiAction.ONBOARDING_HYPEROS -> {
-                onboardingStartScreen = 4
-                screen = NownScreen.ONBOARDING
-            }
-        }
-    }
-
     // External entry points (currently NFC) deliver one typed, non-persistent UI request.
     // Keeping this out of SharedPreferences prevents stale commands from replaying after process death.
     LaunchedEffect(refresh, pendingUiAction) {
         pendingUiAction?.let { action ->
-            consumePendingAction(action)
+            uiState.consumePendingAction(
+                action = action,
+                sessionActive = sessionRepository.isActive(),
+                currentStartDestination = ::currentStartDestination,
+            )
             onPendingUiActionConsumed()
         }
     }
@@ -178,10 +139,7 @@ fun NownApp(
     val active = sessionRepository.isActive(now)
 
     LaunchedEffect(active) {
-        when {
-            active && dialog == NownDialog.START_CONFIRM -> dialog = null
-            !active && dialog == NownDialog.END_CONFIRM -> dialog = null
-        }
+        uiState.reconcileDialogWithSession(active)
     }
 
     LaunchedEffect(active, now) {
@@ -190,21 +148,21 @@ fun NownApp(
         }
     }
 
-    BackHandler(enabled = screen != NownScreen.ONBOARDING && dialog == null) {
-        if (screen != NownScreen.DASHBOARD) screen = NownScreen.DASHBOARD
+    BackHandler(enabled = uiState.screen != NownScreen.ONBOARDING && uiState.dialog == null) {
+        if (uiState.screen != NownScreen.DASHBOARD) uiState.showDashboard()
     }
 
-    when (dialog) {
+    when (uiState.dialog) {
         NownDialog.END_CONFIRM -> if (active) {
             AlertDialog(
-                onDismissRequest = { dialog = null },
+                onDismissRequest = { uiState.dismissDialog() },
                 title = { Text(stringResource(R.string.end_session_confirm_title)) },
                 text = { Text(stringResource(R.string.end_session_confirm_text)) },
                 confirmButton = {
                     Button(
                         onClick = {
                             sessionRuntimeCoordinator.finish()
-                            dialog = null
+                            uiState.dismissDialog()
                             onRefresh()
                         },
                     ) {
@@ -212,7 +170,7 @@ fun NownApp(
                     }
                 },
                 dismissButton = {
-                    TextButton(onClick = { dialog = null }) {
+                    TextButton(onClick = { uiState.dismissDialog() }) {
                         Text(stringResource(R.string.keep_session_action))
                     }
                 },
@@ -221,7 +179,7 @@ fun NownApp(
 
         NownDialog.START_CONFIRM -> if (!active) {
             AlertDialog(
-                onDismissRequest = { dialog = null },
+                onDismissRequest = { uiState.dismissDialog() },
                 title = { Text(stringResource(R.string.start_presence_title)) },
                 text = {
                     Text(
@@ -238,11 +196,11 @@ fun NownApp(
                             // apps may have changed while the confirmation dialog was visible.
                             val destination = currentStartDestination()
                             if (destination != StartSessionDestination.CONFIRM) {
-                                routeStartDestination(destination)
+                                uiState.routeStartDestination(destination)
                             } else {
                                 sessionRuntimeCoordinator.start(settingsRepository.defaultDurationMinutes())
-                                dialog = null
-                                screen = NownScreen.DASHBOARD
+                                uiState.dismissDialog()
+                                uiState.showDashboard()
                                 onRefresh()
                             }
                         },
@@ -251,7 +209,7 @@ fun NownApp(
                     }
                 },
                 dismissButton = {
-                    TextButton(onClick = { dialog = null }) {
+                    TextButton(onClick = { uiState.dismissDialog() }) {
                         Text(stringResource(R.string.not_yet_button))
                     }
                 },
@@ -261,9 +219,9 @@ fun NownApp(
         null -> Unit
     }
 
-    if (screen == NownScreen.ONBOARDING) {
+    if (uiState.screen == NownScreen.ONBOARDING) {
         NownOnboardingScreen(
-            initialScreen = onboardingStartScreen,
+            initialScreen = uiState.onboardingStartScreen,
             isXiaomiFamily = deviceProfile.isXiaomiFamily,
             isIgnoringBattery = isIgnoringBattery,
             hyperOsAutostartConfirmed = hyperOsAutostartConfirmed,
@@ -287,19 +245,17 @@ fun NownApp(
             },
             onComplete = {
                 settingsRepository.setOnboardingCompleted(true)
-                onboardingStartScreen = 0
-                screen = NownScreen.DASHBOARD
+                uiState.finishOnboarding()
             },
             onBackAtStart = {
                 settingsRepository.setOnboardingCompleted(true)
-                onboardingStartScreen = 0
-                screen = NownScreen.DASHBOARD
+                uiState.finishOnboarding()
             },
         )
         return
     }
 
-    if (screen == NownScreen.SETTINGS) {
+    if (uiState.screen == NownScreen.SETTINGS) {
         SettingsScreen(
             nfcAvailable = nfcAvailable,
             nfcEnabled = nfcEnabled,
@@ -322,18 +278,18 @@ fun NownApp(
                 settingsRepository.setHyperOsAutostartConfirmed(true)
                 onRefresh()
             },
-            onBack = { screen = NownScreen.DASHBOARD },
+            onBack = uiState::showDashboard,
         )
         return
     }
 
-    if (screen == NownScreen.APP_PICKER) {
+    if (uiState.screen == NownScreen.APP_PICKER) {
         // Loading icons is relatively expensive; only do it while the picker is actually visible.
         val apps = remember(refresh) { appRepository.loadLaunchableApps() }
         AppPickerScreen(
             apps = apps,
             initialSelected = selected,
-            onBack = { screen = NownScreen.DASHBOARD },
+            onBack = uiState::showDashboard,
             onSelectionChanged = {
                 selected = it
                 settingsRepository.setSelectedPackages(it)
@@ -387,12 +343,12 @@ fun NownApp(
                 }.getOrNull().orEmpty()
             },
         ),
-        onOpenSettings = { screen = NownScreen.SETTINGS },
+        onOpenSettings = uiState::openSettings,
         onDurationChanged = {
             durationMinutes = it
             settingsRepository.setDefaultDurationMinutes(it)
         },
-        onChooseApps = { screen = NownScreen.APP_PICKER },
-        onStartFocus = { routeStartDestination(currentStartDestination()) },
+        onChooseApps = uiState::openAppPicker,
+        onStartFocus = { uiState.routeStartDestination(currentStartDestination()) },
     )
 }
