@@ -31,4 +31,42 @@ class ShouldBlockAppTest {
 
         assertFalse(rule("com.example.home"))
     }
+
+    @Test
+    fun `inactive session never blocks selected package`() {
+        val rule = ShouldBlockApp(
+            isSessionActive = { false },
+            selectedPackages = { setOf("com.example.blocked") },
+        )
+
+        assertFalse(rule("com.example.blocked"))
+    }
+
+    @Test
+    fun `unselected package is never blocked`() {
+        val rule = ShouldBlockApp(
+            isSessionActive = { true },
+            selectedPackages = { setOf("com.example.blocked") },
+            isPackageBlockable = { true },
+        )
+
+        assertFalse(rule("com.example.allowed"))
+    }
+
+    @Test
+    fun `rule reads current selection instead of capturing stale preferences`() {
+        var selected = setOf("com.example.first")
+        val rule = ShouldBlockApp(
+            isSessionActive = { true },
+            selectedPackages = { selected },
+        )
+
+        assertTrue(rule("com.example.first"))
+        assertFalse(rule("com.example.second"))
+
+        selected = setOf("com.example.second")
+
+        assertFalse(rule("com.example.first"))
+        assertTrue(rule("com.example.second"))
+    }
 }
