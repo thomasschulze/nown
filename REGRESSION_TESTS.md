@@ -111,6 +111,10 @@ adb logcat -v threadtime NownDiagnostics:D '*:S'
 - `usage.foreground`: existing UsageEvents result, including no result.
 - `overlay.show` / `overlay.hide`: successful overlay operations; failures have a `_failed` suffix.
 - `session.start` / `session.end`: persisted session transitions, including expiry and emergency unlock.
+- `unused_app.result`: the raw AndroidX status and its mapped setup state for each
+  completed status query. `unused_app.query_failed` reports a failed query. These
+  debug-only entries do not inspect the Settings switch or infer readiness from
+  Accessibility, an active session, or process importance.
 
 Every entry includes elapsed realtime in milliseconds for ordering. Consecutive equal
 package results are suppressed independently per source; this is a transition trace,
@@ -154,6 +158,9 @@ other labels for permission auto-reset / removing permissions and freeing space.
    verifier/backport, check the backport settings route and asynchronous status return.
 9. A failed query shows an explicit retry state and must never be treated as ready.
    Returning from settings or choosing Check again re-runs the system check.
+   If queries overlap, a start must use the newest completed check. A late response
+   cannot restore an outdated ready state, and a superseded query must not keep a
+   start waiting after the latest query has finished (covered by JVM regressions).
 10. Repeat the existing full Xiaomi/HyperOS smoke test. Autostart and Battery > No
     restrictions remain separate requirements; this change does not prevent OEM
     SwipeUpClean or repair a disconnected Accessibility service.
@@ -169,3 +176,8 @@ other labels for permission auto-reset / removing permissions and freeing space.
   On reopening, button/NFC start must require unused-app setup, even with Presence
   Guard enabled. A running app/session may temporarily grey out or change the switch;
   this must never be used as a persistent exemption or saved confirmation.
+- For a failing smoke test, capture `NownDiagnostics` while reopening Nown. With
+  the manually disabled setting, `unused_app.result` should map to `DISABLED`;
+  with it enabled/default on native Android, it should map to `ENABLED`. Record
+  the log alongside the switch state and the read-only AppOp output. A disabled
+  or greyed-out Settings control alone does not establish the persistent value.

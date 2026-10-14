@@ -5,6 +5,7 @@ import com.nown.app.domain.model.UnusedAppRestrictionsState
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.yield
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -61,6 +62,51 @@ class UnusedAppRestrictionsMonitorTest {
         request.join()
         assertEquals(UnusedAppRestrictionsState.ENABLED, resolved)
         assertFalse(monitor.state.value.isReady)
+    }
+
+    @Test
+    fun `newer result releases a start even if the superseded query never replies`() = runBlocking {
+        val replies = mutableListOf<(UnusedAppRestrictionsState) -> Unit>()
+        val monitor = UnusedAppRestrictionsMonitor { done -> replies.add(done) }
+        var resolved: UnusedAppRestrictionsState? = null
+        val request = launch(start = CoroutineStart.UNDISPATCHED) {
+            resolved = monitor.freshState()
+        }
+        try {
+            monitor.refresh()
+            replies[1](UnusedAppRestrictionsState.ENABLED)
+            yield()
+            assertEquals(UnusedAppRestrictionsState.ENABLED, resolved)
+            assertTrue(request.isCompleted)
+
+            // A late ready response from the superseded query must still be ignored.
+            replies[0](UnusedAppRestrictionsState.DISABLED)
+            assertEquals(UnusedAppRestrictionsState.ENABLED, monitor.state.value)
+        } finally {
+            request.cancel()
+        }
+    }
+
+    @Test
+    fun `ready result queued before resume cannot bypass a newer pending check`() = runBlocking {
+        val replies = mutableListOf<(UnusedAppRestrictionsState) -> Unit>()
+        val monitor = UnusedAppRestrictionsMonitor { done -> replies.add(done) }
+        var resolved: UnusedAppRestrictionsState? = null
+        val request = launch(start = CoroutineStart.UNDISPATCHED) {
+            resolved = monitor.freshState()
+        }
+        try {
+            replies[0](UnusedAppRestrictionsState.DISABLED)
+            // Reproduce onResume starting another check before the caller resumes.
+            monitor.refresh()
+            yield()
+            assertNull(resolved)
+            replies[1](UnusedAppRestrictionsState.ENABLED)
+            request.join()
+            assertEquals(UnusedAppRestrictionsState.ENABLED, resolved)
+        } finally {
+            request.cancel()
+        }
     }
 
     @Test

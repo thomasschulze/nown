@@ -64,6 +64,13 @@ and notification hint. This protection concerns long periods of non-use; HyperOS
 autostart, battery restrictions and immediate swipe-clean process termination are
 separate concerns.
 
+A temporarily off/disabled switch while Nown is running is not treated as a
+persistent opt-out. Readiness uses the AndroidX restriction result; an enabled
+Accessibility service alone never satisfies this prerequisite. On the Xiaomi smoke
+device, explicitly switching restrictions off while Nown is closed yields the
+`ignore` auto-revoke AppOp. If Android prevents editing the switch, end any session,
+close Nown, change the setting in Android app settings, then reopen Nown.
+
 ## Shared active-session timer
 
 `SessionTimeProgressView` is now the single ring/time/progress component used in both:
@@ -130,10 +137,3 @@ The repository contains wrapper scripts and properties but does not track `gradl
 Plugin and library versions are maintained in `gradle/libs.versions.toml`. The Kotlin Gradle plugin and Compose compiler plugin share the same version entry.
 
 Android Studio can recreate local SDK configuration. `local.properties`, IDE state, and build outputs are intentionally excluded from version control.
-
-A temporarily off/disabled switch while Nown is running is not treated as a
-persistent opt-out. Readiness uses the AndroidX restriction result; an enabled
-Accessibility service alone never satisfies this prerequisite. On the Xiaomi smoke
-device, explicitly switching restrictions off while Nown is closed yields the
-`ignore` auto-revoke AppOp. If Android prevents editing the switch, end any session,
-close Nown, change the setting in Android app settings, then reopen Nown.
