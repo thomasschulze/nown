@@ -13,7 +13,7 @@ import org.junit.Test
 
 class UnusedAppRestrictionsMonitorTest {
     @Test
-    fun `only disabled or unavailable restrictions are ready`() {
+    fun `platform status without a system exemption requires disabled or unavailable restrictions`() {
         assertTrue(UnusedAppRestrictionsMonitor.fromPlatformStatus(UnusedAppRestrictionsConstants.DISABLED).isReady)
         assertTrue(UnusedAppRestrictionsMonitor.fromPlatformStatus(UnusedAppRestrictionsConstants.FEATURE_NOT_AVAILABLE).isReady)
         for (value in listOf(
@@ -29,6 +29,39 @@ class UnusedAppRestrictionsMonitorTest {
         assertFalse(UnusedAppRestrictionsState.CHECKING.isReady)
         assertFalse(UnusedAppRestrictionsState.ENABLED.isReady)
         assertFalse(UnusedAppRestrictionsState.ERROR.isReady)
+    }
+
+    @Test
+    fun `native Android accessibility exemption satisfies setup without overriding other results`() {
+        for (status in listOf(UnusedAppRestrictionsConstants.API_30, UnusedAppRestrictionsConstants.API_31)) {
+            val result = UnusedAppRestrictionsMonitor.fromPlatformStatus(status, accessibilityExempt = true)
+            assertEquals(UnusedAppRestrictionsState.SYSTEM_EXEMPT, result)
+            assertTrue(result.isReady)
+            assertFalse(UnusedAppRestrictionsMonitor.fromPlatformStatus(status, accessibilityExempt = false).isReady)
+        }
+        for (status in listOf(
+            UnusedAppRestrictionsConstants.API_30_BACKPORT,
+            UnusedAppRestrictionsConstants.ERROR,
+            UnusedAppRestrictionsConstants.DISABLED,
+            UnusedAppRestrictionsConstants.FEATURE_NOT_AVAILABLE,
+            -1,
+        )) {
+            assertEquals(
+                UnusedAppRestrictionsMonitor.fromPlatformStatus(status),
+                UnusedAppRestrictionsMonitor.fromPlatformStatus(status, accessibilityExempt = true),
+            )
+        }
+    }
+
+    @Test
+    fun `losing the system exemption invalidates readiness on refresh`() {
+        var result = UnusedAppRestrictionsState.SYSTEM_EXEMPT
+        val monitor = UnusedAppRestrictionsMonitor { it(result) }
+        monitor.refresh()
+        assertTrue(monitor.state.value.isReady)
+        result = UnusedAppRestrictionsState.ENABLED
+        monitor.refresh()
+        assertFalse(monitor.state.value.isReady)
     }
 
     @Test

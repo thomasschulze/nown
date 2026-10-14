@@ -53,9 +53,13 @@ This version deliberately improves the code around the stable blocker rather tha
 ## Unused-app protection
 
 On supported Android devices, setup also requires disabling unused-app restrictions
-(“Pause app activity if unused” on Android 13+). AndroidX supplies the actual status,
+(“Pause app activity if unused” on Android 13+). AndroidX supplies the user/installer restriction status,
 including the older Play services backport. Unavailable features are skipped;
 checking/error results are never saved as a successful user confirmation.
+On Android 11+, Nown also checks its exact enabled Accessibility service and binding
+permission: Android exempts these services independently of the allowlist AppOp.
+This is shown as a system exemption, not as a user-disabled setting. The backport
+is not assumed to share this exemption. Every refresh re-evaluates the exemption.
 
 Nown refreshes this status on resume and revalidates it for button/NFC starts and
 final Start confirmation. If restrictions are enabled again, start routes back to

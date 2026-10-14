@@ -157,3 +157,13 @@ other labels for permission auto-reset / removing permissions and freeing space.
 10. Repeat the existing full Xiaomi/HyperOS smoke test. Autostart and Battery > No
     restrictions remain separate requirements; this change does not prevent OEM
     SwipeUpClean or repair a disconnected Accessibility service.
+
+### System-exempt unused-app switch
+
+- With App Guard enabled on Android 11+, an off/greyed-out unused-app switch must
+  not trap onboarding. The status must explain Android’s system exemption and
+  allow Continue. Test dashboard/button and NFC cold starts as well.
+- Disable App Guard: its existing setup requirement still blocks session start.
+  Re-enable it and return: the exemption is re-evaluated without a saved bypass.
+- Test the normal editable switch with no qualifying enabled service: enabled
+  restrictions still require action. Errors and backport results are not bypassed.
