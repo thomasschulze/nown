@@ -15,7 +15,10 @@ object DeviceDiagnostics {
     }
 
     fun event(name: String, detail: String) {
-        Log.d(TAG, "elapsedMs=${SystemClock.elapsedRealtime()} event=$name $detail")
+        // Diagnostics must not interrupt session or overlay operations.
+        runCatching {
+            Log.d(TAG, "elapsedMs=${SystemClock.elapsedRealtime()} event=$name $detail")
+        }
     }
 }
 
