@@ -51,6 +51,20 @@ The device checklist below remains mandatory for behavior that depends on Androi
 - Confirm end: blocker disappears and foreground service stops.
 - Unknown puck does not start/end anything.
 
+### Cancel reconnect before button start
+
+With a working paired puck and all start prerequisites ready:
+
+1. Open Settings and choose **Connect puck again**, but do not present a puck.
+2. Return to the dashboard using the toolbar Back button. Start and confirm a session using the dashboard button.
+3. Tap the existing puck: end confirmation must appear; the puck must not be rewritten, and its display ID must remain unchanged.
+4. Cancel end confirmation, remove the puck, tap again and confirm end. Blocking and the foreground service must stop.
+5. Repeat using Android system Back (including the Back gesture) instead of the toolbar button.
+6. Repeat after leaving Settings, backgrounding and resuming Nown before starting the session. Enrollment must not re-arm on resume.
+7. Reopen Settings after cancelling reconnect: no waiting-for-puck state remains, and explicitly starting and completing reconnect still works.
+
+Also verify fresh onboarding still requires and completes puck pairing, and that leaving Settings after successful pairing retains the new pairing.
+
 ### NFC cold-start prerequisite handoff
 
 - With all prerequisites ready and no active session, remove Nown from Recents, then scan the paired puck. The app must show Start confirmation directly, without a redundant App Guard page showing Enabled/Continue.

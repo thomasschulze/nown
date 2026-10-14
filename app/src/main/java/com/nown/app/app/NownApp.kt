@@ -7,6 +7,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
@@ -189,6 +190,8 @@ fun NownApp(
                             if (destination != StartSessionDestination.CONFIRM) {
                                 uiState.routeStartDestination(destination)
                             } else {
+                                // Reader mode must not consume the next puck tap as enrollment.
+                                onCancelEnrollment()
                                 sessionRuntimeCoordinator.start(settingsRepository.defaultDurationMinutes())
                                 uiState.dismissDialog()
                                 uiState.showDashboard()
@@ -247,6 +250,11 @@ fun NownApp(
     }
 
     if (uiState.screen == NownScreen.SETTINGS) {
+        // Enrollment belongs to this screen. Dispose on toolbar/system Back,
+        // external navigation, or Activity recreation without clearing the paired puck.
+        DisposableEffect(Unit) {
+            onDispose { onCancelEnrollment() }
+        }
         SettingsScreen(
             nfcAvailable = nfcAvailable,
             nfcEnabled = nfcEnabled,
