@@ -35,6 +35,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.nown.app.domain.model.UnusedAppRestrictionsState
+import com.nown.app.feature.onboarding.UnusedAppRestrictionsCard
 import com.nown.app.R
 import com.nown.app.core.ui.NownBackground
 import com.nown.app.core.ui.NownBorder
@@ -52,6 +54,9 @@ import kotlin.time.Duration.Companion.seconds
 
 @Composable
 fun ActiveSessionScreen(
+    unusedAppRestrictionsState: UnusedAppRestrictionsState,
+    onOpenUnusedAppSettings: () -> Unit,
+    onRetryUnusedAppCheck: () -> Unit,
     remainingMillis: Long,
     session: FocusSession,
     selectedCount: Int,
@@ -162,6 +167,13 @@ fun ActiveSessionScreen(
                 modifier = Modifier.size(248.dp),
             )
             Spacer(Modifier.height(24.dp))
+
+            if (!unusedAppRestrictionsState.isReady &&
+                unusedAppRestrictionsState != UnusedAppRestrictionsState.CHECKING
+            ) {
+                UnusedAppRestrictionsCard(unusedAppRestrictionsState, onOpenUnusedAppSettings, onRetryUnusedAppCheck)
+                Spacer(Modifier.height(16.dp))
+            }
 
             val showWarning = !accessibilityEnabled || !usageAccessGranted ||
                 (nfcAvailable && !nfcEnabled) ||

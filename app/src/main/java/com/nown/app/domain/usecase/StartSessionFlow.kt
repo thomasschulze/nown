@@ -8,6 +8,7 @@ enum class StartSessionDestination {
     ONBOARDING_GUARD,
     ONBOARDING_ACTIVITY,
     ONBOARDING_HYPEROS,
+    ONBOARDING_UNUSED_APPS,
     CONFIRM,
 }
 
@@ -17,12 +18,14 @@ fun resolveStartSessionDestination(
     usageAccessGranted: Boolean,
     nfcReady: Boolean,
     hyperosReady: Boolean = true,
+    unusedAppRestrictionsReady: Boolean = true,
 ): StartSessionDestination = when {
     !hasSelectedApps -> StartSessionDestination.APP_PICKER
     !nfcReady -> StartSessionDestination.ONBOARDING_PUCK
     !accessibilityEnabled -> StartSessionDestination.ONBOARDING_GUARD
     !usageAccessGranted -> StartSessionDestination.ONBOARDING_ACTIVITY
     !hyperosReady -> StartSessionDestination.ONBOARDING_HYPEROS
+    !unusedAppRestrictionsReady -> StartSessionDestination.ONBOARDING_UNUSED_APPS
     else -> StartSessionDestination.CONFIRM
 }
 
@@ -31,6 +34,7 @@ fun StartSessionDestination.onboardingScreen(): Int? = when (this) {
     StartSessionDestination.ONBOARDING_GUARD -> 2
     StartSessionDestination.ONBOARDING_ACTIVITY -> 3
     StartSessionDestination.ONBOARDING_HYPEROS -> 4
+    StartSessionDestination.ONBOARDING_UNUSED_APPS -> 5
     else -> null
 }
 
@@ -40,5 +44,6 @@ fun StartSessionDestination.pendingUiAction(): PendingUiAction = when (this) {
     StartSessionDestination.ONBOARDING_GUARD -> PendingUiAction.ONBOARDING_GUARD
     StartSessionDestination.ONBOARDING_ACTIVITY -> PendingUiAction.ONBOARDING_ACTIVITY
     StartSessionDestination.ONBOARDING_HYPEROS -> PendingUiAction.ONBOARDING_HYPEROS
+    StartSessionDestination.ONBOARDING_UNUSED_APPS -> PendingUiAction.ONBOARDING_UNUSED_APPS
     StartSessionDestination.CONFIRM -> PendingUiAction.START_CONFIRM
 }

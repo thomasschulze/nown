@@ -8,6 +8,7 @@ import com.nown.app.data.SessionRepository
 import com.nown.app.data.SettingsRepository
 import com.nown.app.data.StatsRepository
 import com.nown.app.core.util.NownActions
+import com.nown.app.device.UnusedAppRestrictionsMonitor
 import com.nown.app.device.DeviceProfile
 import com.nown.app.domain.usecase.ShouldBlockApp
 import com.nown.app.nfc.NfcRepository
@@ -33,11 +34,13 @@ class AppContainer(context: Context) {
     val appRepository = AppRepository(appContext)
     val nfcRepository = NfcRepository(appContext, preferencesDataSource)
     val deviceProfile: DeviceProfile = DeviceProfile.current()
+    val unusedAppRestrictionsMonitor = UnusedAppRestrictionsMonitor(appContext)
     val startSessionCoordinator = StartSessionCoordinator(
         context = appContext,
         settingsRepository = settingsRepository,
         nfcRepository = nfcRepository,
         deviceProfile = deviceProfile,
+        unusedAppRestrictionsMonitor = unusedAppRestrictionsMonitor,
     )
     val puckTapHandler = PuckTapHandler(
         isSessionActive = sessionRepository::isActive,

@@ -38,11 +38,14 @@ class NownUiState(
     var dialog by mutableStateOf<NownDialog?>(null)
         private set
 
+    var dialogRevision by mutableIntStateOf(0)
+        private set
+
     var onboardingStartScreen by mutableIntStateOf(initialOnboardingScreen)
         private set
 
     fun routeStartDestination(destination: StartSessionDestination) {
-        dialog = null
+        dismissDialog()
         when (destination) {
             StartSessionDestination.APP_PICKER -> screen = NownScreen.APP_PICKER
             StartSessionDestination.CONFIRM -> dialog = NownDialog.START_CONFIRM
@@ -61,11 +64,12 @@ class NownUiState(
             PendingUiAction.ONBOARDING_PUCK,
             PendingUiAction.ONBOARDING_GUARD,
             PendingUiAction.ONBOARDING_ACTIVITY,
-            PendingUiAction.ONBOARDING_HYPEROS -> {
+            PendingUiAction.ONBOARDING_HYPEROS,
+            PendingUiAction.ONBOARDING_UNUSED_APPS -> {
                 // NFC chooses a destination before the Activity starts. On a cold
                 // launch that snapshot can be stale by the time UI consumes it.
                 screen = NownScreen.DASHBOARD
-                dialog = null
+                dismissDialog()
                 if (!sessionActive) routeStartDestination(currentStartDestination())
             }
 
@@ -73,6 +77,7 @@ class NownUiState(
                 if (sessionActive) {
                     screen = NownScreen.DASHBOARD
                     dialog = NownDialog.END_CONFIRM
+                    dialogRevision++
                 }
             }
         }
@@ -80,14 +85,18 @@ class NownUiState(
 
     fun reconcileDialogWithSession(sessionActive: Boolean) {
         when {
-            sessionActive && dialog == NownDialog.START_CONFIRM -> dialog = null
-            !sessionActive && dialog == NownDialog.END_CONFIRM -> dialog = null
+            sessionActive && dialog == NownDialog.START_CONFIRM -> dismissDialog()
+            !sessionActive && dialog == NownDialog.END_CONFIRM -> dismissDialog()
         }
     }
 
     fun dismissDialog() {
         dialog = null
+        dialogRevision++
     }
+
+    fun isCurrentStartConfirmation(revision: Int): Boolean =
+        dialog == NownDialog.START_CONFIRM && dialogRevision == revision
 
     fun showDashboard() {
         screen = NownScreen.DASHBOARD

@@ -96,6 +96,7 @@ fun BrandHeader(onOpenSettings: (() -> Unit)? = null) {
 
 @Composable
 fun DashboardStatusRow(
+    unusedAppRestrictionsReady: Boolean,
     hasNfcTag: Boolean,
     tagDisplayId: String?,
     nfcEnabled: Boolean,
@@ -113,7 +114,7 @@ fun DashboardStatusRow(
         else -> stringResource(R.string.puck_not_paired)
     }
 
-    val permissionsGood = accessibilityEnabled && usageAccessGranted &&
+    val permissionsGood = unusedAppRestrictionsReady && accessibilityEnabled && usageAccessGranted &&
         (!isXiaomiFamily || (isIgnoringBattery && hyperOsAutostartConfirmed))
     val permissionsStatusValue = if (permissionsGood) {
         stringResource(R.string.detection_ready)

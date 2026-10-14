@@ -28,6 +28,7 @@ import com.nown.app.core.ui.NownSpacing
 import com.nown.app.domain.model.FocusStats
 
 data class DashboardUiState(
+    val unusedAppRestrictionsReady: Boolean,
     val durationMinutes: Int,
     val selectedCount: Int,
     val hasNfcTag: Boolean,
@@ -49,6 +50,7 @@ fun DashboardScreen(
     onDurationChanged: (Int) -> Unit,
     onChooseApps: () -> Unit,
     onStartFocus: () -> Unit,
+    startPending: Boolean,
 ) {
     Scaffold(containerColor = NownBackground) { padding ->
         LazyColumn(
@@ -84,6 +86,7 @@ fun DashboardScreen(
             item {
                 Button(
                     onClick = onStartFocus,
+                    enabled = !startPending,
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(56.dp),
@@ -91,7 +94,7 @@ fun DashboardScreen(
                     colors = ButtonDefaults.buttonColors(containerColor = NownOrange),
                 ) {
                     Text(
-                        stringResource(R.string.start_focus_fmt),
+                        stringResource(if (startPending) R.string.unused_app_checking else R.string.start_focus_fmt),
                         style = MaterialTheme.typography.bodyLarge,
                         fontWeight = FontWeight.SemiBold,
                     )
@@ -99,6 +102,7 @@ fun DashboardScreen(
             }
             item {
                 DashboardStatusRow(
+                    unusedAppRestrictionsReady = state.unusedAppRestrictionsReady,
                     hasNfcTag = state.hasNfcTag,
                     tagDisplayId = state.tagDisplayId,
                     nfcEnabled = state.nfcEnabled,

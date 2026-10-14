@@ -124,3 +124,36 @@ a detection failure: a detector may not have been queried on that path.
 Compare release behavior with the same smoke test and verify that a fresh release
 process emits no `NownDiagnostics` entries. Logcat contains app package names and
 device identity; review captured logs before sharing them.
+
+## Unused-app restrictions setup (all supported Android devices)
+
+This is independent of HyperOS autostart and battery settings. Test on Xiaomi/HyperOS
+and a standard Android device/emulator. On Android 13+ the setting is normally
+“Pause app activity if unused”; Android 11/12 and the Play services backport use
+other labels for permission auto-reset / removing permissions and freeing space.
+
+1. Fresh onboarding: with unused-app restrictions enabled, the new final setup step
+   explains why the switch must be off and opens the app-specific Android setting.
+2. Return without changing it: setup must still require action. No local confirmation
+   checkbox can satisfy this requirement.
+3. Disable the setting and return: the actual system result becomes ready. Continue
+   remains an explicit action; returning from Settings does not auto-advance.
+4. Completed setup: turn restrictions back on in Android settings. Dashboard and
+   Settings must report action needed. Button and NFC start must route back to the
+   unused-app setup step, including after removing Nown from Recents.
+5. Turn restrictions back on while Start confirmation is visible. On return, pressing
+   Confirm must re-read system status and route to setup without creating a session.
+6. While a readiness query is pending, repeated Start taps must not queue sessions.
+   Cancelling a confirmation must prevent a late result from starting a session,
+   including when a new confirmation is subsequently opened.
+7. During an active session, enabling restrictions must show a recovery card and
+   notification hint after refresh. The session must continue; NFC end confirmation,
+   normal end and emergency unlock must still work without this prerequisite.
+8. Unsupported feature: no unusable settings step is required and session start is
+   permitted when all other prerequisites are ready. On Android 8–10 with a supported
+   verifier/backport, check the backport settings route and asynchronous status return.
+9. A failed query shows an explicit retry state and must never be treated as ready.
+   Returning from settings or choosing Check again re-runs the system check.
+10. Repeat the existing full Xiaomi/HyperOS smoke test. Autostart and Battery > No
+    restrictions remain separate requirements; this change does not prevent OEM
+    SwipeUpClean or repair a disconnected Accessibility service.

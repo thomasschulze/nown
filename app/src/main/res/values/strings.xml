@@ -181,4 +181,14 @@
     <string name="open_autostart_settings">Open autostart settings</string>
     <string name="open_battery_settings">Open battery settings</string>
     <string name="device_family_android">Android</string>
+    <string name="unused_app_title">Keep Nown ready</string>
+    <string name="unused_app_body">In Android settings, turn off “Pause app activity if unused” for Nown. On older Android versions this may be called “Remove permissions if app isn’t used” or “Remove permissions and free up space”. This helps preserve Nown’s permissions after longer periods of non-use.</string>
+    <string name="unused_app_checking">Checking Android setting…</string>
+    <string name="unused_app_ready">Unused-app restrictions are disabled</string>
+    <string name="unused_app_unavailable">Not required on this device</string>
+    <string name="unused_app_enabled">Unused-app restrictions are on. Turn the setting off for Nown.</string>
+    <string name="unused_app_error">Could not check the Android setting. Please retry.</string>
+    <string name="unused_app_open_settings">Open unused-app settings</string>
+    <string name="unused_app_retry">Check again</string>
+    <string name="notification_unused_app_action_needed">Review Nown’s unused-app setting to preserve permissions.</string>
 </resources>

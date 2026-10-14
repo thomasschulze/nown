@@ -15,6 +15,7 @@ class StartSessionFlowTest {
                 usageAccessGranted = false,
                 nfcReady = false,
                 hyperosReady = false,
+                unusedAppRestrictionsReady = false,
             ),
         )
     }
@@ -29,6 +30,7 @@ class StartSessionFlowTest {
                 usageAccessGranted = false,
                 nfcReady = false,
                 hyperosReady = false,
+                unusedAppRestrictionsReady = false,
             ),
         )
     }
@@ -43,6 +45,7 @@ class StartSessionFlowTest {
                 usageAccessGranted = false,
                 nfcReady = true,
                 hyperosReady = false,
+                unusedAppRestrictionsReady = false,
             ),
         )
     }
@@ -57,6 +60,7 @@ class StartSessionFlowTest {
                 usageAccessGranted = false,
                 nfcReady = true,
                 hyperosReady = false,
+                unusedAppRestrictionsReady = false,
             ),
         )
     }
@@ -71,6 +75,7 @@ class StartSessionFlowTest {
                 usageAccessGranted = true,
                 nfcReady = true,
                 hyperosReady = false,
+                unusedAppRestrictionsReady = false,
             ),
         )
     }
@@ -91,6 +96,7 @@ class StartSessionFlowTest {
 
     @Test
     fun `onboarding destinations map to the expected screens`() {
+        assertEquals(5, StartSessionDestination.ONBOARDING_UNUSED_APPS.onboardingScreen())
         assertEquals(1, StartSessionDestination.ONBOARDING_PUCK.onboardingScreen())
         assertEquals(2, StartSessionDestination.ONBOARDING_GUARD.onboardingScreen())
         assertEquals(3, StartSessionDestination.ONBOARDING_ACTIVITY.onboardingScreen())
@@ -107,11 +113,41 @@ class StartSessionFlowTest {
             StartSessionDestination.ONBOARDING_GUARD to PendingUiAction.ONBOARDING_GUARD,
             StartSessionDestination.ONBOARDING_ACTIVITY to PendingUiAction.ONBOARDING_ACTIVITY,
             StartSessionDestination.ONBOARDING_HYPEROS to PendingUiAction.ONBOARDING_HYPEROS,
+            StartSessionDestination.ONBOARDING_UNUSED_APPS to PendingUiAction.ONBOARDING_UNUSED_APPS,
             StartSessionDestination.CONFIRM to PendingUiAction.START_CONFIRM,
         )
 
         expected.forEach { (destination, action) ->
             assertEquals(action, destination.pendingUiAction())
         }
+    }
+    @Test
+    fun `unused app restrictions block start after earlier prerequisites are ready`() {
+        assertEquals(
+            StartSessionDestination.ONBOARDING_UNUSED_APPS,
+            resolveStartSessionDestination(
+                hasSelectedApps = true,
+                accessibilityEnabled = true,
+                usageAccessGranted = true,
+                nfcReady = true,
+                hyperosReady = true,
+                unusedAppRestrictionsReady = false,
+            ),
+        )
+    }
+
+    @Test
+    fun `restoring unused app protection allows the same start route`() {
+        assertEquals(
+            StartSessionDestination.CONFIRM,
+            resolveStartSessionDestination(
+                hasSelectedApps = true,
+                accessibilityEnabled = true,
+                usageAccessGranted = true,
+                nfcReady = true,
+                hyperosReady = true,
+                unusedAppRestrictionsReady = true,
+            ),
+        )
     }
 }

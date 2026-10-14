@@ -50,6 +50,20 @@ This version deliberately improves the code around the stable blocker rather tha
 - Pure unit tests cover session-start routing and blocking-policy basics.
 - `REGRESSION_TESTS.md` documents the device regression matrix that should be run before touching blocker behavior.
 
+## Unused-app protection
+
+On supported Android devices, setup also requires disabling unused-app restrictions
+(“Pause app activity if unused” on Android 13+). AndroidX supplies the actual status,
+including the older Play services backport. Unavailable features are skipped;
+checking/error results are never saved as a successful user confirmation.
+
+Nown refreshes this status on resume and revalidates it for button/NFC starts and
+final Start confirmation. If restrictions are enabled again, start routes back to
+the corresponding setup step. Existing sessions continue and show a recovery card
+and notification hint. This protection concerns long periods of non-use; HyperOS
+autostart, battery restrictions and immediate swipe-clean process termination are
+separate concerns.
+
 ## Shared active-session timer
 
 `SessionTimeProgressView` is now the single ring/time/progress component used in both:
@@ -92,6 +106,7 @@ com.nown.app
 - NFC enabled and Nown puck paired
 - Presence Guard (Accessibility Service)
 - App Activity Access (Usage Access)
+- On supported Android devices: unused-app restrictions disabled
 - On HyperOS: Background autostart + Battery `No restrictions`
 
 ## Build
