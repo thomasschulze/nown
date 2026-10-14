@@ -117,7 +117,7 @@ fun NownApp(
             try {
                 val destination = startSessionCoordinator.freshDestination()
                 if (sessionRepository.isActive()) {
-                    uiState.dismissDialog()
+                    uiState.reconcileDialogWithSession(sessionActive = true)
                     onRefresh()
                 } else {
                     onResolved(destination)
