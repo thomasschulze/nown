@@ -111,6 +111,9 @@ adb logcat -v threadtime NownDiagnostics:D '*:S'
 - `usage.foreground`: existing UsageEvents result, including no result.
 - `overlay.show` / `overlay.hide`: successful overlay operations; failures have a `_failed` suffix.
 - `session.start` / `session.end`: persisted session transitions, including expiry and emergency unlock.
+- `unused_app.result`: raw AndroidX status and its mapped recommendation state.
+  `unused_app.query_failed` reports a failed query. These debug-only entries do
+  not inspect the Settings switch or infer an exemption from an active service.
 
 Every entry includes elapsed realtime in milliseconds for ordering. Consecutive equal
 package results are suppressed independently per source; this is a transition trace,
@@ -124,3 +127,33 @@ a detection failure: a detector may not have been queried on that path.
 Compare release behavior with the same smoke test and verify that a fresh release
 process emits no `NownDiagnostics` entries. Logcat contains app package names and
 device identity; review captured logs before sharing them.
+
+## Optional unused-app recommendation
+
+This recommendation is confined to Settings. It must never become an onboarding
+or start prerequisite, including on Xiaomi/HyperOS with a greyed-out Android switch.
+
+1. Fresh onboarding must finish after the existing required steps, without a
+   “Keep Nown ready” page. Repeat with the Android setting enabled, disabled,
+   unavailable and while the switch is off/greyed out.
+2. Upgrading a prior PR #10 build while stuck on its old final step must return to
+   the normal onboarding steps and allow completion once those requirements are met.
+3. With all required permissions ready, button and paired-puck starts must reach
+   confirmation regardless of the unused-app result. Repeat after Recents removal.
+   A checking/error result must not delay or prevent starting.
+4. Missing Presence Guard, Usage Access, NFC/pairing or required HyperOS setup must
+   still route to its existing setup step. The optional card must not bypass these.
+5. In Settings, read the card status, open Android settings and return. The status
+   must refresh; errors offer retry, unsupported devices hide the card. Do not infer
+   a permanent opt-out from a disabled switch. If Android prevents editing it,
+   leave the setting as-is and confirm Nown remains usable.
+6. Explicitly turn restrictions off while Nown is closed if the device permits it,
+   then reopen Settings. Compare the displayed result with the debug API result.
+   If they disagree with Android’s UI, record the discrepancy; do not mark it ready.
+7. Start/end sessions and use the puck during a session. No unused-app warning
+   replaces the active-session UI/notification or interrupts blocking. Repeat the
+   Xiaomi/HyperOS quick smoke test.
+
+Automated tests cover status mapping, refresh/error handling, and suppression of
+outdated/duplicate responses. The existing start-flow and NFC tests continue to
+validate the unchanged mandatory prerequisites.

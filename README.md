@@ -50,6 +50,23 @@ This version deliberately improves the code around the stable blocker rather tha
 - Pure unit tests cover session-start routing and blocking-policy basics.
 - `REGRESSION_TESTS.md` documents the device regression matrix that should be run before touching blocker behavior.
 
+## Optional unused-app recommendation
+
+Settings includes an optional “Keep Nown ready” card. It reads AndroidX
+`getUnusedAppRestrictionsStatus` on resume and after returning from Android
+settings, and offers a retry if the read fails. Unsupported features are hidden.
+
+This setting helps preserve permissions after long periods of non-use. It is not
+an onboarding step or a session-start requirement. Enabled, checking and error
+results never prevent button/NFC starts or session ends, and do not mark the
+dashboard as unready. All existing NFC, Presence Guard, Usage Access and HyperOS
+start requirements remain in place.
+
+Android may show an off, non-editable switch while Nown runs. That appearance is
+not treated as a persistent opt-out. The card reports the API result without
+inferring an exemption from Accessibility or saving a user confirmation. If the
+switch cannot be changed, users can review it later without being trapped in setup.
+
 ## Shared active-session timer
 
 `SessionTimeProgressView` is now the single ring/time/progress component used in both:

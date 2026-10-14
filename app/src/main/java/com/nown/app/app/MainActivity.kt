@@ -5,11 +5,14 @@ import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.nfc.NfcAdapter
+import android.net.Uri
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.provider.Settings
 import com.nown.app.device.HyperOsSettingsNavigator
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.core.content.IntentCompat
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.compose.BackHandler
@@ -53,6 +56,22 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    private val unusedAppSettingsLauncher = registerForActivityResult(
+        ActivityResultContracts.StartActivityForResult(),
+    ) {
+        container.unusedAppRestrictionsMonitor.refresh()
+        refreshTick.intValue++
+    }
+
+    private fun openUnusedAppSettings() {
+        val target = runCatching {
+            IntentCompat.createManageUnusedAppRestrictionsIntent(this, packageName)
+        }.getOrElse {
+            Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$packageName"))
+        }
+        unusedAppSettingsLauncher.launch(target)
+    }
+
     private val container get() = (application as NownApplication).container
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -85,6 +104,7 @@ class MainActivity : ComponentActivity() {
                         enrollmentMessage = enrollmentMessage.value,
                         onEnrollTag = ::beginEnrollment,
                         onCancelEnrollment = ::cancelEnrollment,
+                        onOpenUnusedAppSettings = ::openUnusedAppSettings,
                         onOpenNfcSettings = { startActivity(Intent(Settings.ACTION_NFC_SETTINGS)) },
                         onOpenAccessibilitySettings = { startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) },
                         onOpenUsageAccessSettings = { startActivity(Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS)) },
@@ -128,6 +148,7 @@ class MainActivity : ComponentActivity() {
                 ContextCompat.RECEIVER_EXPORTED,
             )
         }
+        container.unusedAppRestrictionsMonitor.refresh()
         container.sessionRuntimeCoordinator.syncServiceState()
         if (enrollmentArmed.get()) enableNfcReaderMode()
     }

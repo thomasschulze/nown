@@ -33,10 +33,14 @@ import com.nown.app.core.ui.NownMuted
 import com.nown.app.core.ui.NownInk
 import com.nown.app.core.ui.NownOrange
 import com.nown.app.core.ui.NownWarmAmber
+import com.nown.app.domain.model.UnusedAppRestrictionsState
 import com.nown.app.R
 
 @Composable
 fun SettingsScreen(
+    unusedAppRestrictionsState: UnusedAppRestrictionsState,
+    onOpenUnusedAppSettings: () -> Unit,
+    onRetryUnusedAppCheck: () -> Unit,
     nfcAvailable: Boolean,
     nfcEnabled: Boolean,
     hasNfcTag: Boolean,
@@ -206,6 +210,9 @@ fun SettingsScreen(
                         }
                     }
                 }
+            }
+            item {
+                UnusedAppRestrictionsCard(unusedAppRestrictionsState, onOpenUnusedAppSettings, onRetryUnusedAppCheck)
             }
             item { ProFeaturesCard() }
         }

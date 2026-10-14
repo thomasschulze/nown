@@ -7,6 +7,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -43,6 +44,7 @@ fun NownApp(
     onPendingUiActionConsumed: () -> Unit,
     onEnrollTag: () -> Unit,
     onCancelEnrollment: () -> Unit,
+    onOpenUnusedAppSettings: () -> Unit,
     onOpenNfcSettings: () -> Unit,
     onOpenAccessibilitySettings: () -> Unit,
     onOpenUsageAccessSettings: () -> Unit,
@@ -255,7 +257,11 @@ fun NownApp(
         DisposableEffect(Unit) {
             onDispose { onCancelEnrollment() }
         }
+        val unusedAppRestrictionsState by container.unusedAppRestrictionsMonitor.state.collectAsState()
         SettingsScreen(
+            unusedAppRestrictionsState = unusedAppRestrictionsState,
+            onOpenUnusedAppSettings = onOpenUnusedAppSettings,
+            onRetryUnusedAppCheck = { container.unusedAppRestrictionsMonitor.refresh() },
             nfcAvailable = nfcAvailable,
             nfcEnabled = nfcEnabled,
             hasNfcTag = hasNfcTag,
