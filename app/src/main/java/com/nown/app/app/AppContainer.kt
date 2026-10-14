@@ -40,7 +40,6 @@ class AppContainer(context: Context) {
         settingsRepository = settingsRepository,
         nfcRepository = nfcRepository,
         deviceProfile = deviceProfile,
-        unusedAppRestrictionsMonitor = unusedAppRestrictionsMonitor,
     )
     val puckTapHandler = PuckTapHandler(
         isSessionActive = sessionRepository::isActive,

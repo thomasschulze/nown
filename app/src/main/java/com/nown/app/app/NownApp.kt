@@ -8,7 +8,6 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -31,7 +30,6 @@ import com.nown.app.feature.dashboard.DashboardUiState
 import com.nown.app.feature.onboarding.NownOnboardingScreen
 import com.nown.app.feature.session.ActiveSessionScreen
 import com.nown.app.feature.settings.SettingsScreen
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.delay
 import kotlin.time.Duration.Companion.seconds
 
@@ -64,10 +62,6 @@ fun NownApp(
     val nfcRepository = container.nfcRepository
     val deviceProfile = container.deviceProfile
     val appRepository = container.appRepository
-    val unusedAppRestrictionsMonitor = container.unusedAppRestrictionsMonitor
-    val unusedAppRestrictionsState by unusedAppRestrictionsMonitor.state.collectAsState()
-    val scope = rememberCoroutineScope()
-    var resolvingStart by remember { mutableStateOf(false) }
 
     var selected by remember(refresh) { mutableStateOf(settingsRepository.selectedPackages()) }
     var durationMinutes by remember(refresh) { mutableStateOf(settingsRepository.defaultDurationMinutes()) }
@@ -110,23 +104,8 @@ fun NownApp(
         settingsRepository.hyperOsAutostartConfirmed()
     }
 
-    fun requestStartDestination(onResolved: (StartSessionDestination) -> Unit) {
-        if (resolvingStart) return
-        resolvingStart = true
-        scope.launch {
-            try {
-                val destination = startSessionCoordinator.freshDestination()
-                if (sessionRepository.isActive()) {
-                    uiState.reconcileDialogWithSession(sessionActive = true)
-                    onRefresh()
-                } else {
-                    onResolved(destination)
-                }
-            } finally {
-                resolvingStart = false
-            }
-        }
-    }
+    fun currentStartDestination(): StartSessionDestination =
+        startSessionCoordinator.currentDestination()
 
     fun openAutostartSettingsForReview() {
         // HyperOS does not expose a trustworthy read API for this OEM setting.
@@ -141,17 +120,10 @@ fun NownApp(
     // Keeping this out of SharedPreferences prevents stale commands from replaying after process death.
     LaunchedEffect(refresh, pendingUiAction) {
         pendingUiAction?.let { action ->
-            val wasActive = sessionRepository.isActive()
-            // End requests never wait for a start prerequisite check.
-            val destination = if (action == PendingUiAction.END_CONFIRM || wasActive) {
-                StartSessionDestination.CONFIRM
-            } else {
-                startSessionCoordinator.freshDestination()
-            }
             uiState.consumePendingAction(
                 action = action,
-                sessionActive = wasActive || sessionRepository.isActive(),
-                currentStartDestination = { destination },
+                sessionActive = sessionRepository.isActive(),
+                currentStartDestination = ::currentStartDestination,
             )
             onPendingUiActionConsumed()
         }
@@ -213,25 +185,19 @@ fun NownApp(
                 },
                 confirmButton = {
                     Button(
-                        enabled = !resolvingStart,
                         onClick = {
                             // Revalidate at the moment of commitment. Permissions, NFC or selected
                             // apps may have changed while the confirmation dialog was visible.
-                            val confirmationRevision = uiState.dialogRevision
-                            requestStartDestination { destination ->
-                                // Cancel/dismiss during the asynchronous check must still cancel start.
-                                if (uiState.isCurrentStartConfirmation(confirmationRevision)) {
-                                    if (destination != StartSessionDestination.CONFIRM) {
-                                        uiState.routeStartDestination(destination)
-                                    } else {
-                                        // Reader mode must not consume the next puck tap as enrollment.
-                                        onCancelEnrollment()
-                                        sessionRuntimeCoordinator.start(settingsRepository.defaultDurationMinutes())
-                                        uiState.dismissDialog()
-                                        uiState.showDashboard()
-                                        onRefresh()
-                                    }
-                                }
+                            val destination = currentStartDestination()
+                            if (destination != StartSessionDestination.CONFIRM) {
+                                uiState.routeStartDestination(destination)
+                            } else {
+                                // Reader mode must not consume the next puck tap as enrollment.
+                                onCancelEnrollment()
+                                sessionRuntimeCoordinator.start(settingsRepository.defaultDurationMinutes())
+                                uiState.dismissDialog()
+                                uiState.showDashboard()
+                                onRefresh()
                             }
                         },
                     ) {
@@ -252,9 +218,6 @@ fun NownApp(
     if (uiState.screen == NownScreen.ONBOARDING) {
         NownOnboardingScreen(
             initialScreen = uiState.onboardingStartScreen,
-            unusedAppRestrictionsState = unusedAppRestrictionsState,
-            onOpenUnusedAppSettings = onOpenUnusedAppSettings,
-            onRetryUnusedAppCheck = { unusedAppRestrictionsMonitor.refresh() },
             isXiaomiFamily = deviceProfile.isXiaomiFamily,
             isIgnoringBattery = isIgnoringBattery,
             hyperOsAutostartConfirmed = hyperOsAutostartConfirmed,
@@ -294,10 +257,11 @@ fun NownApp(
         DisposableEffect(Unit) {
             onDispose { onCancelEnrollment() }
         }
+        val unusedAppRestrictionsState by container.unusedAppRestrictionsMonitor.state.collectAsState()
         SettingsScreen(
             unusedAppRestrictionsState = unusedAppRestrictionsState,
             onOpenUnusedAppSettings = onOpenUnusedAppSettings,
-            onRetryUnusedAppCheck = { unusedAppRestrictionsMonitor.refresh() },
+            onRetryUnusedAppCheck = { container.unusedAppRestrictionsMonitor.refresh() },
             nfcAvailable = nfcAvailable,
             nfcEnabled = nfcEnabled,
             hasNfcTag = hasNfcTag,
@@ -341,9 +305,6 @@ fun NownApp(
 
     if (active && session != null) {
         ActiveSessionScreen(
-            unusedAppRestrictionsState = unusedAppRestrictionsState,
-            onOpenUnusedAppSettings = onOpenUnusedAppSettings,
-            onRetryUnusedAppCheck = { unusedAppRestrictionsMonitor.refresh() },
             remainingMillis = sessionRepository.remainingMillis(now),
             session = session,
             selectedCount = settingsRepository.selectedPackages().size,
@@ -370,7 +331,6 @@ fun NownApp(
 
     DashboardScreen(
         state = DashboardUiState(
-            unusedAppRestrictionsReady = unusedAppRestrictionsState.isReady,
             durationMinutes = durationMinutes,
             selectedCount = selected.size,
             hasNfcTag = hasNfcTag,
@@ -394,13 +354,6 @@ fun NownApp(
             settingsRepository.setDefaultDurationMinutes(it)
         },
         onChooseApps = uiState::openAppPicker,
-        startPending = resolvingStart,
-        onStartFocus = {
-            requestStartDestination { destination ->
-                if (uiState.screen == NownScreen.DASHBOARD && uiState.dialog == null) {
-                    uiState.routeStartDestination(destination)
-                }
-            }
-        },
+        onStartFocus = { uiState.routeStartDestination(currentStartDestination()) },
     )
 }

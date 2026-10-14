@@ -40,7 +40,6 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import com.nown.app.domain.model.UnusedAppRestrictionsState
 import com.nown.app.R
 import com.nown.app.core.ui.NownBackground
 import com.nown.app.core.ui.NownBorder
@@ -58,9 +57,6 @@ import com.nown.app.core.ui.NownSurface
  */
 @Composable
 fun NownOnboardingScreen(
-    unusedAppRestrictionsState: UnusedAppRestrictionsState,
-    onOpenUnusedAppSettings: () -> Unit,
-    onRetryUnusedAppCheck: () -> Unit,
     initialScreen: Int = 0,
     isXiaomiFamily: Boolean = false,
     isIgnoringBattery: Boolean = false,
@@ -87,9 +83,7 @@ fun NownOnboardingScreen(
     val guardScreenIndex = 2
     val activityScreenIndex = 3
     val hyperosScreenIndex = if (isXiaomiFamily) 4 else -1
-    val unusedAppsScreenIndex = 5
-    val hasUnusedAppsStep = unusedAppRestrictionsState != UnusedAppRestrictionsState.UNAVAILABLE
-    val maxScreen = if (hasUnusedAppsStep) unusedAppsScreenIndex else if (isXiaomiFamily) 4 else 3
+    val maxScreen = if (isXiaomiFamily) 4 else 3
     val hyperOsReady = isIgnoringBattery && hyperOsAutostartConfirmed
 
     var screen by rememberSaveable(initialScreen) { mutableIntStateOf(initialScreen.coerceIn(0, maxScreen)) }
@@ -97,14 +91,9 @@ fun NownOnboardingScreen(
         screen = initialScreen.coerceIn(0, maxScreen)
     }
 
-    LaunchedEffect(maxScreen) {
-        if (screen > maxScreen) screen = maxScreen
-    }
-
     val goBack: () -> Unit = {
         if (screen == puckScreenIndex && enrolling) onCancelEnrollment()
-        if (screen == unusedAppsScreenIndex) screen = if (isXiaomiFamily) 4 else 3
-        else if (screen > 0) screen-- else onBackAtStart()
+        if (screen > 0) screen-- else onBackAtStart()
     }
     BackHandler { goBack() }
 
@@ -114,7 +103,6 @@ fun NownOnboardingScreen(
         guardScreenIndex -> R.string.onboarding_guard_title
         activityScreenIndex -> R.string.onboarding_activity_title
         hyperosScreenIndex -> R.string.onboarding_hyperos_title
-        unusedAppsScreenIndex -> R.string.unused_app_title
         else -> R.string.onboarding_puck_title
     }
     val description = when (screen) {
@@ -123,7 +111,6 @@ fun NownOnboardingScreen(
         guardScreenIndex -> R.string.onboarding_guard_body
         activityScreenIndex -> R.string.onboarding_activity_body
         hyperosScreenIndex -> R.string.onboarding_hyperos_body
-        unusedAppsScreenIndex -> R.string.unused_app_body
         else -> R.string.onboarding_puck_body
     }
     val primaryLabel = when (screen) {
@@ -137,17 +124,11 @@ fun NownOnboardingScreen(
         }
         guardScreenIndex -> if (accessibilityEnabled) R.string.onboarding_continue else R.string.onboarding_guard_action
         activityScreenIndex -> if (usageAccessGranted) {
-            if (isXiaomiFamily || hasUnusedAppsStep) R.string.onboarding_continue else R.string.onboarding_finish_action
+            if (isXiaomiFamily) R.string.onboarding_continue else R.string.onboarding_finish_action
         } else {
             R.string.onboarding_activity_action
         }
-        hyperosScreenIndex -> if (hasUnusedAppsStep) R.string.onboarding_continue else R.string.onboarding_finish_action
-        unusedAppsScreenIndex -> when (unusedAppRestrictionsState) {
-            UnusedAppRestrictionsState.CHECKING -> R.string.unused_app_checking
-            UnusedAppRestrictionsState.ENABLED -> R.string.unused_app_open_settings
-            UnusedAppRestrictionsState.ERROR -> R.string.unused_app_retry
-            else -> R.string.onboarding_finish_action
-        }
+        hyperosScreenIndex -> R.string.onboarding_finish_action
         else -> R.string.onboarding_finish_action
     }
 
@@ -162,22 +143,14 @@ fun NownOnboardingScreen(
             }
             guardScreenIndex -> if (accessibilityEnabled) screen = 3 else onOpenAccessibilitySettings()
             activityScreenIndex -> if (usageAccessGranted) {
-                if (isXiaomiFamily) screen = 4
-                else if (hasUnusedAppsStep) screen = unusedAppsScreenIndex
-                else onComplete()
+                if (isXiaomiFamily) screen = 4 else onComplete()
             } else {
                 onOpenUsageAccessSettings()
             }
             hyperosScreenIndex -> {
                 if (hyperOsReady) {
-                    if (hasUnusedAppsStep) screen = unusedAppsScreenIndex else onComplete()
+                    onComplete()
                 }
-            }
-            unusedAppsScreenIndex -> when (unusedAppRestrictionsState) {
-                UnusedAppRestrictionsState.CHECKING -> Unit
-                UnusedAppRestrictionsState.ENABLED -> onOpenUnusedAppSettings()
-                UnusedAppRestrictionsState.ERROR -> onRetryUnusedAppCheck()
-                else -> onComplete()
             }
             else -> onComplete()
         }
@@ -297,13 +270,6 @@ fun NownOnboardingScreen(
                             good = usageAccessGranted,
                         )
                     }
-                    unusedAppsScreenIndex -> {
-                        Spacer(Modifier.height(22.dp))
-                        SupportingNote(
-                            unusedAppRestrictionsStatusText(unusedAppRestrictionsState),
-                            good = unusedAppRestrictionsState.isReady,
-                        )
-                    }
                     hyperosScreenIndex -> {
                         Spacer(Modifier.height(22.dp))
                         HyperOsRequirementCard(
@@ -345,7 +311,6 @@ fun NownOnboardingScreen(
                     enabled = when {
                         screen == puckScreenIndex && enrolling && !hasNfcTag -> false
                         screen == hyperosScreenIndex -> hyperOsReady
-                        screen == unusedAppsScreenIndex -> unusedAppRestrictionsState != UnusedAppRestrictionsState.CHECKING
                         else -> true
                     },
                     modifier = Modifier.fillMaxWidth().height(56.dp),

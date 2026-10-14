@@ -5,9 +5,6 @@ enum class UnusedAppRestrictionsState {
     DISABLED,
     UNAVAILABLE,
     ENABLED,
-    ERROR;
-
-    val isReady: Boolean
-        get() = this == DISABLED || this == UNAVAILABLE
+    ERROR,
 }
 

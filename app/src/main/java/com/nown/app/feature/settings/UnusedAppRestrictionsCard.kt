@@ -1,4 +1,4 @@
-package com.nown.app.feature.onboarding
+package com.nown.app.feature.settings
 
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -10,7 +10,7 @@ import com.nown.app.core.ui.NownOrange
 import com.nown.app.domain.model.UnusedAppRestrictionsState
 import com.nown.app.feature.dashboard.SetupStatusCard
 
-fun unusedAppRestrictionsStatusText(state: UnusedAppRestrictionsState): Int = when (state) {
+private fun unusedAppRestrictionsStatusText(state: UnusedAppRestrictionsState): Int = when (state) {
     UnusedAppRestrictionsState.CHECKING -> R.string.unused_app_checking
     UnusedAppRestrictionsState.DISABLED -> R.string.unused_app_ready
     UnusedAppRestrictionsState.UNAVAILABLE -> R.string.unused_app_unavailable
@@ -28,7 +28,7 @@ fun UnusedAppRestrictionsCard(
     SetupStatusCard(
         title = stringResource(R.string.unused_app_title),
         status = stringResource(unusedAppRestrictionsStatusText(state)),
-        good = state.isReady,
+        good = state == UnusedAppRestrictionsState.DISABLED,
         supporting = stringResource(R.string.unused_app_body),
     ) {
         Button(

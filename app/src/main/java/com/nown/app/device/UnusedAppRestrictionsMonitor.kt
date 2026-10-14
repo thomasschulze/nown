@@ -8,9 +8,8 @@ import com.nown.app.diagnostics.DeviceDiagnostics
 import com.nown.app.domain.model.UnusedAppRestrictionsState
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.first
 
-/** On-demand setup check only. Never polls or persists an assumed permission. */
+/** On-demand Settings recommendation. Never gates sessions or saves an assumed exemption. */
 class UnusedAppRestrictionsMonitor(
     private val readStatus: ((UnusedAppRestrictionsState) -> Unit) -> Unit,
 ) {
@@ -59,18 +58,6 @@ class UnusedAppRestrictionsMonitor(
         } catch (error: Exception) {
             DeviceDiagnostics.event("unused_app.query_failed", error.javaClass.simpleName)
             complete(UnusedAppRestrictionsState.ERROR)
-        }
-    }
-
-    suspend fun freshState(): UnusedAppRestrictionsState {
-        refresh()
-        while (true) {
-            // Await shared current state, not a callback from a superseded query.
-            state.first { it != UnusedAppRestrictionsState.CHECKING }
-            // Another refresh may have started while this coroutine was queued.
-            // All callers and platform completions run on the main thread.
-            val current = state.value
-            if (current != UnusedAppRestrictionsState.CHECKING) return current
         }
     }
 

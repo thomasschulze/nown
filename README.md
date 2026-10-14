@@ -50,26 +50,22 @@ This version deliberately improves the code around the stable blocker rather tha
 - Pure unit tests cover session-start routing and blocking-policy basics.
 - `REGRESSION_TESTS.md` documents the device regression matrix that should be run before touching blocker behavior.
 
-## Unused-app protection
+## Optional unused-app recommendation
 
-On supported Android devices, setup also requires disabling unused-app restrictions
-(“Pause app activity if unused” on Android 13+). AndroidX supplies the actual status,
-including the older Play services backport. Unavailable features are skipped;
-checking/error results are never saved as a successful user confirmation.
+Settings includes an optional “Keep Nown ready” card. It reads AndroidX
+`getUnusedAppRestrictionsStatus` on resume and after returning from Android
+settings, and offers a retry if the read fails. Unsupported features are hidden.
 
-Nown refreshes this status on resume and revalidates it for button/NFC starts and
-final Start confirmation. If restrictions are enabled again, start routes back to
-the corresponding setup step. Existing sessions continue and show a recovery card
-and notification hint. This protection concerns long periods of non-use; HyperOS
-autostart, battery restrictions and immediate swipe-clean process termination are
-separate concerns.
+This setting helps preserve permissions after long periods of non-use. It is not
+an onboarding step or a session-start requirement. Enabled, checking and error
+results never prevent button/NFC starts or session ends, and do not mark the
+dashboard as unready. All existing NFC, Presence Guard, Usage Access and HyperOS
+start requirements remain in place.
 
-A temporarily off/disabled switch while Nown is running is not treated as a
-persistent opt-out. Readiness uses the AndroidX restriction result; an enabled
-Accessibility service alone never satisfies this prerequisite. On the Xiaomi smoke
-device, explicitly switching restrictions off while Nown is closed yields the
-`ignore` auto-revoke AppOp. If Android prevents editing the switch, end any session,
-close Nown, change the setting in Android app settings, then reopen Nown.
+Android may show an off, non-editable switch while Nown runs. That appearance is
+not treated as a persistent opt-out. The card reports the API result without
+inferring an exemption from Accessibility or saving a user confirmation. If the
+switch cannot be changed, users can review it later without being trapped in setup.
 
 ## Shared active-session timer
 
@@ -113,7 +109,6 @@ com.nown.app
 - NFC enabled and Nown puck paired
 - Presence Guard (Accessibility Service)
 - App Activity Access (Usage Access)
-- On supported Android devices: unused-app restrictions disabled
 - On HyperOS: Background autostart + Battery `No restrictions`
 
 ## Build

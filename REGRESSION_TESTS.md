@@ -111,10 +111,9 @@ adb logcat -v threadtime NownDiagnostics:D '*:S'
 - `usage.foreground`: existing UsageEvents result, including no result.
 - `overlay.show` / `overlay.hide`: successful overlay operations; failures have a `_failed` suffix.
 - `session.start` / `session.end`: persisted session transitions, including expiry and emergency unlock.
-- `unused_app.result`: the raw AndroidX status and its mapped setup state for each
-  completed status query. `unused_app.query_failed` reports a failed query. These
-  debug-only entries do not inspect the Settings switch or infer readiness from
-  Accessibility, an active session, or process importance.
+- `unused_app.result`: raw AndroidX status and its mapped recommendation state.
+  `unused_app.query_failed` reports a failed query. These debug-only entries do
+  not inspect the Settings switch or infer an exemption from an active service.
 
 Every entry includes elapsed realtime in milliseconds for ordering. Consecutive equal
 package results are suppressed independently per source; this is a transition trace,
@@ -129,55 +128,32 @@ Compare release behavior with the same smoke test and verify that a fresh releas
 process emits no `NownDiagnostics` entries. Logcat contains app package names and
 device identity; review captured logs before sharing them.
 
-## Unused-app restrictions setup (all supported Android devices)
+## Optional unused-app recommendation
 
-This is independent of HyperOS autostart and battery settings. Test on Xiaomi/HyperOS
-and a standard Android device/emulator. On Android 13+ the setting is normally
-“Pause app activity if unused”; Android 11/12 and the Play services backport use
-other labels for permission auto-reset / removing permissions and freeing space.
+This recommendation is confined to Settings. It must never become an onboarding
+or start prerequisite, including on Xiaomi/HyperOS with a greyed-out Android switch.
 
-1. Fresh onboarding: with unused-app restrictions enabled, the new final setup step
-   explains why the switch must be off and opens the app-specific Android setting.
-2. Return without changing it: setup must still require action. No local confirmation
-   checkbox can satisfy this requirement.
-3. Disable the setting and return: the actual system result becomes ready. Continue
-   remains an explicit action; returning from Settings does not auto-advance.
-4. Completed setup: turn restrictions back on in Android settings. Dashboard and
-   Settings must report action needed. Button and NFC start must route back to the
-   unused-app setup step, including after removing Nown from Recents.
-5. Turn restrictions back on while Start confirmation is visible. On return, pressing
-   Confirm must re-read system status and route to setup without creating a session.
-6. While a readiness query is pending, repeated Start taps must not queue sessions.
-   Cancelling a confirmation must prevent a late result from starting a session,
-   including when a new confirmation is subsequently opened.
-7. During an active session, enabling restrictions must show a recovery card and
-   notification hint after refresh. The session must continue; NFC end confirmation,
-   normal end and emergency unlock must still work without this prerequisite.
-8. Unsupported feature: no unusable settings step is required and session start is
-   permitted when all other prerequisites are ready. On Android 8–10 with a supported
-   verifier/backport, check the backport settings route and asynchronous status return.
-9. A failed query shows an explicit retry state and must never be treated as ready.
-   Returning from settings or choosing Check again re-runs the system check.
-   If queries overlap, a start must use the newest completed check. A late response
-   cannot restore an outdated ready state, and a superseded query must not keep a
-   start waiting after the latest query has finished (covered by JVM regressions).
-10. Repeat the existing full Xiaomi/HyperOS smoke test. Autostart and Battery > No
-    restrictions remain separate requirements; this change does not prevent OEM
-    SwipeUpClean or repair a disconnected Accessibility service.
+1. Fresh onboarding must finish after the existing required steps, without a
+   “Keep Nown ready” page. Repeat with the Android setting enabled, disabled,
+   unavailable and while the switch is off/greyed out.
+2. Upgrading a prior PR #10 build while stuck on its old final step must return to
+   the normal onboarding steps and allow completion once those requirements are met.
+3. With all required permissions ready, button and paired-puck starts must reach
+   confirmation regardless of the unused-app result. Repeat after Recents removal.
+   A checking/error result must not delay or prevent starting.
+4. Missing Presence Guard, Usage Access, NFC/pairing or required HyperOS setup must
+   still route to its existing setup step. The optional card must not bypass these.
+5. In Settings, read the card status, open Android settings and return. The status
+   must refresh; errors offer retry, unsupported devices hide the card. Do not infer
+   a permanent opt-out from a disabled switch. If Android prevents editing it,
+   leave the setting as-is and confirm Nown remains usable.
+6. Explicitly turn restrictions off while Nown is closed if the device permits it,
+   then reopen Settings. Compare the displayed result with the debug API result.
+   If they disagree with Android’s UI, record the discrepancy; do not mark it ready.
+7. Start/end sessions and use the puck during a session. No unused-app warning
+   replaces the active-session UI/notification or interrupts blocking. Repeat the
+   Xiaomi/HyperOS quick smoke test.
 
-### Persistent setting versus a temporarily disabled switch
-
-- With no active session, close Nown, open its Android app settings and explicitly
-  turn unused-app restrictions off. On the Xiaomi device this produces
-  `AUTO_REVOKE_PERMISSIONS_IF_UNUSED: ignore`; `default` is not an explicit opt-out.
-- Reopen Nown: setup must report disabled and permit Continue. Button/NFC start,
-  cold start from Recents removal, session end and reopening must preserve readiness.
-- After ending a session, close Nown and explicitly turn the setting on again.
-  On reopening, button/NFC start must require unused-app setup, even with Presence
-  Guard enabled. A running app/session may temporarily grey out or change the switch;
-  this must never be used as a persistent exemption or saved confirmation.
-- For a failing smoke test, capture `NownDiagnostics` while reopening Nown. With
-  the manually disabled setting, `unused_app.result` should map to `DISABLED`;
-  with it enabled/default on native Android, it should map to `ENABLED`. Record
-  the log alongside the switch state and the read-only AppOp output. A disabled
-  or greyed-out Settings control alone does not establish the persistent value.
+Automated tests cover status mapping, refresh/error handling, and suppression of
+outdated/duplicate responses. The existing start-flow and NFC tests continue to
+validate the unchanged mandatory prerequisites.

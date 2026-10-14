@@ -162,16 +162,4 @@ class NownUiStateTest {
         )
         assertEquals(NownDialog.END_CONFIRM, state.dialog)
     }
-    @Test
-    fun `cancelled or replaced confirmation cannot commit a delayed readiness result`() {
-        val state = NownUiState(NownScreen.DASHBOARD)
-        state.routeStartDestination(StartSessionDestination.CONFIRM)
-        val original = state.dialogRevision
-        assertEquals(true, state.isCurrentStartConfirmation(original))
-        state.dismissDialog()
-        assertEquals(false, state.isCurrentStartConfirmation(original))
-        state.routeStartDestination(StartSessionDestination.CONFIRM)
-        assertEquals(false, state.isCurrentStartConfirmation(original))
-        assertEquals(true, state.isCurrentStartConfirmation(state.dialogRevision))
-    }
 }

@@ -24,8 +24,6 @@ import com.nown.app.core.util.isNownAccessibilityEnabled
 import com.nown.app.core.util.isNownUsageAccessGranted
 import com.nown.app.data.SessionRepository
 import com.nown.app.data.SettingsRepository
-import com.nown.app.device.UnusedAppRestrictionsMonitor
-import com.nown.app.domain.model.UnusedAppRestrictionsState
 import com.nown.app.device.DeviceProfile
 import java.util.concurrent.TimeUnit
 
@@ -40,7 +38,6 @@ class SessionForegroundService : Service() {
     private lateinit var settingsRepository: SettingsRepository
     private lateinit var usageDetector: UsageStatsDetector
     private lateinit var deviceProfile: DeviceProfile
-    private lateinit var unusedAppRestrictionsMonitor: UnusedAppRestrictionsMonitor
 
     private var lastBroadcastPackage: String? = null
     private var lastBroadcastEventTimestamp = 0L
@@ -83,8 +80,6 @@ class SessionForegroundService : Service() {
         sessionRepository = container.sessionRepository
         settingsRepository = container.settingsRepository
         deviceProfile = container.deviceProfile
-        unusedAppRestrictionsMonitor = container.unusedAppRestrictionsMonitor
-        unusedAppRestrictionsMonitor.refresh()
         usageDetector = UsageStatsDetector(this)
         createNotificationChannel()
     }
@@ -160,10 +155,7 @@ class SessionForegroundService : Service() {
         val hyperosRestricted = deviceProfile.isXiaomiFamily &&
             (!isIgnoringBattery || !settingsRepository.hyperOsAutostartConfirmed())
 
-        val unusedAppsNeedAction = unusedAppRestrictionsMonitor.state.value.let {
-            it == UnusedAppRestrictionsState.ENABLED || it == UnusedAppRestrictionsState.ERROR
-        }
-        val hasActionNeeded = unusedAppsNeedAction || !accessibilityEnabled || !usageAccessGranted || hyperosRestricted || nfcDisabled
+        val hasActionNeeded = !accessibilityEnabled || !usageAccessGranted || hyperosRestricted || nfcDisabled
 
         val notificationTitle = if (hasActionNeeded) {
             getString(R.string.notification_session_action_needed_title)
@@ -175,7 +167,6 @@ class SessionForegroundService : Service() {
             !accessibilityEnabled || !usageAccessGranted -> getString(R.string.notification_session_action_needed_text)
             nfcDisabled -> getString(R.string.notification_session_nfc_needed_text)
             hyperosRestricted -> getString(R.string.notification_session_hyperos_needed_text)
-            unusedAppsNeedAction -> getString(R.string.notification_unused_app_action_needed)
             else -> "$remainingText · $profileLabel"
         }
 

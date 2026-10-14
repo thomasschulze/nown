@@ -2,133 +2,85 @@ package com.nown.app.device
 
 import androidx.core.content.UnusedAppRestrictionsConstants
 import com.nown.app.domain.model.UnusedAppRestrictionsState
-import kotlinx.coroutines.CoroutineStart
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.runBlocking
-import kotlinx.coroutines.yield
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
-import org.junit.Assert.assertNull
-import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class UnusedAppRestrictionsMonitorTest {
     @Test
-    fun `only disabled or unavailable restrictions are ready`() {
-        assertTrue(UnusedAppRestrictionsMonitor.fromPlatformStatus(UnusedAppRestrictionsConstants.DISABLED).isReady)
-        assertTrue(UnusedAppRestrictionsMonitor.fromPlatformStatus(UnusedAppRestrictionsConstants.FEATURE_NOT_AVAILABLE).isReady)
-        for (value in listOf(
-            UnusedAppRestrictionsConstants.API_30_BACKPORT,
-            UnusedAppRestrictionsConstants.API_30,
-            UnusedAppRestrictionsConstants.API_31,
-        )) {
-            assertEquals(UnusedAppRestrictionsState.ENABLED, UnusedAppRestrictionsMonitor.fromPlatformStatus(value))
+    fun `platform result is displayed without inferring a system exemption`() {
+        val expected = mapOf(
+            UnusedAppRestrictionsConstants.DISABLED to UnusedAppRestrictionsState.DISABLED,
+            UnusedAppRestrictionsConstants.FEATURE_NOT_AVAILABLE to UnusedAppRestrictionsState.UNAVAILABLE,
+            UnusedAppRestrictionsConstants.API_30_BACKPORT to UnusedAppRestrictionsState.ENABLED,
+            UnusedAppRestrictionsConstants.API_30 to UnusedAppRestrictionsState.ENABLED,
+            UnusedAppRestrictionsConstants.API_31 to UnusedAppRestrictionsState.ENABLED,
+            UnusedAppRestrictionsConstants.ERROR to UnusedAppRestrictionsState.ERROR,
+            -1 to UnusedAppRestrictionsState.ERROR,
+            999 to UnusedAppRestrictionsState.ERROR,
+        )
+        expected.forEach { (platformStatus, state) ->
+            assertEquals(state, UnusedAppRestrictionsMonitor.fromPlatformStatus(platformStatus))
         }
-        for (value in listOf(UnusedAppRestrictionsConstants.ERROR, -1, 999)) {
-            assertEquals(UnusedAppRestrictionsState.ERROR, UnusedAppRestrictionsMonitor.fromPlatformStatus(value))
-        }
-        assertFalse(UnusedAppRestrictionsState.CHECKING.isReady)
-        assertFalse(UnusedAppRestrictionsState.ENABLED.isReady)
-        assertFalse(UnusedAppRestrictionsState.ERROR.isReady)
     }
 
     @Test
-    fun `resume check immediately invalidates previously ready state`() {
+    fun `refresh invalidates a previously displayed disabled state`() {
         val replies = mutableListOf<(UnusedAppRestrictionsState) -> Unit>()
         val monitor = UnusedAppRestrictionsMonitor { done -> replies.add(done) }
         monitor.refresh()
         replies[0](UnusedAppRestrictionsState.DISABLED)
-        assertTrue(monitor.state.value.isReady)
+        assertEquals(UnusedAppRestrictionsState.DISABLED, monitor.state.value)
         monitor.refresh()
         assertEquals(UnusedAppRestrictionsState.CHECKING, monitor.state.value)
-        assertFalse(monitor.state.value.isReady)
         replies[1](UnusedAppRestrictionsState.ENABLED)
-        assertFalse(monitor.state.value.isReady)
+        assertEquals(UnusedAppRestrictionsState.ENABLED, monitor.state.value)
     }
 
     @Test
-    fun `older response cannot restore readiness during a newer check`() = runBlocking {
+    fun `an old response cannot overwrite a newer completed result`() {
         val replies = mutableListOf<(UnusedAppRestrictionsState) -> Unit>()
         val monitor = UnusedAppRestrictionsMonitor { done -> replies.add(done) }
-        var resolved: UnusedAppRestrictionsState? = null
-        val request = launch(start = CoroutineStart.UNDISPATCHED) {
-            resolved = monitor.freshState()
-        }
+        monitor.refresh()
+        monitor.refresh()
+        replies[1](UnusedAppRestrictionsState.ENABLED)
+        assertEquals(UnusedAppRestrictionsState.ENABLED, monitor.state.value)
+        replies[0](UnusedAppRestrictionsState.DISABLED)
+        assertEquals(UnusedAppRestrictionsState.ENABLED, monitor.state.value)
+    }
+
+    @Test
+    fun `an old response cannot complete a newer pending check`() {
+        val replies = mutableListOf<(UnusedAppRestrictionsState) -> Unit>()
+        val monitor = UnusedAppRestrictionsMonitor { done -> replies.add(done) }
+        monitor.refresh()
         monitor.refresh()
         replies[0](UnusedAppRestrictionsState.DISABLED)
         assertEquals(UnusedAppRestrictionsState.CHECKING, monitor.state.value)
-        assertNull(resolved)
-        replies[1](UnusedAppRestrictionsState.ENABLED)
-        request.join()
-        assertEquals(UnusedAppRestrictionsState.ENABLED, resolved)
-        assertFalse(monitor.state.value.isReady)
+        replies[1](UnusedAppRestrictionsState.ERROR)
+        assertEquals(UnusedAppRestrictionsState.ERROR, monitor.state.value)
     }
 
     @Test
-    fun `newer result releases a start even if the superseded query never replies`() = runBlocking {
-        val replies = mutableListOf<(UnusedAppRestrictionsState) -> Unit>()
-        val monitor = UnusedAppRestrictionsMonitor { done -> replies.add(done) }
-        var resolved: UnusedAppRestrictionsState? = null
-        val request = launch(start = CoroutineStart.UNDISPATCHED) {
-            resolved = monitor.freshState()
+    fun `a failed read shows error and retry can recover`() {
+        var fail = true
+        val monitor = UnusedAppRestrictionsMonitor { done ->
+            if (fail) throw IllegalStateException("unavailable")
+            done(UnusedAppRestrictionsState.DISABLED)
         }
-        try {
-            monitor.refresh()
-            replies[1](UnusedAppRestrictionsState.ENABLED)
-            yield()
-            assertEquals(UnusedAppRestrictionsState.ENABLED, resolved)
-            assertTrue(request.isCompleted)
-
-            // A late ready response from the superseded query must still be ignored.
-            replies[0](UnusedAppRestrictionsState.DISABLED)
-            assertEquals(UnusedAppRestrictionsState.ENABLED, monitor.state.value)
-        } finally {
-            request.cancel()
-        }
-    }
-
-    @Test
-    fun `ready result queued before resume cannot bypass a newer pending check`() = runBlocking {
-        val replies = mutableListOf<(UnusedAppRestrictionsState) -> Unit>()
-        val monitor = UnusedAppRestrictionsMonitor { done -> replies.add(done) }
-        var resolved: UnusedAppRestrictionsState? = null
-        val request = launch(start = CoroutineStart.UNDISPATCHED) {
-            resolved = monitor.freshState()
-        }
-        try {
-            replies[0](UnusedAppRestrictionsState.DISABLED)
-            // Reproduce onResume starting another check before the caller resumes.
-            monitor.refresh()
-            yield()
-            assertNull(resolved)
-            replies[1](UnusedAppRestrictionsState.ENABLED)
-            request.join()
-            assertEquals(UnusedAppRestrictionsState.ENABLED, resolved)
-        } finally {
-            request.cancel()
-        }
-    }
-
-    @Test
-    fun `failed read never becomes a saved successful confirmation`() {
-        val monitor = UnusedAppRestrictionsMonitor { throw IllegalStateException("unavailable") }
         monitor.refresh()
         assertEquals(UnusedAppRestrictionsState.ERROR, monitor.state.value)
-        assertFalse(monitor.state.value.isReady)
+        fail = false
+        monitor.refresh()
+        assertEquals(UnusedAppRestrictionsState.DISABLED, monitor.state.value)
     }
 
     @Test
-    fun `cancelled UI request does not resume when the system query completes`() = runBlocking {
+    fun `duplicate callbacks do not change an already completed result`() {
         var reply: ((UnusedAppRestrictionsState) -> Unit)? = null
-        val monitor = UnusedAppRestrictionsMonitor { done -> reply = done }
-        var resumed = false
-        val request = launch(start = CoroutineStart.UNDISPATCHED) {
-            monitor.freshState()
-            resumed = true
-        }
-        request.cancel()
+        val monitor = UnusedAppRestrictionsMonitor { reply = it }
+        monitor.refresh()
+        reply!!(UnusedAppRestrictionsState.ENABLED)
         reply!!(UnusedAppRestrictionsState.DISABLED)
-        request.join()
-        assertFalse(resumed)
+        assertEquals(UnusedAppRestrictionsState.ENABLED, monitor.state.value)
     }
 }
