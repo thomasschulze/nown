@@ -45,5 +45,5 @@ jobs:
         with:
           gradle-version: "9.8.1"
 
-      - name: Run unit tests, lint and debug build
+      - name: Run unit tests, lint, debug build and release compilation
         run: gradle testDebugUnitTest lintDebug assembleDebug compileReleaseKotlin --stacktrace
