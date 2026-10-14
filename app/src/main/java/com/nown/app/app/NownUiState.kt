@@ -56,17 +56,11 @@ class NownUiState(
         currentStartDestination: () -> StartSessionDestination,
     ) {
         when (action) {
-            PendingUiAction.APP_PICKER,
-            PendingUiAction.START_CONFIRM,
-            PendingUiAction.ONBOARDING_PUCK,
-            PendingUiAction.ONBOARDING_GUARD,
-            PendingUiAction.ONBOARDING_ACTIVITY,
-            PendingUiAction.ONBOARDING_HYPEROS -> {
-                // NFC chooses a destination before the Activity starts. On a cold
-                // launch that snapshot can be stale by the time UI consumes it.
+            PendingUiAction.APP_PICKER -> screen = NownScreen.APP_PICKER
+
+            PendingUiAction.START_CONFIRM -> {
                 screen = NownScreen.DASHBOARD
-                dialog = null
-                if (!sessionActive) routeStartDestination(currentStartDestination())
+                routeStartDestination(currentStartDestination())
             }
 
             PendingUiAction.END_CONFIRM -> {
@@ -75,6 +69,11 @@ class NownUiState(
                     dialog = NownDialog.END_CONFIRM
                 }
             }
+
+            PendingUiAction.ONBOARDING_PUCK -> showOnboarding(1)
+            PendingUiAction.ONBOARDING_GUARD -> showOnboarding(2)
+            PendingUiAction.ONBOARDING_ACTIVITY -> showOnboarding(3)
+            PendingUiAction.ONBOARDING_HYPEROS -> showOnboarding(4)
         }
     }
 
