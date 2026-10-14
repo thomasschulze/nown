@@ -22,7 +22,6 @@ import com.nown.app.core.util.isNownAccessibilityEnabled
 import com.nown.app.core.util.isNownUsageAccessGranted
 import com.nown.app.domain.model.PendingUiAction
 import com.nown.app.domain.usecase.StartSessionDestination
-import com.nown.app.domain.usecase.resolveStartSessionDestination
 import com.nown.app.feature.apppicker.AppPickerScreen
 import com.nown.app.feature.dashboard.DashboardScreen
 import com.nown.app.feature.dashboard.DashboardUiState
@@ -54,6 +53,7 @@ fun NownApp(
     val container = remember { (context.applicationContext as NownApplication).container }
     val sessionRepository = container.sessionRepository
     val sessionRuntimeCoordinator = container.sessionRuntimeCoordinator
+    val startSessionCoordinator = container.startSessionCoordinator
     val settingsRepository = container.settingsRepository
     val statsRepository = container.statsRepository
     val nfcRepository = container.nfcRepository
@@ -101,17 +101,8 @@ fun NownApp(
         settingsRepository.hyperOsAutostartConfirmed()
     }
 
-    fun currentStartDestination(): StartSessionDestination = resolveStartSessionDestination(
-        hasSelectedApps = settingsRepository.selectedPackages().isNotEmpty(),
-        accessibilityEnabled = isNownAccessibilityEnabled(context),
-        usageAccessGranted = isNownUsageAccessGranted(context),
-        nfcReady = nfcAvailable && (android.nfc.NfcAdapter.getDefaultAdapter(context)?.isEnabled == true) && nfcRepository.hasPairedPuck(),
-        hyperosReady = !deviceProfile.isXiaomiFamily || run {
-            val powerManager = context.getSystemService(Context.POWER_SERVICE) as? android.os.PowerManager
-            val batteryReady = powerManager?.isIgnoringBatteryOptimizations(context.packageName) ?: true
-            batteryReady && settingsRepository.hyperOsAutostartConfirmed()
-        },
-    )
+    fun currentStartDestination(): StartSessionDestination =
+        startSessionCoordinator.currentDestination()
 
     fun openAutostartSettingsForReview() {
         // HyperOS does not expose a trustworthy read API for this OEM setting.

@@ -11,6 +11,7 @@ import com.nown.app.core.util.NownActions
 import com.nown.app.device.DeviceProfile
 import com.nown.app.domain.usecase.ShouldBlockApp
 import com.nown.app.nfc.NfcRepository
+import com.nown.app.nfc.PuckTapHandler
 
 class AppContainer(context: Context) {
     private val appContext = context.applicationContext
@@ -31,10 +32,22 @@ class AppContainer(context: Context) {
     val sessionRuntimeCoordinator = SessionRuntimeCoordinator(appContext, sessionRepository)
     val appRepository = AppRepository(appContext)
     val nfcRepository = NfcRepository(appContext, preferencesDataSource)
+    val deviceProfile: DeviceProfile = DeviceProfile.current()
+    val startSessionCoordinator = StartSessionCoordinator(
+        context = appContext,
+        settingsRepository = settingsRepository,
+        nfcRepository = nfcRepository,
+        deviceProfile = deviceProfile,
+    )
+    val puckTapHandler = PuckTapHandler(
+        isSessionActive = sessionRepository::isActive,
+        currentStartDestination = {
+            startSessionCoordinator.currentDestination(nfcReadyOverride = true)
+        },
+    )
     val shouldBlockApp = ShouldBlockApp(
         isSessionActive = sessionRepository::isActive,
         selectedPackages = settingsRepository::selectedPackages,
         isPackageBlockable = appRepository::isBlockablePackage,
     )
-    val deviceProfile: DeviceProfile = DeviceProfile.current()
 }

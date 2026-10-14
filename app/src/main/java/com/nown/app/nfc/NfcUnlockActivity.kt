@@ -16,12 +16,7 @@ import com.nown.app.R
 import com.nown.app.app.MainActivity
 import com.nown.app.app.NownApplication
 import com.nown.app.core.util.NownActions
-import com.nown.app.core.util.isNownAccessibilityEnabled
-import com.nown.app.core.util.isNownUsageAccessGranted
 import com.nown.app.domain.model.PendingUiAction
-import com.nown.app.domain.usecase.StartSessionDestination
-import com.nown.app.domain.usecase.pendingUiAction
-import com.nown.app.domain.usecase.resolveStartSessionDestination
 
 class NfcUnlockActivity : Activity() {
     private val container get() = (application as NownApplication).container
@@ -43,7 +38,7 @@ class NfcUnlockActivity : Activity() {
             return
         }
 
-        val valid = container.nfcRepository.intentContainsValidToken(intent)
+        val recognized = container.nfcRepository.intentContainsValidToken(intent)
 
         // A phone can rediscover the same physical NFC tag several times while it
         // remains against the antenna. Ask Android to suppress that tag until it
@@ -51,36 +46,20 @@ class NfcUnlockActivity : Activity() {
         // interpreted as start -> end -> start.
         suppressUntilTagRemoved(tag)
 
-        val sessionRepository = container.sessionRepository
-        val settingsRepository = container.settingsRepository
-
-        when {
-            !valid -> toast(getString(R.string.toast_unrecognized_puck))
-
-            sessionRepository.isActive() -> {
-                vibrateSuccess()
-                // NFC never ends a session directly. It only asks Nown to show a
-                // confirmation dialog. The session stays active until confirmed.
-                openMainApp(PendingUiAction.END_CONFIRM)
+        when (
+            val result = container.puckTapHandler.handle(
+                PuckTapped(recognized = recognized),
+            )
+        ) {
+            PuckTapResult.InvalidPuck -> {
+                toast(getString(R.string.toast_unrecognized_puck))
             }
 
-            else -> {
-                val powerManager = getSystemService(POWER_SERVICE) as? android.os.PowerManager
-                val isIgnoringBattery = powerManager?.isIgnoringBatteryOptimizations(packageName) ?: true
-                val destination = resolveStartSessionDestination(
-                    hasSelectedApps = settingsRepository.selectedPackages().isNotEmpty(),
-                    accessibilityEnabled = isNownAccessibilityEnabled(this),
-                    usageAccessGranted = isNownUsageAccessGranted(this),
-                    // A valid puck was just read, so NFC + pairing are proven ready here.
-                    nfcReady = true,
-                    hyperosReady = !container.deviceProfile.isXiaomiFamily ||
-                        (isIgnoringBattery && settingsRepository.hyperOsAutostartConfirmed()),
-                )
-
-                if (destination == StartSessionDestination.CONFIRM) {
+            is PuckTapResult.OpenUi -> {
+                if (result.acknowledge) {
                     vibrateSuccess()
                 }
-                openMainApp(destination.pendingUiAction())
+                openMainApp(result.action)
             }
         }
 
