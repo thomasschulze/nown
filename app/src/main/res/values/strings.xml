@@ -182,10 +182,8 @@
     <string name="open_battery_settings">Open battery settings</string>
     <string name="device_family_android">Android</string>
     <string name="unused_app_title">Keep Nown ready</string>
-    <string name="unused_app_body">In Android settings, turn off “Pause app activity if unused” for Nown. On older Android versions this may be called “Remove permissions if app isn’t used” or “Remove permissions and free up space”. This helps preserve Nown’s permissions after longer periods of non-use.</string>
+    <string name="unused_app_body">In Android settings, turn off “Pause app activity if unused” for Nown. On older Android versions this may be called “Remove permissions if app isn’t used” or “Remove permissions and free up space”. This helps preserve Nown’s permissions after longer periods of non-use. If the switch is disabled while Nown is running, end your session and close Nown, then change it in Android app settings and reopen Nown.</string>
     <string name="unused_app_checking">Checking Android setting…</string>
-    <string name="unused_app_system_exempt">Protected by Android’s accessibility-service exemption</string>
-    <string name="unused_app_exempt_body">Android exempts Nown while App Guard is enabled. The unused-app switch may be off and unavailable; no setting change is needed.</string>
     <string name="unused_app_ready">Unused-app restrictions are disabled</string>
     <string name="unused_app_unavailable">Not required on this device</string>
     <string name="unused_app_enabled">Unused-app restrictions are on. Turn the setting off for Nown.</string>

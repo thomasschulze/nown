@@ -12,7 +12,6 @@ import com.nown.app.feature.dashboard.SetupStatusCard
 
 fun unusedAppRestrictionsStatusText(state: UnusedAppRestrictionsState): Int = when (state) {
     UnusedAppRestrictionsState.CHECKING -> R.string.unused_app_checking
-    UnusedAppRestrictionsState.SYSTEM_EXEMPT -> R.string.unused_app_system_exempt
     UnusedAppRestrictionsState.DISABLED -> R.string.unused_app_ready
     UnusedAppRestrictionsState.UNAVAILABLE -> R.string.unused_app_unavailable
     UnusedAppRestrictionsState.ENABLED -> R.string.unused_app_enabled
@@ -30,7 +29,7 @@ fun UnusedAppRestrictionsCard(
         title = stringResource(R.string.unused_app_title),
         status = stringResource(unusedAppRestrictionsStatusText(state)),
         good = state.isReady,
-        supporting = stringResource(if (state == UnusedAppRestrictionsState.SYSTEM_EXEMPT) R.string.unused_app_exempt_body else R.string.unused_app_body),
+        supporting = stringResource(R.string.unused_app_body),
     ) {
         Button(
             onClick = if (state == UnusedAppRestrictionsState.ERROR) onRetry else onOpenSettings,

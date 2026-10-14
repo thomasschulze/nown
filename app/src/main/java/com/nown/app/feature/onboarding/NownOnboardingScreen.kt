@@ -123,7 +123,7 @@ fun NownOnboardingScreen(
         guardScreenIndex -> R.string.onboarding_guard_body
         activityScreenIndex -> R.string.onboarding_activity_body
         hyperosScreenIndex -> R.string.onboarding_hyperos_body
-        unusedAppsScreenIndex -> if (unusedAppRestrictionsState == UnusedAppRestrictionsState.SYSTEM_EXEMPT) R.string.unused_app_exempt_body else R.string.unused_app_body
+        unusedAppsScreenIndex -> R.string.unused_app_body
         else -> R.string.onboarding_puck_body
     }
     val primaryLabel = when (screen) {

@@ -53,13 +53,9 @@ This version deliberately improves the code around the stable blocker rather tha
 ## Unused-app protection
 
 On supported Android devices, setup also requires disabling unused-app restrictions
-(“Pause app activity if unused” on Android 13+). AndroidX supplies the user/installer restriction status,
+(“Pause app activity if unused” on Android 13+). AndroidX supplies the actual status,
 including the older Play services backport. Unavailable features are skipped;
 checking/error results are never saved as a successful user confirmation.
-On Android 11+, Nown also checks its exact enabled Accessibility service and binding
-permission: Android exempts these services independently of the allowlist AppOp.
-This is shown as a system exemption, not as a user-disabled setting. The backport
-is not assumed to share this exemption. Every refresh re-evaluates the exemption.
 
 Nown refreshes this status on resume and revalidates it for button/NFC starts and
 final Start confirmation. If restrictions are enabled again, start routes back to
@@ -134,3 +130,10 @@ The repository contains wrapper scripts and properties but does not track `gradl
 Plugin and library versions are maintained in `gradle/libs.versions.toml`. The Kotlin Gradle plugin and Compose compiler plugin share the same version entry.
 
 Android Studio can recreate local SDK configuration. `local.properties`, IDE state, and build outputs are intentionally excluded from version control.
+
+A temporarily off/disabled switch while Nown is running is not treated as a
+persistent opt-out. Readiness uses the AndroidX restriction result; an enabled
+Accessibility service alone never satisfies this prerequisite. On the Xiaomi smoke
+device, explicitly switching restrictions off while Nown is closed yields the
+`ignore` auto-revoke AppOp. If Android prevents editing the switch, end any session,
+close Nown, change the setting in Android app settings, then reopen Nown.

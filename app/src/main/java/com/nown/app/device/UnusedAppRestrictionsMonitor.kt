@@ -1,15 +1,9 @@
 package com.nown.app.device
 
-import android.Manifest
-import android.accessibilityservice.AccessibilityServiceInfo
-import android.content.ComponentName
 import android.content.Context
-import android.os.Build
-import android.view.accessibility.AccessibilityManager
 import androidx.core.content.ContextCompat
 import androidx.core.content.PackageManagerCompat
 import androidx.core.content.UnusedAppRestrictionsConstants
-import com.nown.app.blocking.service.NownAccessibilityService
 import com.nown.app.domain.model.UnusedAppRestrictionsState
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -27,13 +21,7 @@ class UnusedAppRestrictionsMonitor(
         future.addListener(
             {
                 onResult(
-                    runCatching {
-                        val status = future.get()
-                        val exempt = (status == UnusedAppRestrictionsConstants.API_30 ||
-                            status == UnusedAppRestrictionsConstants.API_31) &&
-                            hasAccessibilityExemption(appContext)
-                        fromPlatformStatus(status, exempt)
-                    }
+                    runCatching { fromPlatformStatus(future.get()) }
                         .getOrDefault(UnusedAppRestrictionsState.ERROR),
                 )
             },
@@ -80,33 +68,12 @@ class UnusedAppRestrictionsMonitor(
     }
 
     companion object {
-        // Android's PermissionController additionally exempts enabled accessibility services.
-        // AndroidX only reads the user/installer auto-revoke allowlist AppOp.
-        private fun hasAccessibilityExemption(context: Context): Boolean {
-            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) return false
-            val expected = ComponentName(context, NownAccessibilityService::class.java)
-            val manager = context.getSystemService(AccessibilityManager::class.java) ?: return false
-            return manager.getEnabledAccessibilityServiceList(AccessibilityServiceInfo.FEEDBACK_ALL_MASK)
-                .any { info ->
-                    val service = info.resolveInfo.serviceInfo
-                    service.permission == Manifest.permission.BIND_ACCESSIBILITY_SERVICE &&
-                        ComponentName(service.packageName, service.name) == expected
-                }
-        }
-
-        fun fromPlatformStatus(
-            status: Int,
-            accessibilityExempt: Boolean = false,
-        ): UnusedAppRestrictionsState = when (status) {
+        fun fromPlatformStatus(status: Int): UnusedAppRestrictionsState = when (status) {
             UnusedAppRestrictionsConstants.DISABLED -> UnusedAppRestrictionsState.DISABLED
             UnusedAppRestrictionsConstants.FEATURE_NOT_AVAILABLE -> UnusedAppRestrictionsState.UNAVAILABLE
-            UnusedAppRestrictionsConstants.API_30_BACKPORT -> UnusedAppRestrictionsState.ENABLED
+            UnusedAppRestrictionsConstants.API_30_BACKPORT,
             UnusedAppRestrictionsConstants.API_30,
-            UnusedAppRestrictionsConstants.API_31 -> if (accessibilityExempt) {
-                UnusedAppRestrictionsState.SYSTEM_EXEMPT
-            } else {
-                UnusedAppRestrictionsState.ENABLED
-            }
+            UnusedAppRestrictionsConstants.API_31 -> UnusedAppRestrictionsState.ENABLED
             else -> UnusedAppRestrictionsState.ERROR
         }
     }

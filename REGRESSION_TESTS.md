@@ -158,12 +158,14 @@ other labels for permission auto-reset / removing permissions and freeing space.
     restrictions remain separate requirements; this change does not prevent OEM
     SwipeUpClean or repair a disconnected Accessibility service.
 
-### System-exempt unused-app switch
+### Persistent setting versus a temporarily disabled switch
 
-- With App Guard enabled on Android 11+, an off/greyed-out unused-app switch must
-  not trap onboarding. The status must explain Android’s system exemption and
-  allow Continue. Test dashboard/button and NFC cold starts as well.
-- Disable App Guard: its existing setup requirement still blocks session start.
-  Re-enable it and return: the exemption is re-evaluated without a saved bypass.
-- Test the normal editable switch with no qualifying enabled service: enabled
-  restrictions still require action. Errors and backport results are not bypassed.
+- With no active session, close Nown, open its Android app settings and explicitly
+  turn unused-app restrictions off. On the Xiaomi device this produces
+  `AUTO_REVOKE_PERMISSIONS_IF_UNUSED: ignore`; `default` is not an explicit opt-out.
+- Reopen Nown: setup must report disabled and permit Continue. Button/NFC start,
+  cold start from Recents removal, session end and reopening must preserve readiness.
+- After ending a session, close Nown and explicitly turn the setting on again.
+  On reopening, button/NFC start must require unused-app setup, even with Presence
+  Guard enabled. A running app/session may temporarily grey out or change the switch;
+  this must never be used as a persistent exemption or saved confirmation.
