@@ -1,6 +1,7 @@
 package com.nown.app.device
 
 import android.os.Build
+import com.nown.app.diagnostics.DeviceDiagnostics
 
 enum class ReliabilityProfile(
     val usagePollIntervalMs: Long,
@@ -46,7 +47,9 @@ data class DeviceProfile(
                 brand = brand,
                 model = model,
                 reliabilityProfile = profile,
-            )
+            ).also {
+                DeviceDiagnostics.event("device.profile", "$manufacturer $brand $model profile=$profile sdk=${Build.VERSION.SDK_INT}")
+            }
         }
     }
 }

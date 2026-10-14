@@ -3,6 +3,7 @@ package com.nown.app.blocking.detector
 import android.app.usage.UsageEvents
 import android.app.usage.UsageStatsManager
 import android.content.Context
+import com.nown.app.diagnostics.DeviceDiagnostics
 import com.nown.app.core.util.isNownUsageAccessGranted
 
 data class DetectedPackage(
@@ -16,11 +17,14 @@ class UsageStatsDetector(
     private val usageStatsManager = context.getSystemService(Context.USAGE_STATS_SERVICE) as UsageStatsManager
 
     fun latestForeground(lookbackMs: Long): DetectedPackage? {
-        if (!isNownUsageAccessGranted(context)) return null
+        if (!isNownUsageAccessGranted(context)) {
+            DeviceDiagnostics.signal("usage.foreground", null)
+            return null
+        }
         val now = System.currentTimeMillis()
         val events = runCatching {
             usageStatsManager.queryEvents(now - lookbackMs, now + 1L)
-        }.getOrNull() ?: return null
+        }.getOrNull() ?: return null.also { DeviceDiagnostics.signal("usage.foreground", null) }
 
         val event = UsageEvents.Event()
         var newest: DetectedPackage? = null
@@ -36,6 +40,7 @@ class UsageStatsDetector(
                 }
             }
         }
+        DeviceDiagnostics.signal("usage.foreground", newest?.packageName)
         return newest
     }
 }

@@ -1,6 +1,7 @@
 package com.nown.app.data
 
 import com.nown.app.domain.model.FocusSession
+import com.nown.app.diagnostics.DeviceDiagnostics
 import kotlin.math.min
 
 class SessionRepository(
@@ -21,6 +22,7 @@ class SessionRepository(
             putLong(PreferenceKeys.SESSION_ID, nowMillis)
             putInt(PreferenceKeys.DEFAULT_DURATION_MINUTES, safeMinutes)
         }
+        DeviceDiagnostics.event("session.start", "start=${session.startMillis} end=${session.endMillis}")
         onSessionChanged()
         return session
     }
@@ -47,6 +49,7 @@ class SessionRepository(
         val focusedMillis = (min(nowMillis, session.endMillis) - session.startMillis).coerceAtLeast(0L)
         statsRepository.recordSession(sessionId, focusedMillis)
         clearActiveSession()
+        DeviceDiagnostics.event("session.end", "focusedMillis=$focusedMillis")
         return focusedMillis
     }
 

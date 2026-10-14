@@ -16,6 +16,7 @@ import android.widget.ScrollView
 import android.widget.Space
 import android.widget.TextView
 import com.nown.app.R
+import com.nown.app.diagnostics.DeviceDiagnostics
 import com.nown.app.core.ui.NownPalette
 import com.nown.app.core.ui.view.SessionTimeProgressView
 import com.nown.app.data.SessionRepository
@@ -201,9 +202,11 @@ class BlockOverlayController(
             overlay = root
             statsRepository.incrementBlockedAttempt()
             updateTimer()
+            DeviceDiagnostics.event("overlay.show", blockedPackage)
             return true
         }
 
+        DeviceDiagnostics.event("overlay.show_failed", blockedPackage)
         currentBlockedPackage = null
         timerView = null
         return false
@@ -220,8 +223,17 @@ class BlockOverlayController(
 
     fun hide() {
         overlay?.let { view ->
-            runCatching { windowManager.removeViewImmediate(view) }
-                .onFailure { runCatching { windowManager.removeView(view) } }
+            runCatching {
+                windowManager.removeViewImmediate(view)
+                DeviceDiagnostics.event("overlay.hide", currentBlockedPackage.orEmpty())
+            }.onFailure {
+                runCatching {
+                    windowManager.removeView(view)
+                    DeviceDiagnostics.event("overlay.hide", currentBlockedPackage.orEmpty())
+                }.onFailure {
+                    DeviceDiagnostics.event("overlay.hide_failed", currentBlockedPackage.orEmpty())
+                }
+            }
         }
         overlay = null
         timerView = null

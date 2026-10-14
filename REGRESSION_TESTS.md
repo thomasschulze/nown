@@ -72,3 +72,34 @@ The device checklist below remains mandatory for behavior that depends on Androi
 - Returning from battery settings refreshes the battery status without auto-advancing.
 - Returning from autostart settings does not pretend to verify the OEM setting; the user must explicitly confirm it.
 - Once both requirements are complete, dashboard start and puck start reach the same start confirmation dialog.
+
+## Development diagnostics
+
+Debug builds automatically emit local Logcat entries under `NownDiagnostics`.
+Release builds use an empty implementation and do not collect or emit these entries.
+No diagnostic screen, file export, network upload, or additional detector queries are added.
+
+Capture while running the same Xiaomi/HyperOS smoke test (and on Pixel/Samsung when available):
+
+```sh
+adb logcat -v threadtime NownDiagnostics:D '*:S'
+```
+
+- `device.profile`: manufacturer, brand, model, reliability profile and Android API.
+- `accessibility.event` / `accessibility.window`: existing detector results.
+- `usage.foreground`: existing UsageEvents result, including no result.
+- `overlay.show` / `overlay.hide`: successful overlay operations; failures have a `_failed` suffix.
+- `session.start` / `session.end`: persisted session transitions, including expiry and emergency unlock.
+
+Every entry includes elapsed realtime in milliseconds for ordering. Consecutive equal
+package results are suppressed independently per source; this is a transition trace,
+not a poll counter. The two UsageStatsDetector instances share the same diagnostic
+source, so entries describe observed results, not which service queried them.
+No extra Accessibility or UsageStats reads are performed to fill gaps in the trace.
+
+Check that start/end and overlay transitions match the visible behavior, including
+expiry, Recents removal and reopening Nown. Missing event lines alone do not prove
+a detection failure: a detector may not have been queried on that path.
+Compare release behavior with the same smoke test and verify that a fresh release
+process emits no `NownDiagnostics` entries. Logcat contains app package names and
+device identity; review captured logs before sharing them.
