@@ -14,6 +14,15 @@ The tested foreground-detection stack is intentionally preserved:
 
 On Xiaomi / Redmi / POCO / HyperOS, use **Battery > No restrictions** and enable **Background autostart** for Nown.
 
+## App orchestration and validation
+
+- `SessionRuntimeCoordinator` coordinates app-level session lifecycle requests and foreground-service synchronization. `SessionRepository` remains the persisted source of truth.
+- `NownUiState` owns screen, dialog and onboarding-entry transitions. Screen and onboarding-entry state are saveable; confirmation dialogs are not restored.
+- `StartSessionCoordinator` reads current start prerequisites for dashboard and puck requests. The final Start confirmation revalidates them.
+- `PuckTapHandler` maps a typed `PuckTapped` input to invalid, start or end requests. NFC dispatch, duplicate suppression and feedback remain in `NfcUnlockActivity`.
+- Debug builds emit local `NownDiagnostics` Logcat entries for detector results, overlay operations, session transitions and the device profile. Release builds use an empty logger. Capture instructions and limitations are in [REGRESSION_TESTS.md](REGRESSION_TESTS.md#development-diagnostics).
+
+GitHub Actions runs unit tests, Android Lint, a debug APK build and release Kotlin compilation on pull requests to `main` and pushes to `main`. Compile, test and lint checks must be green before merging. The Xiaomi/HyperOS smoke tests in [REGRESSION_TESTS.md](REGRESSION_TESTS.md) remain the hardware regression baseline; CI does not replace them.
 
 ## v1.18 HyperOS reliability gating
 
@@ -93,4 +102,16 @@ com.nown.app
 - minSdk: 26
 - targetSdk / compileSdk: 37
 
-The project contains Gradle wrapper scripts and properties; Android Studio can recreate local SDK configuration. `local.properties`, IDE state, and build outputs are intentionally excluded from version control.
+Use JDK 17 and Android SDK platform `android-37.0` with Build Tools `37.0.0`. CI installs the platform through SDK Manager channel 3 and pins Gradle **9.8.1**, matching `gradle/wrapper/gradle-wrapper.properties`.
+
+With that Gradle version installed, run the same checks locally:
+
+```sh
+gradle testDebugUnitTest lintDebug assembleDebug compileReleaseKotlin --stacktrace
+```
+
+The repository contains wrapper scripts and properties but does not track `gradle-wrapper.jar`. On first use, the scripts download the official Gradle 9.4.1 wrapper launcher JAR; that launcher then uses the Gradle 9.8.1 distribution configured in the properties. This bootstrap requires network access and curl or wget on Unix, or PowerShell on Windows. On Unix, invoke the script with `sh ./gradlew`; on Windows, use `gradlew.bat`.
+
+Plugin and library versions are maintained in `gradle/libs.versions.toml`. The Kotlin Gradle plugin and Compose compiler plugin share the same version entry.
+
+Android Studio can recreate local SDK configuration. `local.properties`, IDE state, and build outputs are intentionally excluded from version control.
