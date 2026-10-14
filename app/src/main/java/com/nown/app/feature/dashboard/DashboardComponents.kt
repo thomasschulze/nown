@@ -19,8 +19,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
@@ -50,11 +48,11 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.nown.app.R
 import com.nown.app.core.ui.NownBorder
+import com.nown.app.core.ui.NownCard
 import com.nown.app.core.ui.NownInk
 import com.nown.app.core.ui.NownMuted
 import com.nown.app.core.ui.NownOrange
 import com.nown.app.core.ui.NownSuccess
-import com.nown.app.core.ui.NownSurface
 import com.nown.app.core.ui.NownWarmAmber
 import com.nown.app.core.ui.NownSpacing
 import com.nown.app.core.util.formatFocusTotal
@@ -251,24 +249,19 @@ fun SetupStatusCard(
     supporting: String,
     content: @Composable () -> Unit,
 ) {
-    Card(
+    NownCard(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(14.dp),
-        colors = CardDefaults.cardColors(containerColor = NownSurface),
-        border = BorderStroke(1.dp, NownBorder),
     ) {
-        Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(NownSpacing.HeadingToBody)) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(title, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
-                StatusPill(status, good)
-            }
-            Text(supporting, color = NownMuted, style = MaterialTheme.typography.bodySmall)
-            content()
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(title, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+            StatusPill(status, good)
         }
+        Text(supporting, color = NownMuted, style = MaterialTheme.typography.bodySmall)
+        content()
     }
 }
 
@@ -381,22 +374,17 @@ fun FocusSetupCard(
 
 @Composable
 fun ProFeaturesCard() {
-    Card(
+    NownCard(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(14.dp),
-        colors = CardDefaults.cardColors(containerColor = NownSurface),
-        border = BorderStroke(1.dp, NownBorder),
     ) {
-        Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(NownSpacing.HeadingToBody)) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(stringResource(R.string.automation_schedules_title), style = MaterialTheme.typography.titleMedium)
-                Text(stringResource(R.string.pro_badge), color = NownWarmAmber, style = MaterialTheme.typography.labelSmall)
-            }
-            Text(stringResource(R.string.pro_supporting), color = NownMuted, style = MaterialTheme.typography.bodySmall)
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(stringResource(R.string.automation_schedules_title), style = MaterialTheme.typography.titleMedium)
+            Text(stringResource(R.string.pro_badge), color = NownWarmAmber, style = MaterialTheme.typography.labelSmall)
         }
+        Text(stringResource(R.string.pro_supporting), color = NownMuted, style = MaterialTheme.typography.bodySmall)
     }
 }

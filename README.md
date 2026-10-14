@@ -67,6 +67,24 @@ not treated as a persistent opt-out. The card reports the API result without
 inferring an exemption from Accessibility or saving a user confirmation. If the
 switch cannot be changed, users can review it later without being trapped in setup.
 
+## Shared cards
+
+`core/ui/NownCard.kt` provides the shared Compose card surface: a 1 dp border,
+14 dp corners, Nown surface/border colors, 18 dp content padding and the shared
+heading-to-body spacing. It accepts arbitrary `ColumnScope` content; callers
+control its outer size through `modifier` and can override colors, content padding
+and vertical arrangement.
+
+Settings status/recommendation cards, the Pro card, HyperOS setup cards and both
+active-session cards use this component. Existing warning colors and the 16/20 dp
+padding variants are preserved. Contents, actions and readiness rules stay with
+their feature components.
+
+The component can also be used inside Compose dialogs. Existing confirmations
+remain Material `AlertDialog` instances with their dialog semantics. The native
+Accessibility overlay has no matching card surface and remains unchanged.
+Debug previews show standard/warning cards and a large-font variant.
+
 ## Shared active-session timer
 
 `SessionTimeProgressView` is now the single ring/time/progress component used in both:
@@ -84,7 +102,7 @@ The app-lock overlay now follows the same warm-paper Nown design as the dashboar
 com.nown.app
 ├── app/                 # Activity, Application, app UI coordinator state
 ├── core/
-│   ├── ui/              # Theme, spacing, shared native/Compose timer view
+│   ├── ui/              # Theme, spacing, shared Compose card and native/Compose timer
 │   └── util/
 ├── feature/
 │   ├── dashboard/

@@ -3,6 +3,7 @@ package com.nown.app.feature.session
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -10,13 +11,10 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -37,12 +35,11 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.nown.app.R
 import com.nown.app.core.ui.NownBackground
-import com.nown.app.core.ui.NownBorder
+import com.nown.app.core.ui.NownCard
 import com.nown.app.core.ui.NownInk
 import com.nown.app.core.ui.NownMuted
 import com.nown.app.core.ui.NownOrange
 import com.nown.app.core.ui.NownSuccess
-import com.nown.app.core.ui.NownSurface
 import com.nown.app.core.ui.NownSpacing
 import com.nown.app.core.ui.view.SessionTimeProgressView
 import com.nown.app.feature.dashboard.BrandHeader
@@ -167,86 +164,76 @@ fun ActiveSessionScreen(
                 (nfcAvailable && !nfcEnabled) ||
                 (isXiaomiFamily && (!isIgnoringBattery || !hyperOsAutostartConfirmed))
             if (showWarning) {
-                Card(
+                NownCard(
                     modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(14.dp),
-                    colors = CardDefaults.cardColors(containerColor = Color(0xFFFFF3E0)),
-                    border = androidx.compose.foundation.BorderStroke(1.dp, NownOrange),
+                    containerColor = Color(0xFFFFF3E0),
+                    borderColor = NownOrange,
                 ) {
-                    Column(
-                        modifier = Modifier.padding(18.dp),
-                        verticalArrangement = Arrangement.spacedBy(NownSpacing.HeadingToBody),
+                    Text(
+                        text = stringResource(
+                            when {
+                                !accessibilityEnabled || !usageAccessGranted -> R.string.session_permission_warning_title
+                                !nfcEnabled -> R.string.session_permission_warning_nfc_title
+                                else -> R.string.session_permission_warning_hyperos_title
+                            },
+                        ),
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold,
+                        color = NownOrange,
+                    )
+                    Text(
+                        text = stringResource(
+                            when {
+                                !accessibilityEnabled -> R.string.session_permission_warning_accessibility
+                                !usageAccessGranted -> R.string.session_permission_warning_usage
+                                !nfcEnabled -> R.string.session_permission_warning_nfc
+                                else -> R.string.session_permission_warning_hyperos
+                            },
+                        ),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = NownInk,
+                    )
+                    Button(
+                        onClick = when {
+                            !accessibilityEnabled -> onOpenAccessibilitySettings
+                            !usageAccessGranted -> onOpenUsageAccessSettings
+                            !nfcEnabled -> onOpenNfcSettings
+                            isXiaomiFamily && !isIgnoringBattery -> onOpenAppSettings
+                            else -> onOpenAutostartSettings
+                        },
+                        colors = ButtonDefaults.buttonColors(containerColor = NownOrange),
                     ) {
                         Text(
-                            text = stringResource(
+                            stringResource(
                                 when {
-                                    !accessibilityEnabled || !usageAccessGranted -> R.string.session_permission_warning_title
-                                    !nfcEnabled -> R.string.session_permission_warning_nfc_title
-                                    else -> R.string.session_permission_warning_hyperos_title
+                                    !accessibilityEnabled -> R.string.open_accessibility_settings
+                                    !usageAccessGranted -> R.string.open_usage_access_settings
+                                    !nfcEnabled -> R.string.enable_nfc_button
+                                    isXiaomiFamily && !isIgnoringBattery -> R.string.open_battery_settings
+                                    else -> R.string.open_autostart_settings
                                 },
                             ),
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.Bold,
-                            color = NownOrange,
                         )
-                        Text(
-                            text = stringResource(
-                                when {
-                                    !accessibilityEnabled -> R.string.session_permission_warning_accessibility
-                                    !usageAccessGranted -> R.string.session_permission_warning_usage
-                                    !nfcEnabled -> R.string.session_permission_warning_nfc
-                                    else -> R.string.session_permission_warning_hyperos
-                                },
-                            ),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = NownInk,
-                        )
-                        Button(
-                            onClick = when {
-                                !accessibilityEnabled -> onOpenAccessibilitySettings
-                                !usageAccessGranted -> onOpenUsageAccessSettings
-                                !nfcEnabled -> onOpenNfcSettings
-                                isXiaomiFamily && !isIgnoringBattery -> onOpenAppSettings
-                                else -> onOpenAutostartSettings
-                            },
-                            colors = ButtonDefaults.buttonColors(containerColor = NownOrange),
-                        ) {
-                            Text(
-                                stringResource(
-                                    when {
-                                        !accessibilityEnabled -> R.string.open_accessibility_settings
-                                        !usageAccessGranted -> R.string.open_usage_access_settings
-                                        !nfcEnabled -> R.string.enable_nfc_button
-                                        isXiaomiFamily && !isIgnoringBattery -> R.string.open_battery_settings
-                                        else -> R.string.open_autostart_settings
-                                    },
-                                ),
-                            )
-                        }
                     }
                 }
                 Spacer(Modifier.height(16.dp))
             }
 
-            Card(
+            NownCard(
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(14.dp),
-                colors = CardDefaults.cardColors(containerColor = NownSurface),
-                border = androidx.compose.foundation.BorderStroke(1.dp, NownBorder),
+                contentPadding = PaddingValues(20.dp),
             ) {
-                Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(NownSpacing.HeadingToBody)) {
-                    Text(stringResource(R.string.need_stop_early), style = MaterialTheme.typography.titleMedium)
-                    Text(
-                        stringResource(R.string.tap_puck_instruction, tagId?.let { " ($it)" } ?: ""),
-                        color = NownMuted,
-                        style = MaterialTheme.typography.bodyMedium,
-                    )
-                    TextButton(
-                        onClick = { showEmergencyDialog = true },
-                        modifier = Modifier.align(Alignment.End),
-                    ) {
-                        Text(stringResource(R.string.emergency_exit_link), color = NownOrange, style = MaterialTheme.typography.labelMedium)
-                    }
+                Text(stringResource(R.string.need_stop_early), style = MaterialTheme.typography.titleMedium)
+                Text(
+                    stringResource(R.string.tap_puck_instruction, tagId?.let { " ($it)" } ?: ""),
+                    color = NownMuted,
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+                TextButton(
+                    onClick = { showEmergencyDialog = true },
+                    modifier = Modifier.align(Alignment.End),
+                ) {
+                    Text(stringResource(R.string.emergency_exit_link), color = NownOrange, style = MaterialTheme.typography.labelMedium)
                 }
             }
             Spacer(Modifier.height(12.dp))

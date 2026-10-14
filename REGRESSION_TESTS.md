@@ -85,6 +85,21 @@ Also verify fresh onboarding still requires and completes puck pairing, and that
 - App blocker screen scrolls rather than clipping on small screens/large fonts.
 - Dashboard active-session ring and app blocker ring render identically.
 
+### Shared cards
+
+- In Settings, check the puck, permission, device, optional unused-app and Pro
+  cards. Borders, corners, text wrapping and button positions should match main;
+  settings/retry actions must still work.
+- In HyperOS setup, check both requirement cards, including the autostart
+  confirmation button. Required setup must still gate Continue as before.
+- During a session, check the early-stop card and the Emergency exit dialog.
+  Cancel the dialog and verify the session remains active.
+- Turn NFC off during a session to show the warning card. Its orange border,
+  warning text and NFC settings action must remain intact. Restore NFC afterwards.
+- Repeat with large fonts, display scaling and landscape: card content should
+  remain readable and actions reachable by scrolling.
+- Run the existing Xiaomi/HyperOS quick smoke test before merging.
+
 ## HyperOS mandatory reliability setup
 
 - On Xiaomi/Redmi/POCO, a start request with battery restrictions still enabled routes to onboarding step 4.
