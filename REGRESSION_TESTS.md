@@ -65,6 +65,13 @@ With a working paired puck and all start prerequisites ready:
 
 Also verify fresh onboarding still requires and completes puck pairing, and that leaving Settings after successful pairing retains the new pairing.
 
+### NFC cold-start prerequisite handoff
+
+- With all prerequisites ready and no active session, remove Nown from Recents, then scan the paired puck. The app must show Start confirmation directly, without a redundant App Guard page showing Enabled/Continue.
+- Repeat after a successful reconnect and after cancelling reconnect.
+- With App Guard genuinely disabled, repeat the cold-start scan. The app must still route to App Guard setup and must not start a session.
+- With a session already active, remove Nown from Recents and scan the paired puck. End confirmation must appear; no start/setup flow and no immediate session end.
+
 ## Runtime resilience
 - Disable Accessibility mid-session: Nown shows recovery warning and does not crash.
 - Disable Usage Access mid-session: Nown shows recovery warning and does not crash.
