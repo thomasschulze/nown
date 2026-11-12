@@ -3,7 +3,6 @@ package com.nown.app.feature.session
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -26,25 +25,29 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
-import androidx.compose.ui.viewinterop.AndroidView
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.tooling.preview.PreviewParameter
+import androidx.compose.ui.tooling.preview.PreviewParameterProvider
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.viewinterop.AndroidView
 import com.nown.app.R
 import com.nown.app.core.ui.NownBackground
 import com.nown.app.core.ui.NownBrandHeader
 import com.nown.app.core.ui.NownCard
 import com.nown.app.core.ui.NownCardDefaults
+import com.nown.app.core.ui.NownComponentPreviews
 import com.nown.app.core.ui.NownInk
 import com.nown.app.core.ui.NownMuted
 import com.nown.app.core.ui.NownOrange
-import com.nown.app.core.ui.NownSuccess
+import com.nown.app.core.ui.NownPreviewSurface
 import com.nown.app.core.ui.NownSpacing
+import com.nown.app.core.ui.NownSuccess
 import com.nown.app.core.ui.view.SessionTimeProgressView
 import com.nown.app.domain.model.FocusSession
-import kotlinx.coroutines.delay
 import kotlin.time.Duration.Companion.seconds
+import kotlinx.coroutines.delay
 
 @Composable
 fun ActiveSessionScreen(
@@ -184,10 +187,11 @@ private fun EarlyStopCard(
     onEmergencyExit: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    NownCard(modifier = modifier, contentPadding = PaddingValues(20.dp)) {
+    NownCard(modifier = modifier) {
         Text(stringResource(R.string.need_stop_early), style = MaterialTheme.typography.titleMedium)
         Text(
-            stringResource(R.string.tap_puck_instruction, tagId?.let { " ($it)" } ?: ""),
+            if (tagId != null) stringResource(R.string.tap_puck_instruction_with_id, tagId)
+            else stringResource(R.string.tap_puck_instruction),
             color = NownMuted,
             style = MaterialTheme.typography.bodyMedium,
         )
@@ -260,3 +264,34 @@ private fun EmergencyExitDialog(
 }
 
 private const val EMERGENCY_WAIT_SECONDS = 60
+
+private class SessionWarningPreviewProvider : PreviewParameterProvider<SessionWarning> {
+    override val values = SessionWarning.entries.asSequence()
+}
+
+@NownComponentPreviews
+@Composable
+private fun SessionWarningCardPreview(
+    @PreviewParameter(SessionWarningPreviewProvider::class) warning: SessionWarning,
+) {
+    NownPreviewSurface {
+        SessionWarningCard(warning = warning, onAction = {}, modifier = Modifier.fillMaxWidth())
+    }
+}
+
+@NownComponentPreviews
+@Composable
+private fun EarlyStopCardPreview() {
+    NownPreviewSurface {
+        EarlyStopCard(tagId = "A1B2", onEmergencyExit = {}, modifier = Modifier.fillMaxWidth())
+        EarlyStopCard(tagId = null, onEmergencyExit = {}, modifier = Modifier.fillMaxWidth())
+    }
+}
+
+@NownComponentPreviews
+@Composable
+private fun EmergencyExitDialogPreview() {
+    NownPreviewSurface {
+        EmergencyExitDialog(onConfirm = {}, onDismiss = {})
+    }
+}

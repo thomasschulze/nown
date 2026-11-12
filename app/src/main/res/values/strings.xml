@@ -117,7 +117,8 @@
     <string name="focus_locked_in">This time is yours.</string>
     <string name="apps_unavailable_desc">%1$d distracting apps are taking a pause</string>
     <string name="need_stop_early">End this session early?</string>
-    <string name="tap_puck_instruction">Tap your paired Nown%1$s puck and confirm. Your paused apps will become available again.</string>
+    <string name="tap_puck_instruction">Tap your paired Nown puck and confirm. Your paused apps will become available again.</string>
+    <string name="tap_puck_instruction_with_id">Tap your paired Nown puck (%1$s) and confirm. Your paused apps will become available again.</string>
     <string name="emergency_exit_link">Lost your puck? Emergency exit</string>
     <string name="emergency_exit_dialog_title">Emergency Exit</string>
     <string name="emergency_exit_dialog_desc">If your Nown puck is lost or damaged, you can end this session without it.</string>

@@ -4,7 +4,11 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.tooling.preview.PreviewParameter
+import androidx.compose.ui.tooling.preview.PreviewParameterProvider
 import com.nown.app.R
+import com.nown.app.core.ui.NownComponentPreviews
+import com.nown.app.core.ui.NownPreviewSurface
 import com.nown.app.domain.model.UnusedAppRestrictionsState
 
 private fun unusedAppRestrictionsStatusText(state: UnusedAppRestrictionsState): Int = when (state) {
@@ -37,3 +41,19 @@ fun UnusedAppRestrictionsCard(
     }
 }
 
+private class UnusedAppRestrictionsStatePreviewProvider : PreviewParameterProvider<UnusedAppRestrictionsState> {
+    // UNAVAILABLE renders nothing and is left out.
+    override val values = UnusedAppRestrictionsState.entries
+        .filter { it != UnusedAppRestrictionsState.UNAVAILABLE }
+        .asSequence()
+}
+
+@NownComponentPreviews
+@Composable
+private fun UnusedAppRestrictionsCardPreview(
+    @PreviewParameter(UnusedAppRestrictionsStatePreviewProvider::class) state: UnusedAppRestrictionsState,
+) {
+    NownPreviewSurface {
+        UnusedAppRestrictionsCard(state = state, onOpenSettings = {}, onRetry = {})
+    }
+}

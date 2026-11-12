@@ -14,8 +14,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
@@ -43,9 +41,10 @@ import com.nown.app.core.ui.NownBorder
 import com.nown.app.core.ui.NownInk
 import com.nown.app.core.ui.NownMuted
 import com.nown.app.core.ui.NownOrange
+import com.nown.app.core.ui.NownShapes
+import com.nown.app.core.ui.NownSpacing
 import com.nown.app.core.ui.NownSuccess
 import com.nown.app.core.ui.NownWarmAmber
-import com.nown.app.core.ui.NownSpacing
 import com.nown.app.core.util.formatFocusTotal
 import com.nown.app.domain.model.FocusStats
 
@@ -126,7 +125,7 @@ private fun MinimalStatusLine(
             Box(
                 modifier = Modifier
                     .size(8.dp)
-                    .background(if (good) NownSuccess else NownOrange, CircleShape),
+                    .background(if (good) NownSuccess else NownOrange, NownShapes.Dot),
             )
             Text(
                 text = value,
@@ -238,7 +237,7 @@ fun FocusSetupCard(
                         customText = minutes.toString()
                     },
                     label = { Text(title) },
-                    shape = RoundedCornerShape(50),
+                    shape = NownShapes.Pill,
                     colors = FilterChipDefaults.filterChipColors(
                         containerColor = Color.White.copy(alpha = 0.28f),
                         labelColor = NownInk,
@@ -258,7 +257,7 @@ fun FocusSetupCard(
             modifier = Modifier.fillMaxWidth(),
             label = { Text(stringResource(R.string.custom_duration_label)) },
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-            shape = RoundedCornerShape(16.dp),
+            shape = NownShapes.Field,
             singleLine = true,
         )
 
@@ -279,7 +278,7 @@ fun FocusSetupCard(
             }
             OutlinedButton(
                 onClick = onChooseApps,
-                shape = RoundedCornerShape(50),
+                shape = NownShapes.Pill,
                 border = BorderStroke(1.dp, NownBorder),
             ) {
                 Text(stringResource(R.string.choose_apps_button))

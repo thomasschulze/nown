@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.runtime.Composable
@@ -26,7 +25,7 @@ class NownCardColors internal constructor(
 
 /** Design tokens and color variants for [NownCard]. */
 object NownCardDefaults {
-    val Shape: Shape = RoundedCornerShape(14.dp)
+    val Shape: Shape = NownShapes.Card
     val BorderWidth = 1.dp
     val ContentPadding = PaddingValues(18.dp)
 
