@@ -6,7 +6,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -17,7 +16,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -36,14 +34,15 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.nown.app.R
 import com.nown.app.core.ui.NownBackground
+import com.nown.app.core.ui.NownBrandHeader
 import com.nown.app.core.ui.NownCard
 import com.nown.app.core.ui.NownInk
 import com.nown.app.core.ui.NownMuted
 import com.nown.app.core.ui.NownOrange
+import com.nown.app.core.ui.NownPrimaryButton
 import com.nown.app.core.ui.NownSpacing
 import com.nown.app.core.ui.NownSuccess
 
@@ -164,25 +163,7 @@ fun NownOnboardingScreen(
                 .padding(insets)
                 .padding(horizontal = 28.dp),
         ) {
-            Row(
-                modifier = Modifier.fillMaxWidth().height(68.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween,
-            ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Image(
-                        painter = painterResource(R.drawable.nown_logo),
-                        contentDescription = null,
-                        modifier = Modifier.size(32.dp),
-                        contentScale = ContentScale.Fit,
-                    )
-                    Text(
-                        text = stringResource(R.string.app_name),
-                        modifier = Modifier.padding(start = 9.dp),
-                        style = MaterialTheme.typography.titleMedium,
-                        color = NownInk,
-                    )
-                }
+            NownBrandHeader(modifier = Modifier.fillMaxWidth().height(68.dp)) {
                 if (screen > 0) {
                     IconButton(onClick = goBack) {
                         Icon(
@@ -303,23 +284,16 @@ fun NownOnboardingScreen(
                 modifier = Modifier.fillMaxWidth().padding(top = 16.dp, bottom = 20.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                Button(
+                NownPrimaryButton(
+                    text = stringResource(primaryLabel),
                     onClick = primaryClick,
                     enabled = when {
                         screen == puckScreenIndex && enrolling && !hasNfcTag -> false
                         screen == hyperosScreenIndex -> hyperOsReady
                         else -> true
                     },
-                    modifier = Modifier.fillMaxWidth().height(56.dp),
-                    shape = RoundedCornerShape(12.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = NownOrange),
-                ) {
-                    Text(
-                        text = stringResource(primaryLabel),
-                        style = MaterialTheme.typography.bodyLarge,
-                        fontWeight = FontWeight.SemiBold,
-                    )
-                }
+                    modifier = Modifier.fillMaxWidth(),
+                )
                 if (showSecondary) {
                     TextButton(
                         onClick = {
@@ -370,7 +344,6 @@ private fun HyperOsRequirementCard(
             Button(
                 onClick = onConfirm,
                 modifier = Modifier.fillMaxWidth(),
-                colors = ButtonDefaults.buttonColors(containerColor = NownOrange),
             ) {
                 Text(confirmText)
             }

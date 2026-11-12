@@ -8,21 +8,23 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.nown.app.R
 import com.nown.app.core.ui.NownBackground
-import com.nown.app.core.ui.NownOrange
+import com.nown.app.core.ui.NownBrandHeader
+import com.nown.app.core.ui.NownInk
+import com.nown.app.core.ui.NownPrimaryButton
 import com.nown.app.core.ui.NownMuted
 import com.nown.app.core.ui.NownSpacing
 import com.nown.app.domain.model.FocusStats
@@ -58,7 +60,18 @@ fun DashboardScreen(
             contentPadding = PaddingValues(start = 24.dp, top = 22.dp, end = 24.dp, bottom = 40.dp),
             verticalArrangement = Arrangement.spacedBy(18.dp),
         ) {
-            item { BrandHeader(onOpenSettings = onOpenSettings) }
+            item {
+                NownBrandHeader(modifier = Modifier.fillMaxWidth()) {
+                    IconButton(onClick = onOpenSettings) {
+                        Icon(
+                            painter = painterResource(R.drawable.ic_nown_settings),
+                            contentDescription = stringResource(R.string.settings_button),
+                            tint = NownInk,
+                            modifier = Modifier.size(22.dp),
+                        )
+                    }
+                }
+            }
             item {
                 Text(
                     stringResource(R.string.dashboard_headline),
@@ -82,20 +95,11 @@ fun DashboardScreen(
                 )
             }
             item {
-                Button(
+                NownPrimaryButton(
+                    text = stringResource(R.string.start_focus_fmt),
                     onClick = onStartFocus,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(56.dp),
-                    shape = RoundedCornerShape(12.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = NownOrange),
-                ) {
-                    Text(
-                        stringResource(R.string.start_focus_fmt),
-                        style = MaterialTheme.typography.bodyLarge,
-                        fontWeight = FontWeight.SemiBold,
-                    )
-                }
+                    modifier = Modifier.fillMaxWidth(),
+                )
             }
             item {
                 DashboardStatusRow(

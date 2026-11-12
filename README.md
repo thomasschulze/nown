@@ -67,23 +67,31 @@ not treated as a persistent opt-out. The card reports the API result without
 inferring an exemption from Accessibility or saving a user confirmation. If the
 switch cannot be changed, users can review it later without being trapped in setup.
 
-## Shared cards
+## Shared UI components
 
-`core/ui/NownCard.kt` provides the shared Compose card surface: a 1 dp border,
-14 dp corners, Nown surface/border colors, 18 dp content padding and the shared
-heading-to-body spacing. It accepts arbitrary `ColumnScope` content; callers
-control its outer size through `modifier` and can override colors, content padding
-and vertical arrangement.
+Reusable Compose building blocks live in `core/ui`; feature-specific
+compositions stay in their feature package.
 
-Settings status/recommendation cards, the Pro card, HyperOS setup cards and both
-active-session cards use this component. Existing warning colors and the 16/20 dp
-padding variants are preserved. Contents, actions and readiness rules stay with
-their feature components.
+- `NownCard` is the shared card surface: 1 dp border, 14 dp corners and 18 dp
+  content padding, all defined in `NownCardDefaults`. Colors come from
+  `NownCardDefaults.colors()` or the `warningColors()` variant; text inherits the
+  card's content color. Callers control the outer size through `modifier` and may
+  override content padding and vertical arrangement.
+- `NownBrandHeader` shows logo and app name; trailing controls (settings, back)
+  are passed through its `actions` slot.
+- `NownPrimaryButton` is the large call to action used by the dashboard and
+  onboarding. It grows with large font scales instead of clipping.
 
-The component can also be used inside Compose dialogs. Existing confirmations
-remain Material `AlertDialog` instances with their dialog semantics. The native
-Accessibility overlay has no matching card surface and remains unchanged.
-Debug previews show standard/warning cards and a large-font variant.
+Settings status cards (`SetupStatusCard`) and the Pro card live in
+`feature/settings`. The active-session screen is split into a warning card,
+an early-stop card and the emergency-exit dialog; which warning is shown is
+decided by the pure, unit-tested `sessionWarning()` function.
+
+Colors are tokens in `NownPalette`/`NownTheme`; components do not hard-code hex
+values. Buttons use the theme's primary color instead of overriding it.
+Confirmations remain Material `AlertDialog` instances. The native Accessibility
+overlay has no matching card surface and remains unchanged. Debug previews show
+standard/warning cards and a large-font variant.
 
 ## Shared active-session timer
 
@@ -102,7 +110,7 @@ The app-lock overlay now follows the same warm-paper Nown design as the dashboar
 com.nown.app
 ├── app/                 # Activity, Application, app UI coordinator state
 ├── core/
-│   ├── ui/              # Theme, spacing, shared Compose card and native/Compose timer
+│   ├── ui/              # Theme, spacing, shared Compose components and native/Compose timer
 │   └── util/
 ├── feature/
 │   ├── dashboard/

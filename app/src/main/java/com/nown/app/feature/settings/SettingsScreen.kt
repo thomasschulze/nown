@@ -1,7 +1,5 @@
 package com.nown.app.feature.settings
 
-import com.nown.app.feature.dashboard.SetupStatusCard
-import com.nown.app.feature.dashboard.ProFeaturesCard
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
@@ -13,7 +11,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -107,7 +104,6 @@ fun SettingsScreen(
                         if (nfcAvailable && !nfcEnabled) {
                             Button(
                                 onClick = onOpenNfcSettings,
-                                colors = ButtonDefaults.buttonColors(containerColor = NownOrange),
                             ) {
                                 Text(stringResource(R.string.enable_nfc_button))
                             }
@@ -115,7 +111,6 @@ fun SettingsScreen(
                             Button(
                                 onClick = onEnrollTag,
                                 enabled = nfcAvailable && !enrolling,
-                                colors = ButtonDefaults.buttonColors(containerColor = NownOrange),
                             ) {
                                 Text(if (hasNfcTag) stringResource(R.string.repair_puck_button) else stringResource(R.string.activate_puck_button))
                             }
@@ -203,7 +198,6 @@ fun SettingsScreen(
                         if (!hyperOsAutostartConfirmed) {
                             Button(
                                 onClick = onConfirmAutostart,
-                                colors = ButtonDefaults.buttonColors(containerColor = NownOrange),
                             ) {
                                 Text(stringResource(R.string.device_confirm_autostart))
                             }

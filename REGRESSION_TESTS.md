@@ -96,6 +96,11 @@ Also verify fresh onboarding still requires and completes puck pairing, and that
   Cancel the dialog and verify the session remains active.
 - Turn NFC off during a session to show the warning card. Its orange border,
   warning text and NFC settings action must remain intact. Restore NFC afterwards.
+- On a Xiaomi device without NFC hardware (or with battery restriction active and
+  NFC unavailable), the session warning must name the HyperOS battery setting,
+  never "NFC off" with an NFC button.
+- Dashboard "Start focus" and the onboarding primary button keep their size and
+  color; with large fonts their labels wrap instead of being clipped.
 - Repeat with large fonts, display scaling and landscape: card content should
   remain readable and actions reachable by scrolling.
 - Run the existing Xiaomi/HyperOS quick smoke test before merging.
