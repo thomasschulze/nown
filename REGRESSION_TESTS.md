@@ -3,6 +3,16 @@
 Run this list before changing `blocking/service`, `blocking/detector`, or `blocking/overlay` behavior.
 Use at least one standard Android device/emulator and the Xiaomi/HyperOS demo device with **Battery > No restrictions** and Background autostart enabled.
 
+## App loading and idle dashboard
+
+- Open "Choose apps": a short spinner may appear on first open, then the list.
+  Selection, search and the selected count behave as before. Leave and return
+  (e.g. via Home): the list stays visible while it reloads.
+- Uninstall a selected app, return to Nown: it disappears from the selection
+  count without a visible delay on resume.
+- During a session the countdown still updates every second and an expired
+  session ends on its own, also after returning from the background.
+
 ## Quick smoke test
 
 Run this after every build that could affect session start, NFC, app blocking, lifecycle, or HyperOS setup:

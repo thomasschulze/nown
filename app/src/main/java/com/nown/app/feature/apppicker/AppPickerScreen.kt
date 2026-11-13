@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Checkbox
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -49,8 +50,9 @@ import com.nown.app.core.ui.NownWarmAmber
 import com.nown.app.domain.model.LaunchableApp
 
 @Composable
+/** [apps] is null while the installed apps are still being loaded. */
 fun AppPickerScreen(
-    apps: List<LaunchableApp>,
+    apps: List<LaunchableApp>?,
     initialSelected: Set<String>,
     onBack: () -> Unit,
     onSelectionChanged: (Set<String>) -> Unit,
@@ -58,7 +60,7 @@ fun AppPickerScreen(
     var selected by remember(initialSelected) { mutableStateOf(initialSelected) }
     var search by remember { mutableStateOf("") }
     val filtered = remember(apps, search) {
-        if (search.isBlank()) apps else apps.filter {
+        if (apps == null || search.isBlank()) apps.orEmpty() else apps.filter {
             it.label.contains(search, ignoreCase = true) || it.packageName.contains(search, ignoreCase = true)
         }
     }
@@ -98,21 +100,30 @@ fun AppPickerScreen(
                 singleLine = true,
             )
             Spacer(Modifier.height(10.dp))
-            LazyColumn(modifier = Modifier.fillMaxSize()) {
-                items(filtered, key = { it.packageName }) { app ->
-                    AppPickerRow(
-                        app = app,
-                        checked = selected.contains(app.packageName),
-                        onToggle = {
-                            selected = if (selected.contains(app.packageName)) {
-                                selected - app.packageName
-                            } else {
-                                selected + app.packageName
-                            }
-                            onSelectionChanged(selected)
-                        },
-                    )
-                    HorizontalDivider(color = NownBorder.copy(alpha = .7f))
+            if (apps == null) {
+                Box(
+                    modifier = Modifier.fillMaxSize(),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    CircularProgressIndicator()
+                }
+            } else {
+                LazyColumn(modifier = Modifier.fillMaxSize()) {
+                    items(filtered, key = { it.packageName }) { app ->
+                        AppPickerRow(
+                            app = app,
+                            checked = selected.contains(app.packageName),
+                            onToggle = {
+                                selected = if (selected.contains(app.packageName)) {
+                                    selected - app.packageName
+                                } else {
+                                    selected + app.packageName
+                                }
+                                onSelectionChanged(selected)
+                            },
+                        )
+                        HorizontalDivider(color = NownBorder.copy(alpha = .7f))
+                    }
                 }
             }
         }
