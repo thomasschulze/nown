@@ -68,7 +68,8 @@ button and puck, active-session warning card, session notification):
   to the dashboard. "Not now" skips the dialog. Back returns to the previous
   step.
 - With notifications allowed, start a session: the "Nown session active"
-  notification shows the time left; tapping it opens the session screen.
+  notification appears immediately (not seconds later) and shows the time
+  left; tapping it opens the session screen. Same for a puck start.
   Turn Presence Guard off during the session: the notification switches to
   "Action needed".
 - Decline notifications: sessions still start and block normally. Settings
