@@ -15,9 +15,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -30,7 +27,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
@@ -38,6 +34,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.nown.app.R
 import com.nown.app.core.ui.NownBorder
+import com.nown.app.core.ui.NownChoiceChip
 import com.nown.app.core.ui.NownInk
 import com.nown.app.core.ui.NownMuted
 import com.nown.app.core.ui.NownOrange
@@ -197,7 +194,6 @@ fun MiniStat(label: String, value: String, modifier: Modifier = Modifier) {
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun FocusSetupCard(
     durationMinutes: Int,
@@ -230,20 +226,13 @@ fun FocusSetupCard(
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             presets.forEach { (title, minutes) ->
-                FilterChip(
+                NownChoiceChip(
+                    text = title,
                     selected = durationMinutes == minutes,
                     onClick = {
                         onDurationChanged(minutes)
                         customText = minutes.toString()
                     },
-                    label = { Text(title) },
-                    shape = NownShapes.Pill,
-                    colors = FilterChipDefaults.filterChipColors(
-                        containerColor = Color.White.copy(alpha = 0.28f),
-                        labelColor = NownInk,
-                        selectedContainerColor = Color.White.copy(alpha = 0.58f),
-                        selectedLabelColor = NownInk,
-                    ),
                 )
             }
         }
