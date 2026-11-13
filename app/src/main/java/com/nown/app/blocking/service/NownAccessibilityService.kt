@@ -16,6 +16,7 @@ import com.nown.app.app.SessionRuntimeCoordinator
 import com.nown.app.blocking.detector.AccessibilityDetector
 import com.nown.app.blocking.detector.UsageStatsDetector
 import com.nown.app.blocking.overlay.BlockOverlayController
+import com.nown.app.blocking.policy.OverlayPolicy
 import com.nown.app.core.util.NownActions
 import com.nown.app.data.SessionRepository
 import com.nown.app.data.SettingsRepository
@@ -40,6 +41,7 @@ class NownAccessibilityService : AccessibilityService() {
     private lateinit var accessibilityDetector: AccessibilityDetector
     private lateinit var usageDetector: UsageStatsDetector
     private lateinit var overlayController: BlockOverlayController
+    private lateinit var overlayPolicy: OverlayPolicy
 
     private var lastForegroundPackage: String? = null
     private var lastForegroundSignalElapsed = 0L
@@ -60,28 +62,28 @@ class NownAccessibilityService : AccessibilityService() {
             return@Runnable
         }
 
-        // While the Nown overlay is visible, Accessibility can still inspect the app window
-        // beneath it. Prefer that over transient launcher/system events before dismissing.
-        val confirmedPackage = accessibilityDetector.activeWindowPackage(
-            excludedPackage = packageName,
-            transientPackages = TRANSIENT_SYSTEM_PACKAGES,
-        ) ?: usageDetector.latestForeground(EXIT_CONFIRM_LOOKBACK_MS)
-            ?.packageName
-            ?.takeIf { it != packageName }
-            ?: expectedPackage
-
-        if (confirmedPackage.isNullOrBlank() || confirmedPackage in TRANSIENT_SYSTEM_PACKAGES) {
-            return@Runnable
+        when (
+            val confirmation = overlayPolicy.confirmExit(
+                windowPackage = {
+                    accessibilityDetector.activeWindowPackage(
+                        excludedPackage = packageName,
+                        transientPackages = overlayPolicy.transientPackages,
+                    )
+                },
+                usagePackage = { usageDetector.latestForeground(EXIT_CONFIRM_LOOKBACK_MS)?.packageName },
+                expectedPackage = expectedPackage,
+            )
+        ) {
+            OverlayPolicy.ExitConfirmation.Keep -> Unit
+            is OverlayPolicy.ExitConfirmation.Block -> {
+                rememberForegroundSignal(confirmation.packageName)
+                overlayController.show(confirmation.packageName)
+            }
+            is OverlayPolicy.ExitConfirmation.Hide -> {
+                rememberForegroundSignal(confirmation.packageName)
+                overlayController.hide()
+            }
         }
-
-        if (shouldBlockApp(confirmedPackage)) {
-            rememberForegroundSignal(confirmedPackage)
-            overlayController.show(confirmedPackage)
-            return@Runnable
-        }
-
-        rememberForegroundSignal(confirmedPackage)
-        overlayController.hide()
     }
 
     private val homePackages: Set<String> by lazy { resolveHomePackages() }
@@ -107,7 +109,7 @@ class NownAccessibilityService : AccessibilityService() {
                     val foregroundPackage = intent
                         .getStringExtra(NownActions.EXTRA_PACKAGE_NAME)
                         .orEmpty()
-                    handleForegroundSignal(foregroundPackage, fromAccessibility = false)
+                    handleForegroundSignal(foregroundPackage)
                 }
             }
         }
@@ -129,6 +131,11 @@ class NownAccessibilityService : AccessibilityService() {
         shouldBlockApp = container.shouldBlockApp
         deviceProfile = container.deviceProfile
         usageDetector = UsageStatsDetector(this)
+        overlayPolicy = OverlayPolicy(
+            ownPackage = packageName,
+            shouldBlock = { shouldBlockApp(it) },
+            homePackages = { homePackages },
+        )
     }
 
     override fun onServiceConnected() {
@@ -177,10 +184,7 @@ class NownAccessibilityService : AccessibilityService() {
             return
         }
 
-        handleForegroundSignal(
-            packageName = eventPackage,
-            fromAccessibility = event != null && event.eventType in FOREGROUND_EVENT_TYPES,
-        )
+        handleForegroundSignal(eventPackage)
         kickMonitor()
     }
 
@@ -216,33 +220,25 @@ class NownAccessibilityService : AccessibilityService() {
         kickMonitor()
     }
 
-    private fun handleForegroundSignal(packageName: String, fromAccessibility: Boolean) {
-        if (!sessionRepository.isActive()) return
-        if (nownUiVisible) return
-        if (packageName.isBlank() || packageName == this.packageName) return
-
-        when {
-            shouldBlockApp(packageName) -> {
+    private fun handleForegroundSignal(packageName: String) {
+        when (
+            val decision = overlayPolicy.onForegroundSignal(
+                packageName = packageName,
+                sessionActive = sessionRepository.isActive(),
+                nownUiVisible = nownUiVisible,
+            )
+        ) {
+            OverlayPolicy.SignalDecision.Ignore -> Unit
+            is OverlayPolicy.SignalDecision.Block -> {
                 cancelPendingOverlayExit()
-                rememberForegroundSignal(packageName)
-                if (!isBlockingSuppressed() && !overlayController.show(packageName)) {
+                rememberForegroundSignal(decision.packageName)
+                if (!isBlockingSuppressed() && !overlayController.show(decision.packageName)) {
                     performGlobalAction(GLOBAL_ACTION_HOME)
                 }
             }
-
-            packageName in homePackages -> {
-                rememberForegroundSignal(packageName)
-                requestOverlayExit(packageName)
-            }
-
-            fromAccessibility && packageName !in TRANSIENT_SYSTEM_PACKAGES -> {
-                rememberForegroundSignal(packageName)
-                requestOverlayExit(packageName)
-            }
-
-            !fromAccessibility && packageName !in TRANSIENT_SYSTEM_PACKAGES -> {
-                rememberForegroundSignal(packageName)
-                requestOverlayExit(packageName)
+            is OverlayPolicy.SignalDecision.Leave -> {
+                rememberForegroundSignal(decision.packageName)
+                requestOverlayExit(decision.packageName)
             }
         }
     }
@@ -264,22 +260,18 @@ class NownAccessibilityService : AccessibilityService() {
         }
 
         val detected = detectForegroundPackage()
-        if (detected != null && detected != packageName && detected !in TRANSIENT_SYSTEM_PACKAGES) {
-            lastForegroundPackage = detected
-        }
+        val candidate = overlayPolicy.foregroundCandidate(detected, lastForegroundPackage)
+        lastForegroundPackage = candidate
 
-        val candidate = when {
-            detected != null && detected != packageName && detected !in TRANSIENT_SYSTEM_PACKAGES -> detected
-            else -> lastForegroundPackage
-        }
-
-        if (candidate != null && shouldBlockApp(candidate)) {
-            cancelPendingOverlayExit()
-            if (!isBlockingSuppressed() && !overlayController.show(candidate)) {
-                performGlobalAction(GLOBAL_ACTION_HOME)
+        when (val decision = overlayPolicy.onMonitorTick(candidate, overlayController.isShowing)) {
+            OverlayPolicy.TickDecision.None -> Unit
+            is OverlayPolicy.TickDecision.Block -> {
+                cancelPendingOverlayExit()
+                if (!isBlockingSuppressed() && !overlayController.show(decision.packageName)) {
+                    performGlobalAction(GLOBAL_ACTION_HOME)
+                }
             }
-        } else if (overlayController.isShowing && candidate != null && candidate != packageName) {
-            requestOverlayExit(candidate)
+            is OverlayPolicy.TickDecision.Leave -> requestOverlayExit(decision.packageName)
         }
 
         overlayController.updateTimer()
@@ -300,7 +292,7 @@ class NownAccessibilityService : AccessibilityService() {
 
         return accessibilityDetector.activeWindowPackage(
             excludedPackage = packageName,
-            transientPackages = TRANSIENT_SYSTEM_PACKAGES,
+            transientPackages = overlayPolicy.transientPackages,
         )
     }
 
@@ -327,20 +319,25 @@ class NownAccessibilityService : AccessibilityService() {
     }
 
     private fun requestOverlayExit(packageName: String) {
-        if (!::overlayController.isInitialized || !overlayController.isShowing) return
-        if (packageName.isBlank() || packageName == this.packageName || packageName in TRANSIENT_SYSTEM_PACKAGES) return
-        if (shouldBlockApp(packageName)) {
-            cancelPendingOverlayExit()
-            return
+        if (!::overlayController.isInitialized) return
+        when (
+            val request = overlayPolicy.onExitRequested(
+                packageName = packageName,
+                overlayShowing = overlayController.isShowing,
+                pendingPackage = pendingOverlayExitPackage,
+            )
+        ) {
+            OverlayPolicy.ExitRequest.Ignore -> Unit
+            OverlayPolicy.ExitRequest.CancelPending -> cancelPendingOverlayExit()
+            is OverlayPolicy.ExitRequest.Schedule -> {
+                // Do not tear down the blocker on a single signal; require the new
+                // foreground package to remain valid briefly. This prevents a
+                // hide/show flash.
+                pendingOverlayExitPackage = request.packageName
+                handler.removeCallbacks(confirmOverlayExit)
+                handler.postDelayed(confirmOverlayExit, OVERLAY_EXIT_CONFIRM_MS)
+            }
         }
-
-        // Window transitions can arrive out of order (especially launcher -> app).
-        // Do not tear down the blocker on a single signal; require the new foreground
-        // package to remain valid briefly. This prevents a hide/show flash.
-        if (pendingOverlayExitPackage == packageName) return
-        pendingOverlayExitPackage = packageName
-        handler.removeCallbacks(confirmOverlayExit)
-        handler.postDelayed(confirmOverlayExit, OVERLAY_EXIT_CONFIRM_MS)
     }
 
     private fun cancelPendingOverlayExit() {
@@ -381,20 +378,5 @@ class NownAccessibilityService : AccessibilityService() {
         private const val ACCESSIBILITY_SIGNAL_TRUST_MS = 1_250L
         private const val OVERLAY_EXIT_CONFIRM_MS = 320L
         private const val EXIT_CONFIRM_LOOKBACK_MS = 2_000L
-
-        private val FOREGROUND_EVENT_TYPES = setOf(
-            AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED,
-            AccessibilityEvent.TYPE_WINDOWS_CHANGED,
-        )
-
-        private val TRANSIENT_SYSTEM_PACKAGES = setOf(
-            "android",
-            "com.android.systemui",
-            "com.google.android.inputmethod.latin",
-            "com.android.inputmethod.latin",
-            "com.samsung.android.honeyboard",
-            "com.swiftkey.languageprovider",
-            "com.touchtype.swiftkey",
-        )
     }
 }
