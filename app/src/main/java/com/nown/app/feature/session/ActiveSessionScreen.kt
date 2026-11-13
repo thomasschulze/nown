@@ -1,5 +1,6 @@
 package com.nown.app.feature.session
 
+import android.os.SystemClock
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -23,6 +24,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -46,7 +48,6 @@ import com.nown.app.core.ui.NownSpacing
 import com.nown.app.core.ui.NownSuccess
 import com.nown.app.core.ui.view.SessionTimeProgressView
 import com.nown.app.domain.model.FocusSession
-import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.delay
 
 @Composable
@@ -69,7 +70,8 @@ fun ActiveSessionScreen(
     onOpenAutostartSettings: () -> Unit = {},
     onEmergencyExit: () -> Unit,
 ) {
-    var showEmergencyDialog by remember { mutableStateOf(false) }
+    // Saveable so a rotation or other configuration change keeps the dialog open.
+    var showEmergencyDialog by rememberSaveable { mutableStateOf(false) }
     val warning = sessionWarning(
         accessibilityEnabled = accessibilityEnabled,
         usageAccessGranted = usageAccessGranted,
@@ -210,11 +212,20 @@ private fun EmergencyExitDialog(
     onConfirm: () -> Unit,
     onDismiss: () -> Unit,
 ) {
-    var secondsRemaining by remember { mutableIntStateOf(EMERGENCY_WAIT_SECONDS) }
-    LaunchedEffect(Unit) {
-        while (secondsRemaining > 0) {
-            delay(1.seconds)
-            secondsRemaining--
+    // The unlock time is saved, not the countdown, so a rotation neither restarts
+    // the wait nor loses the time spent recreating the activity.
+    val unlockAtElapsed = rememberSaveable { SystemClock.elapsedRealtime() + EMERGENCY_WAIT_MS }
+    var secondsRemaining by remember {
+        mutableIntStateOf(emergencySecondsRemaining(unlockAtElapsed, SystemClock.elapsedRealtime()))
+    }
+    LaunchedEffect(unlockAtElapsed) {
+        while (true) {
+            val now = SystemClock.elapsedRealtime()
+            secondsRemaining = emergencySecondsRemaining(unlockAtElapsed, now)
+            val remainingMs = unlockAtElapsed - now
+            if (remainingMs <= 0) break
+            // Wake up exactly when the displayed second changes.
+            delay((remainingMs - 1) % 1_000 + 1)
         }
     }
     val unlocked = secondsRemaining == 0
@@ -263,7 +274,11 @@ private fun EmergencyExitDialog(
     )
 }
 
-private const val EMERGENCY_WAIT_SECONDS = 60
+private const val EMERGENCY_WAIT_MS = 60_000L
+
+/** Whole seconds left until [unlockAtMillis], rounded up so the dialog never shows 0 too early. */
+internal fun emergencySecondsRemaining(unlockAtMillis: Long, nowMillis: Long): Int =
+    ((unlockAtMillis - nowMillis).coerceAtLeast(0L) + 999L).div(1_000L).toInt()
 
 private class SessionWarningPreviewProvider : PreviewParameterProvider<SessionWarning> {
     override val values = SessionWarning.entries.asSequence()

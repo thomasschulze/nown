@@ -94,6 +94,9 @@ Also verify fresh onboarding still requires and completes puck pairing, and that
   confirmation button. Required setup must still gate Continue as before.
 - During a session, check the early-stop card and the Emergency exit dialog.
   Cancel the dialog and verify the session remains active.
+- Open the Emergency exit dialog, wait a few seconds and rotate the phone. The
+  dialog must stay open and the countdown continue from where it was, not
+  restart at 60. Cancel and reopen: the countdown starts again at 60.
 - Turn NFC off during a session to show the warning card. Its orange border,
   warning text and NFC settings action must remain intact. Restore NFC afterwards.
 - On a Xiaomi device without NFC hardware (or with battery restriction active and
