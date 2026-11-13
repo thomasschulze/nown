@@ -47,6 +47,12 @@ android {
         compose = true
     }
 
+    testOptions {
+        // Compose UI tests run on the JVM with Robolectric and need the app's
+        // resources (strings, drawables, merged manifest).
+        unitTests.isIncludeAndroidResources = true
+    }
+
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
@@ -65,4 +71,9 @@ dependencies {
     implementation(libs.androidx.compose.ui.tooling.preview)
     debugImplementation(libs.androidx.compose.ui.tooling)
     testImplementation(libs.junit)
+    testImplementation(composeBom)
+    testImplementation(libs.androidx.compose.ui.test.junit4)
+    testImplementation(libs.robolectric)
+    // Declares the empty activity that Compose UI tests host their content in.
+    debugImplementation(libs.androidx.compose.ui.test.manifest)
 }
