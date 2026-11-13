@@ -1,6 +1,10 @@
 package com.nown.app.feature.onboarding
 
+import android.Manifest
+import android.os.Build
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -48,6 +52,7 @@ import com.nown.app.core.ui.NownSuccess
 import com.nown.app.domain.model.OnboardingStep
 import com.nown.app.domain.model.ProtectionStatus
 import com.nown.app.domain.model.coerce
+import com.nown.app.domain.model.next
 import com.nown.app.domain.model.previous
 
 /**
@@ -69,10 +74,19 @@ fun NownOnboardingScreen(
     onOpenAppSettings: () -> Unit = {},
     onOpenAutostartSettings: () -> Unit = {},
     onConfirmAutostart: () -> Unit = {},
+    onNotificationPermissionResult: () -> Unit = {},
     onComplete: () -> Unit,
     onBackAtStart: () -> Unit,
 ) {
-    val steps = OnboardingStep.sequence(protection.requiresHyperOsSetup)
+    // Ask for notifications only during first-run onboarding on Android 13+, and
+    // only if they are not allowed yet. Decided once per onboarding entry so the
+    // step does not disappear while the user is on it.
+    val asksForNotifications = rememberSaveable(initialStep) {
+        Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+            initialStep == OnboardingStep.INTRO &&
+            !protection.notificationsAllowed
+    }
+    val steps = OnboardingStep.sequence(protection.requiresHyperOsSetup, asksForNotifications)
     val hyperOsReady = protection.hyperOsReady
 
     var screen by rememberSaveable(initialStep) { mutableStateOf(steps.coerce(initialStep)) }
@@ -86,12 +100,26 @@ fun NownOnboardingScreen(
     }
     BackHandler { goBack() }
 
+    val isLastStep = steps.next(screen) == null
+    val advance: () -> Unit = {
+        steps.next(screen)?.let { screen = it } ?: onComplete()
+    }
+    // Allowing or declining both move on: notifications are optional.
+    val notificationPermissionLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission(),
+    ) {
+        onNotificationPermissionResult()
+        advance()
+    }
+    val continueLabel = if (isLastStep) R.string.onboarding_finish_action else R.string.onboarding_continue
+
     val title = when (screen) {
         OnboardingStep.INTRO -> R.string.dashboard_headline
         OnboardingStep.PUCK -> R.string.onboarding_puck_title
         OnboardingStep.GUARD -> R.string.onboarding_guard_title
         OnboardingStep.ACTIVITY -> R.string.onboarding_activity_title
         OnboardingStep.HYPEROS -> R.string.onboarding_hyperos_title
+        OnboardingStep.NOTIFICATIONS -> R.string.onboarding_notifications_title
     }
     val description = when (screen) {
         OnboardingStep.INTRO -> R.string.onboarding_intro_body
@@ -99,6 +127,7 @@ fun NownOnboardingScreen(
         OnboardingStep.GUARD -> R.string.onboarding_guard_body
         OnboardingStep.ACTIVITY -> R.string.onboarding_activity_body
         OnboardingStep.HYPEROS -> R.string.onboarding_hyperos_body
+        OnboardingStep.NOTIFICATIONS -> R.string.onboarding_notifications_body
     }
     val primaryLabel = when (screen) {
         OnboardingStep.INTRO -> R.string.onboarding_intro_action
@@ -110,12 +139,10 @@ fun NownOnboardingScreen(
             else -> R.string.onboarding_puck_action
         }
         OnboardingStep.GUARD -> if (protection.accessibilityEnabled) R.string.onboarding_continue else R.string.onboarding_guard_action
-        OnboardingStep.ACTIVITY -> if (protection.usageAccessGranted) {
-            if (protection.requiresHyperOsSetup) R.string.onboarding_continue else R.string.onboarding_finish_action
-        } else {
-            R.string.onboarding_activity_action
-        }
-        OnboardingStep.HYPEROS -> R.string.onboarding_finish_action
+        OnboardingStep.ACTIVITY -> if (protection.usageAccessGranted) continueLabel else R.string.onboarding_activity_action
+        OnboardingStep.HYPEROS -> continueLabel
+        OnboardingStep.NOTIFICATIONS ->
+            if (protection.notificationsAllowed) continueLabel else R.string.onboarding_notifications_action
     }
 
     val primaryClick: () -> Unit = {
@@ -128,22 +155,27 @@ fun NownOnboardingScreen(
                 !enrolling -> onEnrollTag()
             }
             OnboardingStep.GUARD -> if (protection.accessibilityEnabled) screen = OnboardingStep.ACTIVITY else onOpenAccessibilitySettings()
-            OnboardingStep.ACTIVITY -> if (protection.usageAccessGranted) {
-                if (protection.requiresHyperOsSetup) screen = OnboardingStep.HYPEROS else onComplete()
-            } else {
-                onOpenUsageAccessSettings()
-            }
+            OnboardingStep.ACTIVITY -> if (protection.usageAccessGranted) advance() else onOpenUsageAccessSettings()
             OnboardingStep.HYPEROS -> {
                 if (hyperOsReady) {
-                    onComplete()
+                    advance()
                 }
+            }
+            OnboardingStep.NOTIFICATIONS -> when {
+                protection.notificationsAllowed -> advance()
+                Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU ->
+                    notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                else -> advance()
             }
         }
     }
 
-    // Only the intro can be skipped. Once setup begins, every requirement is mandatory.
-    // While a puck write is active, Cancel remains available as an operation control.
-    val showSecondary = screen == OnboardingStep.INTRO || (screen == OnboardingStep.PUCK && enrolling)
+    // Only the intro and the optional notifications step can be skipped. Every
+    // other requirement is mandatory. While a puck write is active, Cancel
+    // remains available as an operation control.
+    val showSecondary = screen == OnboardingStep.INTRO ||
+        (screen == OnboardingStep.PUCK && enrolling) ||
+        (screen == OnboardingStep.NOTIFICATIONS && !protection.notificationsAllowed)
 
     Scaffold(containerColor = NownBackground) { insets ->
         Column(
@@ -264,6 +296,14 @@ fun NownOnboardingScreen(
                             good = hyperOsReady,
                         )
                     }
+                    OnboardingStep.NOTIFICATIONS -> {
+                        Spacer(Modifier.height(22.dp))
+                        SupportingNote(
+                            if (protection.notificationsAllowed) R.string.onboarding_notifications_ready
+                            else R.string.onboarding_notifications_note,
+                            good = protection.notificationsAllowed,
+                        )
+                    }
                 }
             }
 
@@ -284,13 +324,21 @@ fun NownOnboardingScreen(
                 if (showSecondary) {
                     TextButton(
                         onClick = {
-                            if (screen == OnboardingStep.INTRO) onComplete() else onCancelEnrollment()
+                            when (screen) {
+                                OnboardingStep.INTRO -> onComplete()
+                                OnboardingStep.NOTIFICATIONS -> advance()
+                                else -> onCancelEnrollment()
+                            }
                         },
                         modifier = Modifier.padding(top = 6.dp),
                     ) {
                         Text(
                             text = stringResource(
-                                if (screen == OnboardingStep.INTRO) R.string.onboarding_skip else R.string.cancel_button,
+                                when (screen) {
+                                    OnboardingStep.INTRO -> R.string.onboarding_skip
+                                    OnboardingStep.NOTIFICATIONS -> R.string.onboarding_not_now
+                                    else -> R.string.cancel_button
+                                },
                             ),
                             color = NownMuted,
                         )

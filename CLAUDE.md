@@ -33,9 +33,9 @@ Xiaomi / HyperOS is the primary hardware target.
    blocker, not into its timing.
 2. A change to `OverlayPolicyTest` expectations is a **behaviour change** of the
    blocking engine and needs the full device checklist.
-3. "Keep Nown ready" (unused-app restrictions) is optional. It must never block
-   onboarding, session start or session end, and a greyed-out system switch is
-   never treated as a granted exemption.
+3. "Keep Nown ready" (unused-app restrictions) and notifications are optional.
+   They must never block onboarding, session start or session end. A
+   greyed-out system switch is never treated as a granted exemption.
 4. HyperOS autostart has no read API: it is a user confirmation, reset whenever
    the autostart screen is opened from Nown.
 5. Readiness rules (permissions, NFC, HyperOS, session warning priority) live
