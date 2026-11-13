@@ -64,7 +64,11 @@ jobs:
           arch: x86_64
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
-          script: gradle connectedDebugAndroidTest --stacktrace
+          # On failure, print the instrumentation results and Nown's logcat so the
+          # cause is visible in the job log without downloading the artifact.
+          script: |
+            adb logcat -c
+            gradle connectedDebugAndroidTest --stacktrace || (find app/build/outputs/androidTest-results -name '*.xml' -exec cat {} \; ; adb logcat -d -v threadtime NownDiagnostics:D BlockingSmokeTest:D AndroidRuntime:E ActivityManager:W '*:S' | tail -n 400; exit 1)
 
       - name: Upload instrumented test reports
         if: always()

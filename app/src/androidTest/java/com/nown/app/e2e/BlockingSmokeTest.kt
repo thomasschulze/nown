@@ -8,6 +8,7 @@ import android.content.Intent
 import android.os.Build
 import android.os.ParcelFileDescriptor
 import android.os.SystemClock
+import android.util.Log
 import android.view.accessibility.AccessibilityNodeInfo
 import android.view.accessibility.AccessibilityWindowInfo
 import androidx.test.core.app.ActivityScenario
@@ -64,9 +65,10 @@ class BlockingSmokeTest {
         container.settingsRepository.setOnboardingCompleted(true)
 
         assertTrue(
-            "Accessibility and usage access must be granted",
+            "Accessibility and usage access must be granted: ${container.protectionStatusReader.read()}",
             waitUntil(10_000) { container.protectionStatusReader.read().detectionReady },
         )
+        Log.i(TAG, "Target app: $target")
     }
 
     @After
@@ -82,13 +84,14 @@ class BlockingSmokeTest {
             instrumentation.runOnMainSync { container.sessionRuntimeCoordinator.start(5) }
 
             assertTrue(
-                "The session notification is posted",
+                "The session notification is posted (session active=${container.sessionRepository.isActive()}, " +
+                    "notifications=${activeNotificationChannels()})",
                 waitUntil(10_000) { sessionNotificationShown() },
             )
 
             launch(target)
             assertTrue(
-                "The block overlay covers the selected app $target",
+                "The block overlay covers the selected app $target (windows=${windowSummary()})",
                 waitUntil(20_000) { overlayNodes(context.getString(R.string.nfc_tap_hint)).isNotEmpty() },
             )
 
@@ -137,10 +140,15 @@ class BlockingSmokeTest {
         context.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK))
     }
 
-    private fun sessionNotificationShown(): Boolean =
+    private fun sessionNotificationShown(): Boolean = SESSION_CHANNEL_ID in activeNotificationChannels()
+
+    private fun activeNotificationChannels(): List<String> =
         context.getSystemService(NotificationManager::class.java)
             .activeNotifications
-            .any { it.notification.channelId == SESSION_CHANNEL_ID }
+            .map { it.notification.channelId.orEmpty() }
+
+    private fun windowSummary(): String =
+        uiAutomation.windows.joinToString { "${it.type}:${it.root?.packageName}" }
 
     /** Nodes with [text] in Nown's accessibility overlay window, which the app beneath cannot fake. */
     private fun overlayNodes(text: String): List<AccessibilityNodeInfo> =
@@ -165,5 +173,6 @@ class BlockingSmokeTest {
     private companion object {
         // SessionForegroundService's notification channel.
         const val SESSION_CHANNEL_ID = "nown_active_session"
+        const val TAG = "BlockingSmokeTest"
     }
 }
