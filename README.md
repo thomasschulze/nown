@@ -1,176 +1,218 @@
-# Nown Android v1.18
+# Nown
 
-Nown is a local-first Android focus app. A timed session pauses selected distracting apps and can be started either from the dashboard or with the paired NFC puck after the same confirmation flow. During an active session, the puck requests an early-end confirmation.
+Nown is a local-first Android focus app. A timed session pauses selected
+distracting apps. Sessions start from the dashboard or with the paired NFC puck,
+always through the same confirmation flow. During a session, a puck tap opens
+the early-end confirmation, even when the block overlay of a paused app is on
+screen.
 
-## Reliability baseline
+Everything runs on the device. Nown has no network access, no analytics and no
+cloud backup.
 
-The tested foreground-detection stack is intentionally preserved:
+- Version **1.18** (versionCode 23), `com.nown.app`
+- minSdk 26, targetSdk / compileSdk 37
+- Kotlin, Jetpack Compose (Material 3), no third-party runtime dependencies
 
-1. `NownAccessibilityService` is the fast path for foreground-window events.
-2. `SessionForegroundService` is the active-session process anchor and UsageEvents recovery path.
-3. `UsageStatsDetector` and `AccessibilityDetector` remain independent signals.
-4. `ShouldBlockApp` applies the active-session/block-list policy.
-5. `BlockOverlayController` renders the accessibility overlay.
+## Required setup
 
-On Xiaomi / Redmi / POCO / HyperOS, use **Battery > No restrictions** and enable **Background autostart** for Nown.
+- NFC enabled and a Nown puck paired
+- Presence Guard (Accessibility service)
+- App Activity Access (Usage Access)
+- On Xiaomi / Redmi / POCO (HyperOS): Battery **No restrictions** and
+  **Background autostart**
 
-## App orchestration and validation
+Settings also offers the optional "Keep Nown ready" recommendation (see
+[Optional unused-app recommendation](#optional-unused-app-recommendation)). It
+never blocks onboarding or a session start.
 
-- `SessionRuntimeCoordinator` coordinates app-level session lifecycle requests and foreground-service synchronization. `SessionRepository` remains the persisted source of truth.
-- `NownUiState` owns screen, dialog and onboarding-entry transitions. Screen and onboarding-entry state are saveable; confirmation dialogs are not restored.
-- `StartSessionCoordinator` reads current start prerequisites for dashboard and puck requests. The final Start confirmation revalidates them.
-- `PuckTapHandler` maps a typed `PuckTapped` input to invalid, start or end requests. NFC dispatch, duplicate suppression and feedback remain in `NfcUnlockActivity`.
-- Debug builds emit local `NownDiagnostics` Logcat entries for detector results, overlay operations, session transitions and the device profile. Release builds use an empty logger. Capture instructions and limitations are in [REGRESSION_TESTS.md](REGRESSION_TESTS.md#development-diagnostics).
+## Architecture
 
-GitHub Actions runs unit tests, Android Lint, a debug APK build and release Kotlin compilation on pull requests to `main` and pushes to `main`. Compile, test and lint checks must be green before merging. The Xiaomi/HyperOS smoke tests in [REGRESSION_TESTS.md](REGRESSION_TESTS.md) remain the hardware regression baseline; CI does not replace them.
+```text
+com.nown.app
+├── app/                 # MainActivity, Application, AppContainer, NownApp, UI state, coordinators
+├── core/
+│   ├── ui/              # Theme, tokens, shared Compose components, native/Compose timer view
+│   └── util/            # Intent actions, formatters, permission checks
+├── feature/             # dashboard, session, onboarding, settings, apppicker
+├── domain/              # models and pure use cases
+├── data/                # SharedPreferences-backed repositories
+├── blocking/
+│   ├── service/         # Accessibility service, session foreground service
+│   ├── detector/        # Accessibility and UsageStats foreground detection
+│   ├── policy/          # OverlayPolicy: pure overlay decision rules
+│   └── overlay/         # native block overlay (TYPE_ACCESSIBILITY_OVERLAY)
+├── device/              # device profile, HyperOS navigation, unused-app monitor
+└── nfc/                 # puck dispatch, tap handling, enrollment guard
+```
 
-## v1.18 HyperOS reliability gating
+Dependencies are wired manually in `AppContainer`; there is no DI framework.
 
-- Xiaomi / Redmi / POCO devices now require both HyperOS reliability requirements before a focus session can start.
-- Battery reliability remains system-checked through Android battery-optimization state; onboarding asks the user to set Nown to **No restrictions**.
-- Background autostart is opened through a best-effort HyperOS settings route and is stored as an explicit **user confirmation**, because HyperOS exposes no reliable public read API for that setting.
-- The HyperOS onboarding step has no skip action. **Go to Nown** remains disabled until both requirements are complete.
-- Dashboard, Settings, NFC start routing, active-session warnings and the foreground-service notification all use the same combined HyperOS readiness rule.
-- Required setup steps no longer show a generic “Not now” action; only the intro can be skipped, and an active NFC enrollment can be cancelled.
+### Blocking engine
 
-## v1.17.2 code-health pass
+The foreground-detection stack is tested on hardware and intentionally kept
+stable:
 
-This version deliberately improves the code around the stable blocker rather than rewriting its detection timing:
+1. `NownAccessibilityService` is the fast path for foreground-window events and
+   coordinates the engine.
+2. `SessionForegroundService` anchors the process during a session and recovers
+   foreground changes from UsageEvents.
+3. `AccessibilityDetector` and `UsageStatsDetector` are independent signals.
+4. `ShouldBlockApp` decides whether a package is blocked (active session,
+   selected, blockable). Launchers and essential/safety apps are never blockable.
+5. `OverlayPolicy` turns signals into typed decisions: block, request leaving,
+   schedule/cancel the exit confirmation, keep/hide the overlay. It is pure
+   Kotlin and covered by characterization tests.
+6. `BlockOverlayController` renders the native overlay.
 
-- One `NownScreen` state replaces multiple competing screen booleans.
-- One optional `NownDialog` state replaces separate start/end dialog booleans.
-- NFC UI requests are delivered as typed `Intent` extras instead of being persisted in SharedPreferences, preventing stale UI commands after process death.
-- The final Start confirmation re-validates apps, NFC, Accessibility, Usage Access and HyperOS battery readiness before creating the session.
-- HyperOS onboarding step 4 is handled explicitly.
-- App icons are loaded only while the app picker is visible; a cheaper package-name query keeps stale/uninstalled selections clean.
-- Home launchers and essential/safety apps are enforced as non-blockable at the blocking-policy layer, not only in the picker UI.
-- Foreground detection polling remains unchanged; foreground-service notification rendering is throttled to once per second instead of every fast poll.
-- Cloud backup is disabled so the local-only privacy wording matches Android backup behavior.
-- Dead code and unused resources/imports were removed.
-- Pure unit tests cover session-start routing and blocking-policy basics.
-- `REGRESSION_TESTS.md` documents the device regression matrix that should be run before touching blocker behavior.
+The service gathers signals, owns all timing (poll intervals, exit confirmation
+delay, Home grace period) and executes the decisions.
 
-## Optional unused-app recommendation
+**Nown in front of the overlay:** the overlay sits above every app, including
+Nown. `MainActivity` therefore reports through a package-local broadcast
+(`ACTION_NOWN_UI_VISIBILITY`) when its UI fills the screen (resumed, not in
+multi-window). While it does, the overlay steps aside, so the end confirmation
+opened by a puck tap is visible. In split screen Nown does not claim the screen,
+so a blocked app next to it stays blocked.
 
-Settings includes an optional “Keep Nown ready” card. It reads AndroidX
+### App layer
+
+- `SessionRepository` is the persisted source of truth for the session.
+  `SessionRuntimeCoordinator` coordinates session lifecycle requests and keeps
+  the foreground service in sync.
+- `NownUiState` owns screen, dialog and onboarding-entry transitions. Screen and
+  onboarding entry are saveable; confirmation dialogs are not restored.
+- `StartSessionCoordinator` reads the start prerequisites for dashboard and puck
+  requests. The final Start confirmation revalidates them.
+- `PuckTapHandler` maps a typed `PuckTapped` input to invalid, start or end
+  requests. NFC dispatch, duplicate suppression and feedback stay in
+  `NfcUnlockActivity`. UI requests travel as typed `Intent` extras, never through
+  SharedPreferences, so stale commands cannot replay after process death.
+- `NownApp` reads repositories in composition and refreshes on resume through
+  `refresh`. Expensive package-manager work (app list with icons, selection
+  cleanup) runs on `Dispatchers.IO`. The one-second ticker runs only while a
+  session exists.
+
+### HyperOS reliability
+
+Xiaomi / Redmi / POCO devices need both requirements before a session can start:
+
+- Battery optimization is read from Android; onboarding asks for
+  **No restrictions**.
+- Background autostart has no reliable public read API. Nown opens the HyperOS
+  screen on a best-effort route and stores an explicit user confirmation, which
+  is reset whenever that screen is opened again.
+
+Dashboard, Settings, NFC start routing, active-session warnings and the
+foreground-service notification share one readiness rule.
+
+### Optional unused-app recommendation
+
+Settings includes an optional "Keep Nown ready" card. It reads AndroidX
 `getUnusedAppRestrictionsStatus` on resume and after returning from Android
 settings, and offers a retry if the read fails. Unsupported features are hidden.
 
-This setting helps preserve permissions after long periods of non-use. It is not
-an onboarding step or a session-start requirement. Enabled, checking and error
-results never prevent button/NFC starts or session ends, and do not mark the
-dashboard as unready. All existing NFC, Presence Guard, Usage Access and HyperOS
-start requirements remain in place.
+The setting helps keep permissions after long non-use. It is neither an
+onboarding step nor a start requirement. Enabled, checking and error results
+never prevent starts or ends and never mark the dashboard as unready.
 
-Android may show an off, non-editable switch while Nown runs. That appearance is
-not treated as a persistent opt-out. The card reports the API result without
-inferring an exemption from Accessibility or saving a user confirmation. If the
-switch cannot be changed, users can review it later without being trapped in setup.
+Android may show an off, non-editable switch while Nown runs. That is not
+treated as a persistent opt-out: the card reports the API result without
+inferring an exemption or saving a user confirmation.
 
-## Shared UI components
+## UI system
 
 Reusable Compose building blocks live in `core/ui`; feature-specific
 compositions stay in their feature package.
 
-- `NownCard` is the shared card surface: 1 dp border, `NownShapes.Card` corners
-  and 18 dp content padding, defined in `NownCardDefaults`. All cards use the same
-  padding. Colors come from `NownCardDefaults.colors()` or the `warningColors()`
-  variant; text inherits the card's content color. Callers control the outer size
-  through `modifier`.
-- `NownBrandHeader` shows logo and app name. Like a Material top app bar, back
-  navigation goes into the leading `navigationIcon` slot and screen actions
-  (settings) into the trailing `actions` slot.
-- `NownBackButton` is the leading back arrow used by onboarding and Settings.
-- `NownPrimaryButton` is the large call to action used by the dashboard and
-  onboarding. It grows with large font scales instead of clipping.
-- `NownChoiceChip` is the single-choice chip used for the session duration
-  presets, with translucent `NownChipContainer` colors.
+| Component | Purpose |
+| --- | --- |
+| `NownCard` | Shared card surface. Tokens in `NownCardDefaults` (shape, 1 dp border, 18 dp padding); `colors()` / `warningColors()`; text inherits the content color. |
+| `NownBrandHeader` | Logo and app name with a leading `navigationIcon` and trailing `actions` slot, like a Material top app bar. |
+| `NownBackButton` | Leading back arrow for onboarding and Settings. |
+| `NownPrimaryButton` | Large call to action (dashboard, onboarding); grows with large fonts. |
+| `NownChoiceChip` | Single-choice chip for the duration presets. |
+| `SessionTimeProgressView` | Native ring/time view shared by the session screen (`AndroidView`) and the block overlay. |
 
 Design tokens:
 
-- Colors are defined in `NownPalette`/`NownTheme`; components do not hard-code
-  hex values. Buttons use the theme's primary color instead of overriding it.
-- Corner shapes are defined by role in `NownShapes` (`Accent`, `Badge`,
-  `Control`, `Card`, `Field`, `Pill`, `Dot`). Material components keep their
-  theme defaults unless one of these roles applies.
-- Spacing is defined in `NownSpacing`.
+- **Colors** in `NownPalette` / `NownTheme`. Components never hard-code hex
+  values; buttons use the theme's primary color. `NownPalette` constants are
+  also used by the native overlay.
+- **Shapes** by role in `NownShapes` (`Accent`, `Badge`, `Control`, `Card`,
+  `Field`, `Pill`, `Dot`). Material components keep their theme defaults unless a
+  role applies.
+- **Spacing** in `NownSpacing`.
 
-Settings status cards (`SetupStatusCard`) and the Pro card live in
-`feature/settings`. The active-session screen is split into a warning card,
-an early-stop card and the emergency-exit dialog; which warning is shown is
-decided by the pure, unit-tested `sessionWarning()` function.
+Previews: `@NownComponentPreviews` renders at 360 dp and at 320 dp with font
+scale 2; `NownPreviewSurface` provides theme, background and gutter. Every
+component has previews next to its implementation that call the real
+composable for its relevant states.
 
-Previews: `@NownComponentPreviews` renders a component at 360 dp and at 320 dp
-with font scale 2. Every shared and feature component has previews next to its
-implementation that call the real composable, covering its relevant states
-(all session warnings, unused-app states, ready/not-ready HyperOS cards).
-`NownPreviewSurface` provides theme, background and gutter.
-
-Confirmations remain Material `AlertDialog` instances. The native Accessibility
-overlay has no matching card surface and remains unchanged.
-
-## Shared active-session timer
-
-`SessionTimeProgressView` is now the single ring/time/progress component used in both:
-
-- the Compose active-session screen (via `AndroidView`), and
-- the native Accessibility app-lock overlay.
-
-This keeps size, stroke, colors, countdown typography and the `remaining` label visually identical.
-
-The app-lock overlay now follows the same warm-paper Nown design as the dashboard session screen: logo + Nown header, editorial pause headline, muted supporting text, the shared sage progress ring, and the same clay primary button treatment.
-
-## Structure
-
-```text
-com.nown.app
-├── app/                 # Activity, Application, app UI coordinator state
-├── core/
-│   ├── ui/              # Theme, spacing, shared Compose components and native/Compose timer
-│   └── util/
-├── feature/
-│   ├── dashboard/
-│   ├── session/
-│   ├── onboarding/
-│   ├── settings/
-│   └── apppicker/
-├── domain/
-│   ├── model/
-│   └── usecase/
-├── data/
-├── blocking/
-│   ├── service/
-│   ├── detector/
-│   └── overlay/
-├── device/
-└── nfc/
-```
-
-## Required setup
-
-- NFC enabled and Nown puck paired
-- Presence Guard (Accessibility Service)
-- App Activity Access (Usage Access)
-- On HyperOS: Background autostart + Battery `No restrictions`
+Dialogs are Material `AlertDialog`. The app intentionally uses the same light
+palette regardless of the system theme.
 
 ## Build
 
-- namespace / applicationId: `com.nown.app`
-- version: **1.18**
-- versionCode: **23**
-- minSdk: 26
-- targetSdk / compileSdk: 37
+Use JDK 17 and Android SDK platform `android-37.0` with Build Tools `37.0.0`.
+CI installs the platform through SDK Manager channel 3 and pins Gradle
+**9.8.1**, matching `gradle/wrapper/gradle-wrapper.properties`.
 
-Use JDK 17 and Android SDK platform `android-37.0` with Build Tools `37.0.0`. CI installs the platform through SDK Manager channel 3 and pins Gradle **9.8.1**, matching `gradle/wrapper/gradle-wrapper.properties`.
-
-With that Gradle version installed, run the same checks locally:
+Run the CI checks locally:
 
 ```sh
-gradle testDebugUnitTest lintDebug assembleDebug compileReleaseKotlin --stacktrace
+gradle testDebugUnitTest lintDebug assembleDebug assembleRelease bundleRelease --stacktrace
 ```
 
-The repository contains wrapper scripts and properties but does not track `gradle-wrapper.jar`. On first use, the scripts download the official Gradle 9.4.1 wrapper launcher JAR; that launcher then uses the Gradle 9.8.1 distribution configured in the properties. This bootstrap requires network access and curl or wget on Unix, or PowerShell on Windows. On Unix, invoke the script with `sh ./gradlew`; on Windows, use `gradlew.bat`.
+The repository contains wrapper scripts and properties but does not track
+`gradle-wrapper.jar`. On first use, the scripts download the official Gradle
+9.4.1 wrapper launcher JAR, which then uses the Gradle 9.8.1 distribution. This
+needs network access and curl or wget on Unix, or PowerShell on Windows. On
+Unix, invoke `sh ./gradlew`; on Windows, `gradlew.bat`.
 
-Plugin and library versions are maintained in `gradle/libs.versions.toml`. The Kotlin Gradle plugin and Compose compiler plugin share the same version entry.
+Plugin and library versions live in `gradle/libs.versions.toml`. The Kotlin
+Gradle plugin and the Compose compiler plugin share one version entry.
 
-Android Studio can recreate local SDK configuration. `local.properties`, IDE state, and build outputs are intentionally excluded from version control.
+### Release builds
+
+- Release builds are minified with R8 and shrink unused resources
+  (`app/proguard-rules.pro`). Source file and line numbers are kept for
+  retracing with `mapping.txt`.
+- Upload signing is configured through `NOWN_KEYSTORE_FILE`,
+  `NOWN_KEYSTORE_PASSWORD`, `NOWN_KEY_ALIAS` and `NOWN_KEY_PASSWORD`. Without
+  them the release is signed with the debug key so it can be installed for device
+  tests; Play rejects such uploads.
+
+## CI
+
+GitHub Actions (`.github/workflows/android-ci.yml`) runs on pull requests to
+`main` and pushes to `main`: unit tests, Android Lint, the debug APK, and the
+minified release APK and bundle. Artifacts per run:
+
+- `nown-debug-apk` (30 days)
+- `nown-release-apk`: minified, debug-signed, for device smoke tests (30 days)
+- `nown-release-mapping`: R8 mapping (90 days)
+
+CI must be green before merging. It does not replace device tests.
+
+## Testing
+
+- **Unit tests** (`app/src/test`) cover pure logic: start routing, blocking
+  policy, overlay decisions (`OverlayPolicyTest`), session warnings, emergency
+  countdown, puck taps, UI state, session invariants.
+- **Device regression:** [REGRESSION_TESTS.md](REGRESSION_TESTS.md) is the
+  checklist. The Xiaomi/HyperOS device is the hardware baseline; run the quick
+  smoke test before merging anything that touches session start, NFC, blocking,
+  lifecycle or HyperOS setup.
+- **Diagnostics:** debug builds log detector results, overlay operations and
+  session transitions under `NownDiagnostics`; release builds use an empty
+  logger. See [REGRESSION_TESTS.md](REGRESSION_TESTS.md#development-diagnostics).
+
+## Contributing
+
+Work goes through feature branch → pull request → CI → review → device test →
+merge. Repository conventions for contributors and coding agents are in
+[CLAUDE.md](CLAUDE.md). Notable changes per version are in
+[CHANGELOG.md](CHANGELOG.md).
+
+Android Studio recreates local SDK configuration. `local.properties`, IDE state
+and build outputs are not tracked.

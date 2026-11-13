@@ -1,0 +1,106 @@
+# CLAUDE.md
+
+Guidance for Claude Code and other contributors working in this repository.
+Read [README.md](README.md) for the architecture and
+[REGRESSION_TESTS.md](REGRESSION_TESTS.md) for the device checklist.
+
+## Project in one paragraph
+
+Nown is a local-first Android focus app (Kotlin, Jetpack Compose, Material 3,
+no third-party runtime dependencies, no network access). A session pauses
+selected apps through an Accessibility service with a native overlay, backed by
+a foreground service and UsageStats. An NFC puck starts and ends sessions.
+Xiaomi / HyperOS is the primary hardware target.
+
+## Workflow
+
+- Never commit to `main`. Use a feature branch (`feature/…`, `fix/…`, `perf/…`,
+  `test/…`, `build/…`, `docs/…`), one topic per branch and pull request.
+- Flow: branch → PR → CI green → review → device test on Xiaomi/HyperOS → merge.
+  The repository owner merges after the device test unless they explicitly ask
+  otherwise.
+- PR descriptions use the sections **Problem**, **Changes**, **Validation**
+  (plus **Not included** where useful), in English. State exactly what CI
+  checked and what still needs a device test.
+- Commit messages: imperative English subject (≤ 72 chars), body explains why.
+- Do not put model names or IDs into commits, PRs, code or docs.
+
+## Hard rules
+
+1. **Do not change foreground detection, polling intervals or blocking timings**
+   (`blocking/detector`, poll/delay constants in `blocking/service`, device
+   reliability profiles) without a reproducible bug. Fixes go around the stable
+   blocker, not into its timing.
+2. A change to `OverlayPolicyTest` expectations is a **behaviour change** of the
+   blocking engine and needs the full device checklist.
+3. "Keep Nown ready" (unused-app restrictions) is optional. It must never block
+   onboarding, session start or session end, and a greyed-out system switch is
+   never treated as a granted exemption.
+4. HyperOS autostart has no read API: it is a user confirmation, reset whenever
+   the autostart screen is opened from Nown.
+5. UI requests from NFC travel as typed `Intent` extras, never via
+   SharedPreferences.
+6. Nown stays offline: no `INTERNET` permission, analytics, crash upload or
+   cloud backup.
+
+## Build and test
+
+- JDK 17, Android SDK `android-37.0`, Build Tools `37.0.0`, Gradle 9.8.1.
+- Same checks as CI:
+
+  ```sh
+  gradle testDebugUnitTest lintDebug assembleDebug assembleRelease bundleRelease --stacktrace
+  ```
+
+- Cloud/agent environments often have no Android SDK, and the Gradle toolchain
+  download may be blocked. Then rely on CI and say so explicitly. Never claim a
+  build or test passed that you did not see pass.
+- CI artifacts: `nown-debug-apk`, `nown-release-apk` (minified, debug-signed)
+  and `nown-release-mapping`.
+- Release signing uses `NOWN_KEYSTORE_FILE`, `NOWN_KEYSTORE_PASSWORD`,
+  `NOWN_KEY_ALIAS` and `NOWN_KEY_PASSWORD`. Never commit keystores or
+  passwords.
+
+## Code conventions
+
+- **Testable logic is pure Kotlin.** Extract decisions from Android classes into
+  small functions or classes with typed results (see `OverlayPolicy`,
+  `sessionWarning()`, `PuckTapHandler`, `StartSessionFlow`) and unit-test them.
+  Before refactoring untested behaviour, pin it with characterization tests.
+- **No main-thread I/O in composition.** Package-manager queries, icon loading
+  and other expensive work run on `Dispatchers.IO` (`produceState`,
+  `LaunchedEffect` + `withContext`).
+- Dependencies are wired manually in `AppContainer`; keep it that way unless a
+  change is agreed.
+- Comments explain *why* (OEM quirks, ordering, timing), not what.
+
+## UI conventions
+
+- Use the shared components in `core/ui` (`NownCard`, `NownBrandHeader`,
+  `NownBackButton`, `NownPrimaryButton`, `NownChoiceChip`) instead of
+  re-creating them. Extract a new shared component when a pattern appears in a
+  second place.
+- **Tokens only:** colors from `NownPalette`/`NownTheme` (no hex literals or
+  `Color.White` in feature code), shapes from `NownShapes` by role, spacing from
+  `NownSpacing`. Do not override the button container color; the theme's primary
+  is Nown orange.
+- Composable API order: required parameters, `modifier: Modifier = Modifier`,
+  optional parameters, trailing content lambda. Callers control outer size via
+  `modifier`.
+- Every component gets previews next to its implementation with
+  `@NownComponentPreviews` and `NownPreviewSurface`, calling the real composable
+  for its relevant states (use `PreviewParameterProvider` for enums).
+- State that must survive rotation uses `rememberSaveable`. Store deadlines
+  (elapsed realtime), not counters.
+- User-facing text lives in `res/values/strings.xml`; use format arguments
+  instead of string concatenation.
+- The block overlay (`BlockOverlayController`) is native Views. Keep it visually
+  aligned with the Compose design through `NownPalette` and
+  `SessionTimeProgressView`.
+
+## Documentation
+
+- Update `REGRESSION_TESTS.md` with a concrete device check whenever behaviour
+  changes.
+- Keep `README.md` describing the current architecture. Record notable changes
+  per app version in `CHANGELOG.md`.
