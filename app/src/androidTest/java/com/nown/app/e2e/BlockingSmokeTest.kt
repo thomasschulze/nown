@@ -83,10 +83,13 @@ class BlockingSmokeTest {
         ActivityScenario.launch(MainActivity::class.java).use {
             instrumentation.runOnMainSync { container.sessionRuntimeCoordinator.start(5) }
 
+            val notificationShown = waitUntil(10_000) { sessionNotificationShown() }
             assertTrue(
                 "The session notification is posted (session active=${container.sessionRepository.isActive()}, " +
-                    "notifications=${activeNotificationChannels()})",
-                waitUntil(10_000) { sessionNotificationShown() },
+                    "notifications allowed=${container.protectionStatusReader.read().notificationsAllowed}, " +
+                    "notifications=${activeNotificationChannels()})\n" +
+                    shell("dumpsys activity services ${context.packageName}").take(2_000),
+                notificationShown,
             )
 
             launch(target)
