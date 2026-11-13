@@ -102,8 +102,12 @@ Xiaomi / Redmi / POCO devices need both requirements before a session can start:
   screen on a best-effort route and stores an explicit user confirmation, which
   is reset whenever that screen is opened again.
 
-Dashboard, Settings, NFC start routing, active-session warnings and the
-foreground-service notification share one readiness rule.
+All readiness rules live in the pure `ProtectionStatus`
+(`detectionReady`, `hyperOsReady`, `puckReady`, `permissionsReady`,
+`sessionWarning`), read once through `device/ProtectionStatusReader`. Start
+routing, dashboard, Settings, onboarding, the active-session warning and the
+foreground-service notification all derive their state from it; screens receive
+one `ProtectionStatus` instead of individual flags.
 
 ### Optional unused-app recommendation
 
@@ -197,7 +201,8 @@ CI must be green before merging. It does not replace device tests.
 ## Testing
 
 - **Unit tests** (`app/src/test`) cover pure logic: start routing, blocking
-  policy, overlay decisions (`OverlayPolicyTest`), session warnings, emergency
+  policy, overlay decisions (`OverlayPolicyTest`), protection readiness and
+  session warnings (`ProtectionStatusTest`), emergency
   countdown, puck taps, UI state, session invariants.
 - **Device regression:** [REGRESSION_TESTS.md](REGRESSION_TESTS.md) is the
   checklist. The Xiaomi/HyperOS device is the hardware baseline; run the quick

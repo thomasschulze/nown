@@ -96,12 +96,9 @@ class MainActivity : ComponentActivity() {
                     BackHandler { }
                     NownSplash()
                 } else {
-                    val currentNfcAdapter = NfcAdapter.getDefaultAdapter(this)
-                    nfcAdapter = currentNfcAdapter
+                    nfcAdapter = NfcAdapter.getDefaultAdapter(this)
                     NownApp(
                         refresh = refreshTick.intValue,
-                        nfcAvailable = currentNfcAdapter != null,
-                        nfcEnabled = currentNfcAdapter?.isEnabled == true,
                         enrolling = enrollingUi.value,
                         enrollmentMessage = enrollmentMessage.value,
                         onEnrollTag = ::beginEnrollment,

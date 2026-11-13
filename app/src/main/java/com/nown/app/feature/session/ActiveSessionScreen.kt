@@ -48,6 +48,8 @@ import com.nown.app.core.ui.NownSpacing
 import com.nown.app.core.ui.NownSuccess
 import com.nown.app.core.ui.view.SessionTimeProgressView
 import com.nown.app.domain.model.FocusSession
+import com.nown.app.domain.model.ProtectionStatus
+import com.nown.app.domain.model.SessionWarning
 import kotlinx.coroutines.delay
 
 @Composable
@@ -56,13 +58,7 @@ fun ActiveSessionScreen(
     session: FocusSession,
     selectedCount: Int,
     tagId: String?,
-    accessibilityEnabled: Boolean,
-    usageAccessGranted: Boolean,
-    nfcAvailable: Boolean = true,
-    nfcEnabled: Boolean = true,
-    isXiaomiFamily: Boolean = false,
-    isIgnoringBattery: Boolean = true,
-    hyperOsAutostartConfirmed: Boolean = false,
+    protection: ProtectionStatus,
     onOpenAccessibilitySettings: () -> Unit,
     onOpenUsageAccessSettings: () -> Unit,
     onOpenNfcSettings: () -> Unit = {},
@@ -72,15 +68,7 @@ fun ActiveSessionScreen(
 ) {
     // Saveable so a rotation or other configuration change keeps the dialog open.
     var showEmergencyDialog by rememberSaveable { mutableStateOf(false) }
-    val warning = sessionWarning(
-        accessibilityEnabled = accessibilityEnabled,
-        usageAccessGranted = usageAccessGranted,
-        nfcAvailable = nfcAvailable,
-        nfcEnabled = nfcEnabled,
-        isXiaomiFamily = isXiaomiFamily,
-        isIgnoringBattery = isIgnoringBattery,
-        hyperOsAutostartConfirmed = hyperOsAutostartConfirmed,
-    )
+    val warning = protection.sessionWarning
 
     if (showEmergencyDialog) {
         EmergencyExitDialog(

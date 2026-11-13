@@ -44,28 +44,22 @@ import com.nown.app.core.ui.NownSuccess
 import com.nown.app.core.ui.NownWarmAmber
 import com.nown.app.core.util.formatFocusTotal
 import com.nown.app.domain.model.FocusStats
+import com.nown.app.domain.model.ProtectionStatus
 
 @Composable
 fun DashboardStatusRow(
-    hasNfcTag: Boolean,
+    protection: ProtectionStatus,
     tagDisplayId: String?,
-    nfcEnabled: Boolean,
-    accessibilityEnabled: Boolean,
-    usageAccessGranted: Boolean,
-    isXiaomiFamily: Boolean,
-    isIgnoringBattery: Boolean,
-    hyperOsAutostartConfirmed: Boolean,
     onOpenSettings: () -> Unit,
 ) {
-    val puckGood = hasNfcTag && nfcEnabled
+    val puckGood = protection.puckReady
     val puckStatusValue = when {
-        !nfcEnabled -> stringResource(R.string.nfc_disabled)
-        hasNfcTag -> tagDisplayId?.let { stringResource(R.string.puck_paired_fmt, it) } ?: stringResource(R.string.detection_ready)
+        !protection.nfcEnabled -> stringResource(R.string.nfc_disabled)
+        protection.hasPairedPuck -> tagDisplayId?.let { stringResource(R.string.puck_paired_fmt, it) } ?: stringResource(R.string.detection_ready)
         else -> stringResource(R.string.puck_not_paired)
     }
 
-    val permissionsGood = accessibilityEnabled && usageAccessGranted &&
-        (!isXiaomiFamily || (isIgnoringBattery && hyperOsAutostartConfirmed))
+    val permissionsGood = protection.permissionsReady
     val permissionsStatusValue = if (permissionsGood) {
         stringResource(R.string.detection_ready)
     } else {

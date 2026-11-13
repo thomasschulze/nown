@@ -45,6 +45,7 @@ import com.nown.app.core.ui.NownPrimaryButton
 import com.nown.app.core.ui.NownShapes
 import com.nown.app.core.ui.NownSpacing
 import com.nown.app.core.ui.NownSuccess
+import com.nown.app.domain.model.ProtectionStatus
 
 /**
  * Purposeful, one-action-at-a-time onboarding — no horizontal pager, tour slides,
@@ -54,14 +55,7 @@ import com.nown.app.core.ui.NownSuccess
 @Composable
 fun NownOnboardingScreen(
     initialScreen: Int = 0,
-    isXiaomiFamily: Boolean = false,
-    isIgnoringBattery: Boolean = false,
-    hyperOsAutostartConfirmed: Boolean = false,
-    nfcAvailable: Boolean,
-    nfcEnabled: Boolean,
-    hasNfcTag: Boolean,
-    accessibilityEnabled: Boolean,
-    usageAccessGranted: Boolean,
+    protection: ProtectionStatus,
     enrolling: Boolean,
     enrollmentMessage: String?,
     onEnrollTag: () -> Unit,
@@ -78,9 +72,9 @@ fun NownOnboardingScreen(
     val puckScreenIndex = 1
     val guardScreenIndex = 2
     val activityScreenIndex = 3
-    val hyperosScreenIndex = if (isXiaomiFamily) 4 else -1
-    val maxScreen = if (isXiaomiFamily) 4 else 3
-    val hyperOsReady = isIgnoringBattery && hyperOsAutostartConfirmed
+    val hyperosScreenIndex = if (protection.requiresHyperOsSetup) 4 else -1
+    val maxScreen = if (protection.requiresHyperOsSetup) 4 else 3
+    val hyperOsReady = protection.hyperOsReady
 
     var screen by rememberSaveable(initialScreen) { mutableIntStateOf(initialScreen.coerceIn(0, maxScreen)) }
     LaunchedEffect(initialScreen) {
@@ -112,15 +106,15 @@ fun NownOnboardingScreen(
     val primaryLabel = when (screen) {
         0 -> R.string.onboarding_intro_action
         puckScreenIndex -> when {
-            !nfcAvailable -> R.string.onboarding_continue
-            !nfcEnabled -> R.string.onboarding_nfc_action
-            hasNfcTag -> R.string.onboarding_continue
+            !protection.nfcAvailable -> R.string.onboarding_continue
+            !protection.nfcEnabled -> R.string.onboarding_nfc_action
+            protection.hasPairedPuck -> R.string.onboarding_continue
             enrolling -> R.string.onboarding_puck_waiting
             else -> R.string.onboarding_puck_action
         }
-        guardScreenIndex -> if (accessibilityEnabled) R.string.onboarding_continue else R.string.onboarding_guard_action
-        activityScreenIndex -> if (usageAccessGranted) {
-            if (isXiaomiFamily) R.string.onboarding_continue else R.string.onboarding_finish_action
+        guardScreenIndex -> if (protection.accessibilityEnabled) R.string.onboarding_continue else R.string.onboarding_guard_action
+        activityScreenIndex -> if (protection.usageAccessGranted) {
+            if (protection.requiresHyperOsSetup) R.string.onboarding_continue else R.string.onboarding_finish_action
         } else {
             R.string.onboarding_activity_action
         }
@@ -132,14 +126,14 @@ fun NownOnboardingScreen(
         when (screen) {
             0 -> screen = 1
             puckScreenIndex -> when {
-                !nfcAvailable -> screen = 2
-                !nfcEnabled -> onOpenNfcSettings()
-                hasNfcTag -> screen = 2
+                !protection.nfcAvailable -> screen = 2
+                !protection.nfcEnabled -> onOpenNfcSettings()
+                protection.hasPairedPuck -> screen = 2
                 !enrolling -> onEnrollTag()
             }
-            guardScreenIndex -> if (accessibilityEnabled) screen = 3 else onOpenAccessibilitySettings()
-            activityScreenIndex -> if (usageAccessGranted) {
-                if (isXiaomiFamily) screen = 4 else onComplete()
+            guardScreenIndex -> if (protection.accessibilityEnabled) screen = 3 else onOpenAccessibilitySettings()
+            activityScreenIndex -> if (protection.usageAccessGranted) {
+                if (protection.requiresHyperOsSetup) screen = 4 else onComplete()
             } else {
                 onOpenUsageAccessSettings()
             }
@@ -213,13 +207,13 @@ fun NownOnboardingScreen(
                     puckScreenIndex -> {
                         Spacer(Modifier.height(22.dp))
                         when {
-                            !nfcAvailable -> SupportingNote(R.string.onboarding_nfc_unavailable)
-                            !nfcEnabled -> SupportingNote(R.string.onboarding_nfc_off)
-                            hasNfcTag -> SupportingNote(R.string.onboarding_puck_connected, good = true)
+                            !protection.nfcAvailable -> SupportingNote(R.string.onboarding_nfc_unavailable)
+                            !protection.nfcEnabled -> SupportingNote(R.string.onboarding_nfc_off)
+                            protection.hasPairedPuck -> SupportingNote(R.string.onboarding_puck_connected, good = true)
                             enrolling -> SupportingNote(R.string.onboarding_puck_waiting_note)
                             else -> SupportingNote(R.string.onboarding_puck_write_note)
                         }
-                        if (!hasNfcTag && !enrolling && !enrollmentMessage.isNullOrBlank()) {
+                        if (!protection.hasPairedPuck && !enrolling && !enrollmentMessage.isNullOrBlank()) {
                             Spacer(Modifier.height(14.dp))
                             Text(
                                 text = enrollmentMessage,
@@ -231,17 +225,17 @@ fun NownOnboardingScreen(
                     guardScreenIndex -> {
                         Spacer(Modifier.height(22.dp))
                         SupportingNote(
-                            if (accessibilityEnabled) R.string.onboarding_access_ready
+                            if (protection.accessibilityEnabled) R.string.onboarding_access_ready
                             else R.string.onboarding_guard_note,
-                            good = accessibilityEnabled,
+                            good = protection.accessibilityEnabled,
                         )
                     }
                     activityScreenIndex -> {
                         Spacer(Modifier.height(22.dp))
                         SupportingNote(
-                            if (usageAccessGranted) R.string.onboarding_access_ready
+                            if (protection.usageAccessGranted) R.string.onboarding_access_ready
                             else R.string.onboarding_activity_note,
-                            good = usageAccessGranted,
+                            good = protection.usageAccessGranted,
                         )
                     }
                     hyperosScreenIndex -> {
@@ -249,7 +243,7 @@ fun NownOnboardingScreen(
                         HyperOsRequirementCard(
                             title = stringResource(R.string.onboarding_hyperos_battery_title),
                             body = stringResource(R.string.onboarding_hyperos_battery_body),
-                            ready = isIgnoringBattery,
+                            ready = protection.batteryUnrestricted,
                             readyText = stringResource(R.string.onboarding_hyperos_battery_ready),
                             actionText = stringResource(R.string.onboarding_hyperos_battery_action),
                             onAction = onOpenAppSettings,
@@ -258,11 +252,11 @@ fun NownOnboardingScreen(
                         HyperOsRequirementCard(
                             title = stringResource(R.string.onboarding_hyperos_autostart_title),
                             body = stringResource(R.string.onboarding_hyperos_autostart_body),
-                            ready = hyperOsAutostartConfirmed,
+                            ready = protection.hyperOsAutostartConfirmed,
                             readyText = stringResource(R.string.onboarding_hyperos_autostart_confirmed),
                             actionText = stringResource(R.string.onboarding_hyperos_autostart_action),
                             onAction = onOpenAutostartSettings,
-                            confirmText = if (hyperOsAutostartConfirmed) null
+                            confirmText = if (protection.hyperOsAutostartConfirmed) null
                             else stringResource(R.string.onboarding_hyperos_autostart_confirm_action),
                             onConfirm = onConfirmAutostart,
                         )
@@ -284,7 +278,7 @@ fun NownOnboardingScreen(
                     text = stringResource(primaryLabel),
                     onClick = primaryClick,
                     enabled = when {
-                        screen == puckScreenIndex && enrolling && !hasNfcTag -> false
+                        screen == puckScreenIndex && enrolling && !protection.hasPairedPuck -> false
                         screen == hyperosScreenIndex -> hyperOsReady
                         else -> true
                     },

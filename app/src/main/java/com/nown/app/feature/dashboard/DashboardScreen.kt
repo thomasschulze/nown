@@ -7,8 +7,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -24,22 +24,17 @@ import com.nown.app.R
 import com.nown.app.core.ui.NownBackground
 import com.nown.app.core.ui.NownBrandHeader
 import com.nown.app.core.ui.NownInk
-import com.nown.app.core.ui.NownPrimaryButton
 import com.nown.app.core.ui.NownMuted
+import com.nown.app.core.ui.NownPrimaryButton
 import com.nown.app.core.ui.NownSpacing
 import com.nown.app.domain.model.FocusStats
+import com.nown.app.domain.model.ProtectionStatus
 
 data class DashboardUiState(
     val durationMinutes: Int,
     val selectedCount: Int,
-    val hasNfcTag: Boolean,
+    val protection: ProtectionStatus,
     val tagDisplayId: String?,
-    val nfcEnabled: Boolean = true,
-    val accessibilityEnabled: Boolean,
-    val usageAccessGranted: Boolean,
-    val isXiaomiFamily: Boolean = false,
-    val isIgnoringBattery: Boolean = true,
-    val hyperOsAutostartConfirmed: Boolean = false,
     val stats: FocusStats,
     val appVersion: String,
 )
@@ -103,14 +98,8 @@ fun DashboardScreen(
             }
             item {
                 DashboardStatusRow(
-                    hasNfcTag = state.hasNfcTag,
+                    protection = state.protection,
                     tagDisplayId = state.tagDisplayId,
-                    nfcEnabled = state.nfcEnabled,
-                    accessibilityEnabled = state.accessibilityEnabled,
-                    usageAccessGranted = state.usageAccessGranted,
-                    isXiaomiFamily = state.isXiaomiFamily,
-                    isIgnoringBattery = state.isIgnoringBattery,
-                    hyperOsAutostartConfirmed = state.hyperOsAutostartConfirmed,
                     onOpenSettings = onOpenSettings,
                 )
             }
