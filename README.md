@@ -205,6 +205,10 @@ CI must be green before merging. It does not replace device tests.
 
 ## Testing
 
+- **Compose UI tests** (`app/src/test/.../feature`, Robolectric) click through
+  onboarding, active session, dashboard and Settings with fake
+  `ProtectionStatus` inputs. They run on the JVM inside `testDebugUnitTest`, no
+  emulator needed. `ComposeUiTest` is the base class.
 - **Unit tests** (`app/src/test`) cover pure logic: start routing, blocking
   policy, overlay decisions (`OverlayPolicyTest`), protection readiness and
   session warnings (`ProtectionStatusTest`), emergency
