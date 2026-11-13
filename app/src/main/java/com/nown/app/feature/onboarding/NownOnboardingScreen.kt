@@ -22,7 +22,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -45,7 +45,10 @@ import com.nown.app.core.ui.NownPrimaryButton
 import com.nown.app.core.ui.NownShapes
 import com.nown.app.core.ui.NownSpacing
 import com.nown.app.core.ui.NownSuccess
+import com.nown.app.domain.model.OnboardingStep
 import com.nown.app.domain.model.ProtectionStatus
+import com.nown.app.domain.model.coerce
+import com.nown.app.domain.model.previous
 
 /**
  * Purposeful, one-action-at-a-time onboarding — no horizontal pager, tour slides,
@@ -54,7 +57,7 @@ import com.nown.app.domain.model.ProtectionStatus
  */
 @Composable
 fun NownOnboardingScreen(
-    initialScreen: Int = 0,
+    initialStep: OnboardingStep = OnboardingStep.INTRO,
     protection: ProtectionStatus,
     enrolling: Boolean,
     enrollmentMessage: String?,
@@ -69,86 +72,78 @@ fun NownOnboardingScreen(
     onComplete: () -> Unit,
     onBackAtStart: () -> Unit,
 ) {
-    val puckScreenIndex = 1
-    val guardScreenIndex = 2
-    val activityScreenIndex = 3
-    val hyperosScreenIndex = if (protection.requiresHyperOsSetup) 4 else -1
-    val maxScreen = if (protection.requiresHyperOsSetup) 4 else 3
+    val steps = OnboardingStep.sequence(protection.requiresHyperOsSetup)
     val hyperOsReady = protection.hyperOsReady
 
-    var screen by rememberSaveable(initialScreen) { mutableIntStateOf(initialScreen.coerceIn(0, maxScreen)) }
-    LaunchedEffect(initialScreen) {
-        screen = initialScreen.coerceIn(0, maxScreen)
+    var screen by rememberSaveable(initialStep) { mutableStateOf(steps.coerce(initialStep)) }
+    LaunchedEffect(initialStep) {
+        screen = steps.coerce(initialStep)
     }
 
     val goBack: () -> Unit = {
-        if (screen == puckScreenIndex && enrolling) onCancelEnrollment()
-        if (screen > 0) screen-- else onBackAtStart()
+        if (screen == OnboardingStep.PUCK && enrolling) onCancelEnrollment()
+        steps.previous(screen)?.let { screen = it } ?: onBackAtStart()
     }
     BackHandler { goBack() }
 
     val title = when (screen) {
-        0 -> R.string.dashboard_headline
-        puckScreenIndex -> R.string.onboarding_puck_title
-        guardScreenIndex -> R.string.onboarding_guard_title
-        activityScreenIndex -> R.string.onboarding_activity_title
-        hyperosScreenIndex -> R.string.onboarding_hyperos_title
-        else -> R.string.onboarding_puck_title
+        OnboardingStep.INTRO -> R.string.dashboard_headline
+        OnboardingStep.PUCK -> R.string.onboarding_puck_title
+        OnboardingStep.GUARD -> R.string.onboarding_guard_title
+        OnboardingStep.ACTIVITY -> R.string.onboarding_activity_title
+        OnboardingStep.HYPEROS -> R.string.onboarding_hyperos_title
     }
     val description = when (screen) {
-        0 -> R.string.onboarding_intro_body
-        puckScreenIndex -> R.string.onboarding_puck_body
-        guardScreenIndex -> R.string.onboarding_guard_body
-        activityScreenIndex -> R.string.onboarding_activity_body
-        hyperosScreenIndex -> R.string.onboarding_hyperos_body
-        else -> R.string.onboarding_puck_body
+        OnboardingStep.INTRO -> R.string.onboarding_intro_body
+        OnboardingStep.PUCK -> R.string.onboarding_puck_body
+        OnboardingStep.GUARD -> R.string.onboarding_guard_body
+        OnboardingStep.ACTIVITY -> R.string.onboarding_activity_body
+        OnboardingStep.HYPEROS -> R.string.onboarding_hyperos_body
     }
     val primaryLabel = when (screen) {
-        0 -> R.string.onboarding_intro_action
-        puckScreenIndex -> when {
+        OnboardingStep.INTRO -> R.string.onboarding_intro_action
+        OnboardingStep.PUCK -> when {
             !protection.nfcAvailable -> R.string.onboarding_continue
             !protection.nfcEnabled -> R.string.onboarding_nfc_action
             protection.hasPairedPuck -> R.string.onboarding_continue
             enrolling -> R.string.onboarding_puck_waiting
             else -> R.string.onboarding_puck_action
         }
-        guardScreenIndex -> if (protection.accessibilityEnabled) R.string.onboarding_continue else R.string.onboarding_guard_action
-        activityScreenIndex -> if (protection.usageAccessGranted) {
+        OnboardingStep.GUARD -> if (protection.accessibilityEnabled) R.string.onboarding_continue else R.string.onboarding_guard_action
+        OnboardingStep.ACTIVITY -> if (protection.usageAccessGranted) {
             if (protection.requiresHyperOsSetup) R.string.onboarding_continue else R.string.onboarding_finish_action
         } else {
             R.string.onboarding_activity_action
         }
-        hyperosScreenIndex -> R.string.onboarding_finish_action
-        else -> R.string.onboarding_finish_action
+        OnboardingStep.HYPEROS -> R.string.onboarding_finish_action
     }
 
     val primaryClick: () -> Unit = {
         when (screen) {
-            0 -> screen = 1
-            puckScreenIndex -> when {
-                !protection.nfcAvailable -> screen = 2
+            OnboardingStep.INTRO -> screen = OnboardingStep.PUCK
+            OnboardingStep.PUCK -> when {
+                !protection.nfcAvailable -> screen = OnboardingStep.GUARD
                 !protection.nfcEnabled -> onOpenNfcSettings()
-                protection.hasPairedPuck -> screen = 2
+                protection.hasPairedPuck -> screen = OnboardingStep.GUARD
                 !enrolling -> onEnrollTag()
             }
-            guardScreenIndex -> if (protection.accessibilityEnabled) screen = 3 else onOpenAccessibilitySettings()
-            activityScreenIndex -> if (protection.usageAccessGranted) {
-                if (protection.requiresHyperOsSetup) screen = 4 else onComplete()
+            OnboardingStep.GUARD -> if (protection.accessibilityEnabled) screen = OnboardingStep.ACTIVITY else onOpenAccessibilitySettings()
+            OnboardingStep.ACTIVITY -> if (protection.usageAccessGranted) {
+                if (protection.requiresHyperOsSetup) screen = OnboardingStep.HYPEROS else onComplete()
             } else {
                 onOpenUsageAccessSettings()
             }
-            hyperosScreenIndex -> {
+            OnboardingStep.HYPEROS -> {
                 if (hyperOsReady) {
                     onComplete()
                 }
             }
-            else -> onComplete()
         }
     }
 
     // Only the intro can be skipped. Once setup begins, every requirement is mandatory.
     // While a puck write is active, Cancel remains available as an operation control.
-    val showSecondary = screen == 0 || (screen == puckScreenIndex && enrolling)
+    val showSecondary = screen == OnboardingStep.INTRO || (screen == OnboardingStep.PUCK && enrolling)
 
     Scaffold(containerColor = NownBackground) { insets ->
         Column(
@@ -160,7 +155,7 @@ fun NownOnboardingScreen(
             NownBrandHeader(
                 modifier = Modifier.fillMaxWidth().height(68.dp),
                 navigationIcon = {
-                    if (screen > 0) {
+                    if (screen != OnboardingStep.INTRO) {
                         NownBackButton(onClick = goBack, contentDescription = stringResource(R.string.back_button))
                     }
                 },
@@ -174,7 +169,7 @@ fun NownOnboardingScreen(
                 verticalArrangement = Arrangement.Center,
                 horizontalAlignment = Alignment.Start,
             ) {
-                if (screen == 0) {
+                if (screen == OnboardingStep.INTRO) {
                     Image(
                         painter = painterResource(R.drawable.nown_logo),
                         contentDescription = null,
@@ -204,7 +199,9 @@ fun NownOnboardingScreen(
                 )
 
                 when (screen) {
-                    puckScreenIndex -> {
+                    // The intro has no supporting content below its text.
+                    OnboardingStep.INTRO -> Unit
+                    OnboardingStep.PUCK -> {
                         Spacer(Modifier.height(22.dp))
                         when {
                             !protection.nfcAvailable -> SupportingNote(R.string.onboarding_nfc_unavailable)
@@ -222,7 +219,7 @@ fun NownOnboardingScreen(
                             )
                         }
                     }
-                    guardScreenIndex -> {
+                    OnboardingStep.GUARD -> {
                         Spacer(Modifier.height(22.dp))
                         SupportingNote(
                             if (protection.accessibilityEnabled) R.string.onboarding_access_ready
@@ -230,7 +227,7 @@ fun NownOnboardingScreen(
                             good = protection.accessibilityEnabled,
                         )
                     }
-                    activityScreenIndex -> {
+                    OnboardingStep.ACTIVITY -> {
                         Spacer(Modifier.height(22.dp))
                         SupportingNote(
                             if (protection.usageAccessGranted) R.string.onboarding_access_ready
@@ -238,7 +235,7 @@ fun NownOnboardingScreen(
                             good = protection.usageAccessGranted,
                         )
                     }
-                    hyperosScreenIndex -> {
+                    OnboardingStep.HYPEROS -> {
                         Spacer(Modifier.height(22.dp))
                         HyperOsRequirementCard(
                             title = stringResource(R.string.onboarding_hyperos_battery_title),
@@ -278,8 +275,8 @@ fun NownOnboardingScreen(
                     text = stringResource(primaryLabel),
                     onClick = primaryClick,
                     enabled = when {
-                        screen == puckScreenIndex && enrolling && !protection.hasPairedPuck -> false
-                        screen == hyperosScreenIndex -> hyperOsReady
+                        screen == OnboardingStep.PUCK && enrolling && !protection.hasPairedPuck -> false
+                        screen == OnboardingStep.HYPEROS -> hyperOsReady
                         else -> true
                     },
                     modifier = Modifier.fillMaxWidth(),
@@ -287,13 +284,13 @@ fun NownOnboardingScreen(
                 if (showSecondary) {
                     TextButton(
                         onClick = {
-                            if (screen == 0) onComplete() else onCancelEnrollment()
+                            if (screen == OnboardingStep.INTRO) onComplete() else onCancelEnrollment()
                         },
                         modifier = Modifier.padding(top = 6.dp),
                     ) {
                         Text(
                             text = stringResource(
-                                if (screen == 0) R.string.onboarding_skip else R.string.cancel_button,
+                                if (screen == OnboardingStep.INTRO) R.string.onboarding_skip else R.string.cancel_button,
                             ),
                             color = NownMuted,
                         )

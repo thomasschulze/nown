@@ -77,14 +77,19 @@ so a blocked app next to it stays blocked.
 ### App layer
 
 - `SessionRepository` is the persisted source of truth for the session.
-  `SessionRuntimeCoordinator` coordinates session lifecycle requests and keeps
+  `activeSession(now)` returns only a running session; `storedSession()` also
+  returns one that expired but is not finished yet and is meant only for
+  finishing and cleanup. `SessionRuntimeCoordinator` coordinates session lifecycle requests and keeps
   the foreground service in sync.
 - `NownUiState` owns screen, dialog and onboarding-entry transitions. Screen and
   onboarding entry are saveable; confirmation dialogs are not restored.
+  Onboarding steps are the `OnboardingStep` enum; `OnboardingStep.sequence()`
+  defines their order in one place (HyperOS only on Xiaomi family devices).
 - `StartSessionCoordinator` reads the start prerequisites for dashboard and puck
   requests. The final Start confirmation revalidates them.
 - `PuckTapHandler` maps a typed `PuckTapped` input to invalid, start or end
-  requests. NFC dispatch, duplicate suppression and feedback stay in
+  requests (`PendingUiAction.START` / `END_CONFIRM`). The UI re-resolves the
+  start destination when it consumes a start request. NFC dispatch, duplicate suppression and feedback stay in
   `NfcUnlockActivity`. UI requests travel as typed `Intent` extras, never through
   SharedPreferences, so stale commands cannot replay after process death.
 - `NownApp` reads repositories in composition and refreshes on resume through

@@ -118,26 +118,29 @@ fun NownApp(
         }
     }
 
-    val session = sessionRepository.activeSession()
+    // The stored session includes one that expired but is not finished yet, so the
+    // ticker keeps running until the expiry below has finished it.
+    val storedSession = sessionRepository.storedSession()
     // Recompose once per second only while a session exists (countdown, expiry).
     // Without a session the idle dashboard no longer recomposes every second; the
     // clock is still read fresh on every recomposition, so it is never stale.
-    val secondTick by produceState(initialValue = 0, key1 = session != null) {
-        if (session == null) return@produceState
+    val secondTick by produceState(initialValue = 0, key1 = storedSession != null) {
+        if (storedSession == null) return@produceState
         while (true) {
             delay(1.seconds)
             value++
         }
     }
     val now = currentTimeMillis(secondTick)
-    val active = sessionRepository.isActive(now)
+    val activeSession = sessionRepository.activeSession(now)
+    val active = activeSession != null
 
     LaunchedEffect(active) {
         uiState.reconcileDialogWithSession(active)
     }
 
     LaunchedEffect(active, now) {
-        if (!active && sessionRepository.activeSession() != null && sessionRuntimeCoordinator.finishExpired(now)) {
+        if (!active && storedSession != null && sessionRuntimeCoordinator.finishExpired(now)) {
             onRefresh()
         }
     }
@@ -217,7 +220,7 @@ fun NownApp(
 
     if (uiState.screen == NownScreen.ONBOARDING) {
         NownOnboardingScreen(
-            initialScreen = uiState.onboardingStartScreen,
+            initialStep = uiState.onboardingStartStep,
             protection = protection,
             enrolling = enrolling,
             enrollmentMessage = enrollmentMessage,
@@ -293,10 +296,10 @@ fun NownApp(
         return
     }
 
-    if (active && session != null) {
+    if (activeSession != null) {
         ActiveSessionScreen(
             remainingMillis = sessionRepository.remainingMillis(now),
-            session = session,
+            session = activeSession,
             selectedCount = settingsRepository.selectedPackages().size,
             tagId = nfcRepository.displayId(),
             protection = protection,
