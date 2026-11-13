@@ -3,6 +3,13 @@
 Run this list before changing `blocking/service`, `blocking/detector`, or `blocking/overlay` behavior.
 Use at least one standard Android device/emulator and the Xiaomi/HyperOS demo device with **Battery > No restrictions** and Background autostart enabled.
 
+## Release build
+
+CI also builds the minified release (`nown-release-apk`, R8 + resource shrinking,
+debug-signed when no upload keystore is configured). Before a store release, run
+the quick smoke test below on that APK as well: R8 problems usually only show at
+runtime (Accessibility service start, NFC dispatch, overlay, session end).
+
 ## App loading and idle dashboard
 
 - Open "Choose apps": a short spinner may appear on first open, then the list.
@@ -34,6 +41,11 @@ CI runs the pure regression tests on every pull request. They currently lock dow
 - the blocking-policy invariant that only selected, blockable apps are blocked during an active session,
 - live selection reads so stale package selections are not captured by the blocking rule,
 - basic focus-session duration invariants.
+- the overlay decisions of the blocking engine (`OverlayPolicyTest`): which
+  foreground signal blocks, requests leaving or is ignored, how the monitor picks
+  its candidate, when an exit is scheduled or cancelled, and which source wins
+  when an exit is confirmed. A change to these tests is a behaviour change and
+  needs the full device checklist.
 
 The device checklist below remains mandatory for behavior that depends on Android services, OEM process management, Accessibility, Usage Access, NFC hardware, overlays, or HyperOS.
 
