@@ -12,7 +12,6 @@ import android.os.SystemClock
 import android.view.accessibility.AccessibilityEvent
 import androidx.core.content.ContextCompat
 import com.nown.app.app.NownApplication
-import com.nown.app.app.SessionRuntimeCoordinator
 import com.nown.app.blocking.detector.AccessibilityDetector
 import com.nown.app.blocking.detector.UsageStatsDetector
 import com.nown.app.blocking.overlay.BlockOverlayController
@@ -23,6 +22,7 @@ import com.nown.app.data.SettingsRepository
 import com.nown.app.device.DeviceProfile
 import com.nown.app.diagnostics.DeviceDiagnostics
 import com.nown.app.domain.usecase.ShouldBlockApp
+import com.nown.app.session.SessionRuntimeCoordinator
 
 /**
  * Thin Android entry point for Nown's blocking engine.
@@ -170,7 +170,7 @@ class NownAccessibilityService : AccessibilityService() {
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {
         if (!::overlayController.isInitialized) return
         if (!sessionRepository.isActive()) {
-            sessionRepository.finishExpired()
+            sessionRuntimeCoordinator.finishExpired()
             lastForegroundPackage = null
             cancelPendingOverlayExit()
             overlayController.hide()
@@ -246,7 +246,7 @@ class NownAccessibilityService : AccessibilityService() {
     private fun evaluateForeground() {
         if (!::overlayController.isInitialized) return
         if (!sessionRepository.isActive()) {
-            sessionRepository.finishExpired()
+            sessionRuntimeCoordinator.finishExpired()
             lastForegroundPackage = null
             cancelPendingOverlayExit()
             overlayController.hide()

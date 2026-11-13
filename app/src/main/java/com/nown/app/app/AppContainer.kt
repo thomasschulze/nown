@@ -1,7 +1,10 @@
 package com.nown.app.app
 
+import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import com.nown.app.blocking.service.NownAccessibilityService
+import com.nown.app.blocking.service.SessionForegroundService
 import com.nown.app.data.AppRepository
 import com.nown.app.data.PreferencesDataSource
 import com.nown.app.data.SessionRepository
@@ -14,6 +17,7 @@ import com.nown.app.device.ProtectionStatusReader
 import com.nown.app.domain.usecase.ShouldBlockApp
 import com.nown.app.nfc.NfcRepository
 import com.nown.app.nfc.PuckTapHandler
+import com.nown.app.session.SessionRuntimeCoordinator
 
 class AppContainer(context: Context) {
     private val appContext = context.applicationContext
@@ -31,13 +35,20 @@ class AppContainer(context: Context) {
             )
         },
     )
-    val sessionRuntimeCoordinator = SessionRuntimeCoordinator(appContext, sessionRepository)
+    val sessionRuntimeCoordinator = SessionRuntimeCoordinator(
+        sessionRepository = sessionRepository,
+        serviceController = SessionForegroundService.controller(
+            context = appContext,
+            isSessionActive = sessionRepository::isActive,
+        ),
+    )
     val appRepository = AppRepository(appContext)
     val nfcRepository = NfcRepository(appContext, preferencesDataSource)
     val deviceProfile: DeviceProfile = DeviceProfile.current()
     val unusedAppRestrictionsMonitor = UnusedAppRestrictionsMonitor(appContext)
     val protectionStatusReader = ProtectionStatusReader(
         context = appContext,
+        accessibilityService = ComponentName(appContext, NownAccessibilityService::class.java),
         settingsRepository = settingsRepository,
         nfcRepository = nfcRepository,
         deviceProfile = deviceProfile,
