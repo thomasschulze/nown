@@ -1,6 +1,6 @@
 package com.nown.app.domain.usecase
 
-import com.nown.app.domain.model.PendingUiAction
+import com.nown.app.domain.model.OnboardingStep
 
 enum class StartSessionDestination {
     APP_PICKER,
@@ -26,19 +26,13 @@ fun resolveStartSessionDestination(
     else -> StartSessionDestination.CONFIRM
 }
 
-fun StartSessionDestination.onboardingScreen(): Int? = when (this) {
-    StartSessionDestination.ONBOARDING_PUCK -> 1
-    StartSessionDestination.ONBOARDING_GUARD -> 2
-    StartSessionDestination.ONBOARDING_ACTIVITY -> 3
-    StartSessionDestination.ONBOARDING_HYPEROS -> 4
-    else -> null
-}
-
-fun StartSessionDestination.pendingUiAction(): PendingUiAction = when (this) {
-    StartSessionDestination.APP_PICKER -> PendingUiAction.APP_PICKER
-    StartSessionDestination.ONBOARDING_PUCK -> PendingUiAction.ONBOARDING_PUCK
-    StartSessionDestination.ONBOARDING_GUARD -> PendingUiAction.ONBOARDING_GUARD
-    StartSessionDestination.ONBOARDING_ACTIVITY -> PendingUiAction.ONBOARDING_ACTIVITY
-    StartSessionDestination.ONBOARDING_HYPEROS -> PendingUiAction.ONBOARDING_HYPEROS
-    StartSessionDestination.CONFIRM -> PendingUiAction.START_CONFIRM
+/** The onboarding step a start request is routed to, or null outside onboarding. */
+fun StartSessionDestination.onboardingStep(): OnboardingStep? = when (this) {
+    StartSessionDestination.ONBOARDING_PUCK -> OnboardingStep.PUCK
+    StartSessionDestination.ONBOARDING_GUARD -> OnboardingStep.GUARD
+    StartSessionDestination.ONBOARDING_ACTIVITY -> OnboardingStep.ACTIVITY
+    StartSessionDestination.ONBOARDING_HYPEROS -> OnboardingStep.HYPEROS
+    StartSessionDestination.APP_PICKER,
+    StartSessionDestination.CONFIRM,
+    -> null
 }

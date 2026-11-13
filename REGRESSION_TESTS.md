@@ -35,6 +35,18 @@ button and puck, active-session warning card, session notification):
   is reset everywhere (Settings, onboarding step 4, start routing, session
   warning, notification) until confirmed again.
 
+## Onboarding steps and start requests
+
+- Fresh install on Xiaomi: onboarding runs Intro → Puck → Presence Guard →
+  App activity → HyperOS; Back walks the same steps in reverse and leaves
+  onboarding from the intro. On a non-Xiaomi device the HyperOS step never
+  appears and App activity finishes onboarding.
+- With one prerequisite missing (e.g. Usage Access revoked), tap the puck: Nown
+  opens exactly that onboarding step without vibrating. With everything ready,
+  the puck vibrates and opens the start confirmation.
+- Let a short session expire while Nown is open and while it is in the
+  background: it ends on its own and the dashboard returns.
+
 ## Quick smoke test
 
 Run this after every build that could affect session start, NFC, app blocking, lifecycle, or HyperOS setup:

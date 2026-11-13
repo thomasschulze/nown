@@ -1,13 +1,13 @@
 package com.nown.app.app
 
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.setValue
+import com.nown.app.domain.model.OnboardingStep
 import com.nown.app.domain.model.PendingUiAction
 import com.nown.app.domain.usecase.StartSessionDestination
-import com.nown.app.domain.usecase.onboardingScreen
+import com.nown.app.domain.usecase.onboardingStep
 
 enum class NownScreen {
     DASHBOARD,
@@ -30,7 +30,7 @@ enum class NownDialog {
  */
 class NownUiState(
     initialScreen: NownScreen,
-    initialOnboardingScreen: Int = 0,
+    initialOnboardingStep: OnboardingStep = OnboardingStep.INTRO,
 ) {
     var screen by mutableStateOf(initialScreen)
         private set
@@ -38,7 +38,7 @@ class NownUiState(
     var dialog by mutableStateOf<NownDialog?>(null)
         private set
 
-    var onboardingStartScreen by mutableIntStateOf(initialOnboardingScreen)
+    var onboardingStartStep by mutableStateOf(initialOnboardingStep)
         private set
 
     fun routeStartDestination(destination: StartSessionDestination) {
@@ -46,7 +46,7 @@ class NownUiState(
         when (destination) {
             StartSessionDestination.APP_PICKER -> screen = NownScreen.APP_PICKER
             StartSessionDestination.CONFIRM -> dialog = NownDialog.START_CONFIRM
-            else -> destination.onboardingScreen()?.let(::showOnboarding)
+            else -> destination.onboardingStep()?.let(::showOnboarding)
         }
     }
 
@@ -56,12 +56,7 @@ class NownUiState(
         currentStartDestination: () -> StartSessionDestination,
     ) {
         when (action) {
-            PendingUiAction.APP_PICKER,
-            PendingUiAction.START_CONFIRM,
-            PendingUiAction.ONBOARDING_PUCK,
-            PendingUiAction.ONBOARDING_GUARD,
-            PendingUiAction.ONBOARDING_ACTIVITY,
-            PendingUiAction.ONBOARDING_HYPEROS -> {
+            PendingUiAction.START -> {
                 // NFC chooses a destination before the Activity starts. On a cold
                 // launch that snapshot can be stale by the time UI consumes it.
                 screen = NownScreen.DASHBOARD
@@ -102,12 +97,12 @@ class NownUiState(
     }
 
     fun finishOnboarding() {
-        onboardingStartScreen = 0
+        onboardingStartStep = OnboardingStep.INTRO
         screen = NownScreen.DASHBOARD
     }
 
-    private fun showOnboarding(step: Int) {
-        onboardingStartScreen = step
+    private fun showOnboarding(step: OnboardingStep) {
+        onboardingStartStep = step
         screen = NownScreen.ONBOARDING
     }
 
@@ -116,7 +111,7 @@ class NownUiState(
             save = { state ->
                 listOf(
                     state.screen.name,
-                    state.onboardingStartScreen.toString(),
+                    state.onboardingStartStep.name,
                 )
             },
             restore = { saved ->
@@ -124,7 +119,9 @@ class NownUiState(
                     initialScreen = saved.firstOrNull()
                         ?.let { runCatching { NownScreen.valueOf(it) }.getOrNull() }
                         ?: NownScreen.DASHBOARD,
-                    initialOnboardingScreen = saved.getOrNull(1)?.toIntOrNull() ?: 0,
+                    initialOnboardingStep = saved.getOrNull(1)
+                        ?.let { runCatching { OnboardingStep.valueOf(it) }.getOrNull() }
+                        ?: OnboardingStep.INTRO,
                 )
             },
         )

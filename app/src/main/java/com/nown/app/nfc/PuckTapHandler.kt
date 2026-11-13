@@ -2,7 +2,6 @@ package com.nown.app.nfc
 
 import com.nown.app.domain.model.PendingUiAction
 import com.nown.app.domain.usecase.StartSessionDestination
-import com.nown.app.domain.usecase.pendingUiAction
 
 data class PuckTapped(
     val recognized: Boolean,
@@ -37,10 +36,11 @@ class PuckTapHandler(
             )
         }
 
-        val destination = currentStartDestination()
+        // Vibrate only when the tap leads straight to the start confirmation;
+        // a tap that routes to setup is not yet a successful start request.
         return PuckTapResult.OpenUi(
-            action = destination.pendingUiAction(),
-            acknowledge = destination == StartSessionDestination.CONFIRM,
+            action = PendingUiAction.START,
+            acknowledge = currentStartDestination() == StartSessionDestination.CONFIRM,
         )
     }
 }

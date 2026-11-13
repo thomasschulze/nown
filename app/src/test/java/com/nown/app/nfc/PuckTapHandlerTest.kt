@@ -54,17 +54,8 @@ class PuckTapHandlerTest {
     }
 
     @Test
-    fun `recognized puck routes through current start prerequisites`() {
-        val destinations = mapOf(
-            StartSessionDestination.APP_PICKER to PendingUiAction.APP_PICKER,
-            StartSessionDestination.ONBOARDING_PUCK to PendingUiAction.ONBOARDING_PUCK,
-            StartSessionDestination.ONBOARDING_GUARD to PendingUiAction.ONBOARDING_GUARD,
-            StartSessionDestination.ONBOARDING_ACTIVITY to PendingUiAction.ONBOARDING_ACTIVITY,
-            StartSessionDestination.ONBOARDING_HYPEROS to PendingUiAction.ONBOARDING_HYPEROS,
-            StartSessionDestination.CONFIRM to PendingUiAction.START_CONFIRM,
-        )
-
-        destinations.forEach { (destination, expectedAction) ->
+    fun `recognized puck requests a start and vibrates only when ready to confirm`() {
+        StartSessionDestination.entries.forEach { destination ->
             val handler = PuckTapHandler(
                 isSessionActive = { false },
                 currentStartDestination = { destination },
@@ -73,7 +64,7 @@ class PuckTapHandlerTest {
             val result = handler.handle(PuckTapped(recognized = true))
             val openUi = result as PuckTapResult.OpenUi
 
-            assertEquals(expectedAction, openUi.action)
+            assertEquals(PendingUiAction.START, openUi.action)
             assertEquals(destination == StartSessionDestination.CONFIRM, openUi.acknowledge)
         }
     }
@@ -87,7 +78,7 @@ class PuckTapHandlerTest {
 
         val result = handler.handle(PuckTapped(recognized = true)) as PuckTapResult.OpenUi
 
-        assertEquals(PendingUiAction.START_CONFIRM, result.action)
+        assertEquals(PendingUiAction.START, result.action)
         assertTrue(result.acknowledge)
     }
 }
