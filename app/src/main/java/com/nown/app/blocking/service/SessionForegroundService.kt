@@ -20,11 +20,10 @@ import com.nown.app.app.MainActivity
 import com.nown.app.app.NownApplication
 import com.nown.app.blocking.detector.UsageStatsDetector
 import com.nown.app.core.util.NownActions
-import com.nown.app.core.util.isNownAccessibilityEnabled
-import com.nown.app.core.util.isNownUsageAccessGranted
 import com.nown.app.data.SessionRepository
-import com.nown.app.data.SettingsRepository
 import com.nown.app.device.DeviceProfile
+import com.nown.app.device.ProtectionStatusReader
+import com.nown.app.domain.model.SessionWarning
 import java.util.concurrent.TimeUnit
 
 /**
@@ -35,7 +34,7 @@ class SessionForegroundService : Service() {
     private val handler = Handler(Looper.getMainLooper())
 
     private lateinit var sessionRepository: SessionRepository
-    private lateinit var settingsRepository: SettingsRepository
+    private lateinit var protectionStatusReader: ProtectionStatusReader
     private lateinit var usageDetector: UsageStatsDetector
     private lateinit var deviceProfile: DeviceProfile
 
@@ -78,7 +77,7 @@ class SessionForegroundService : Service() {
         super.onCreate()
         val container = (application as NownApplication).container
         sessionRepository = container.sessionRepository
-        settingsRepository = container.settingsRepository
+        protectionStatusReader = container.protectionStatusReader
         deviceProfile = container.deviceProfile
         usageDetector = UsageStatsDetector(this)
         createNotificationChannel()
@@ -146,28 +145,25 @@ class SessionForegroundService : Service() {
             getString(R.string.notification_profile_standard)
         }
 
-        val accessibilityEnabled = isNownAccessibilityEnabled(this)
-        val usageAccessGranted = isNownUsageAccessGranted(this)
-        val nfcAdapter = android.nfc.NfcAdapter.getDefaultAdapter(this)
-        val nfcDisabled = nfcAdapter != null && !nfcAdapter.isEnabled
-        val powerManager = getSystemService(Context.POWER_SERVICE) as? android.os.PowerManager
-        val isIgnoringBattery = powerManager?.isIgnoringBatteryOptimizations(packageName) ?: true
-        val hyperosRestricted = deviceProfile.isXiaomiFamily &&
-            (!isIgnoringBattery || !settingsRepository.hyperOsAutostartConfirmed())
+        // Same priority as the in-app session warning; the notification only
+        // merges the two detection permissions into one text.
+        val warning = protectionStatusReader.read().sessionWarning
 
-        val hasActionNeeded = !accessibilityEnabled || !usageAccessGranted || hyperosRestricted || nfcDisabled
-
-        val notificationTitle = if (hasActionNeeded) {
+        val notificationTitle = if (warning != null) {
             getString(R.string.notification_session_action_needed_title)
         } else {
             getString(R.string.notification_session_title)
         }
 
-        val notificationText = when {
-            !accessibilityEnabled || !usageAccessGranted -> getString(R.string.notification_session_action_needed_text)
-            nfcDisabled -> getString(R.string.notification_session_nfc_needed_text)
-            hyperosRestricted -> getString(R.string.notification_session_hyperos_needed_text)
-            else -> "$remainingText · $profileLabel"
+        val notificationText = when (warning) {
+            SessionWarning.ACCESSIBILITY,
+            SessionWarning.USAGE_ACCESS,
+            -> getString(R.string.notification_session_action_needed_text)
+            SessionWarning.NFC_DISABLED -> getString(R.string.notification_session_nfc_needed_text)
+            SessionWarning.HYPEROS_BATTERY,
+            SessionWarning.HYPEROS_AUTOSTART,
+            -> getString(R.string.notification_session_hyperos_needed_text)
+            null -> "$remainingText · $profileLabel"
         }
 
         return NotificationCompat.Builder(this, CHANNEL_ID)

@@ -38,9 +38,12 @@ Xiaomi / HyperOS is the primary hardware target.
    never treated as a granted exemption.
 4. HyperOS autostart has no read API: it is a user confirmation, reset whenever
    the autostart screen is opened from Nown.
-5. UI requests from NFC travel as typed `Intent` extras, never via
+5. Readiness rules (permissions, NFC, HyperOS, session warning priority) live
+   only in `ProtectionStatus`. Never recombine the raw flags elsewhere; read a
+   status through `ProtectionStatusReader` and pass it to screens.
+6. UI requests from NFC travel as typed `Intent` extras, never via
    SharedPreferences.
-6. Nown stays offline: no `INTERNET` permission, analytics, crash upload or
+7. Nown stays offline: no `INTERNET` permission, analytics, crash upload or
    cloud backup.
 
 ## Build and test
@@ -65,7 +68,7 @@ Xiaomi / HyperOS is the primary hardware target.
 
 - **Testable logic is pure Kotlin.** Extract decisions from Android classes into
   small functions or classes with typed results (see `OverlayPolicy`,
-  `sessionWarning()`, `PuckTapHandler`, `StartSessionFlow`) and unit-test them.
+  `ProtectionStatus`, `PuckTapHandler`, `StartSessionFlow`) and unit-test them.
   Before refactoring untested behaviour, pin it with characterization tests.
 - **No main-thread I/O in composition.** Package-manager queries, icon loading
   and other expensive work run on `Dispatchers.IO` (`produceState`,

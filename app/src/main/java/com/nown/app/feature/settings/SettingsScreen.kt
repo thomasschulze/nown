@@ -27,6 +27,7 @@ import com.nown.app.core.ui.NownMuted
 import com.nown.app.core.ui.NownOrange
 import com.nown.app.core.ui.NownWarmAmber
 import com.nown.app.device.DeviceProfile
+import com.nown.app.domain.model.ProtectionStatus
 import com.nown.app.domain.model.UnusedAppRestrictionsState
 
 @Composable
@@ -34,14 +35,8 @@ fun SettingsScreen(
     unusedAppRestrictionsState: UnusedAppRestrictionsState,
     onOpenUnusedAppSettings: () -> Unit,
     onRetryUnusedAppCheck: () -> Unit,
-    nfcAvailable: Boolean,
-    nfcEnabled: Boolean,
-    hasNfcTag: Boolean,
+    protection: ProtectionStatus,
     tagDisplayId: String?,
-    accessibilityEnabled: Boolean,
-    usageAccessGranted: Boolean,
-    isIgnoringBattery: Boolean = true,
-    hyperOsAutostartConfirmed: Boolean = false,
     deviceProfile: DeviceProfile,
     enrolling: Boolean,
     enrollmentMessage: String?,
@@ -81,20 +76,20 @@ fun SettingsScreen(
                 SetupStatusCard(
                     title = stringResource(R.string.nown_puck_title),
                     status = when {
-                        !nfcAvailable -> stringResource(R.string.nfc_unavailable)
-                        !nfcEnabled -> stringResource(R.string.nfc_disabled)
-                        hasNfcTag -> stringResource(R.string.puck_paired_fmt, tagDisplayId ?: stringResource(R.string.puck_ready))
+                        !protection.nfcAvailable -> stringResource(R.string.nfc_unavailable)
+                        !protection.nfcEnabled -> stringResource(R.string.nfc_disabled)
+                        protection.hasPairedPuck -> stringResource(R.string.puck_paired_fmt, tagDisplayId ?: stringResource(R.string.puck_ready))
                         else -> stringResource(R.string.puck_not_paired)
                     },
-                    good = hasNfcTag && nfcEnabled,
+                    good = protection.puckReady,
                     supporting = when {
-                        !nfcEnabled && nfcAvailable -> stringResource(R.string.puck_supporting_nfc_off)
-                        hasNfcTag -> stringResource(R.string.puck_supporting_paired, tagDisplayId ?: "")
+                        !protection.nfcEnabled && protection.nfcAvailable -> stringResource(R.string.puck_supporting_nfc_off)
+                        protection.hasPairedPuck -> stringResource(R.string.puck_supporting_paired, tagDisplayId ?: "")
                         else -> stringResource(R.string.puck_supporting_unpaired)
                     },
                 ) {
                     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        if (nfcAvailable && !nfcEnabled) {
+                        if (protection.nfcAvailable && !protection.nfcEnabled) {
                             Button(
                                 onClick = onOpenNfcSettings,
                             ) {
@@ -103,9 +98,9 @@ fun SettingsScreen(
                         } else {
                             Button(
                                 onClick = onEnrollTag,
-                                enabled = nfcAvailable && !enrolling,
+                                enabled = protection.nfcAvailable && !enrolling,
                             ) {
-                                Text(if (hasNfcTag) stringResource(R.string.repair_puck_button) else stringResource(R.string.activate_puck_button))
+                                Text(if (protection.hasPairedPuck) stringResource(R.string.repair_puck_button) else stringResource(R.string.activate_puck_button))
                             }
                         }
                     }
@@ -116,39 +111,38 @@ fun SettingsScreen(
             item {
                 SetupStatusCard(
                     title = stringResource(R.string.app_detection_title),
-                    status = if (accessibilityEnabled) stringResource(R.string.permission_enabled) else stringResource(R.string.action_needed),
-                    good = accessibilityEnabled,
+                    status = if (protection.accessibilityEnabled) stringResource(R.string.permission_enabled) else stringResource(R.string.action_needed),
+                    good = protection.accessibilityEnabled,
                     supporting = stringResource(R.string.presence_guard_settings_desc),
                 ) {
                     OutlinedButton(onClick = onOpenAccessibilitySettings) {
-                        Text(if (accessibilityEnabled) stringResource(R.string.open_accessibility_settings) else stringResource(R.string.enable_presence_guard))
+                        Text(if (protection.accessibilityEnabled) stringResource(R.string.open_accessibility_settings) else stringResource(R.string.enable_presence_guard))
                     }
                 }
             }
             item {
                 SetupStatusCard(
                     title = stringResource(R.string.usage_access_title),
-                    status = if (usageAccessGranted) stringResource(R.string.permission_enabled) else stringResource(R.string.action_needed),
-                    good = usageAccessGranted,
+                    status = if (protection.usageAccessGranted) stringResource(R.string.permission_enabled) else stringResource(R.string.action_needed),
+                    good = protection.usageAccessGranted,
                     supporting = stringResource(R.string.usage_access_supporting),
                 ) {
                     OutlinedButton(onClick = onOpenUsageAccessSettings) {
-                        Text(if (usageAccessGranted) stringResource(R.string.open_usage_access_settings) else stringResource(R.string.enable_usage_access))
+                        Text(if (protection.usageAccessGranted) stringResource(R.string.open_usage_access_settings) else stringResource(R.string.enable_usage_access))
                     }
                 }
             }
             item {
-                val hyperosGood = !deviceProfile.isXiaomiFamily ||
-                    (isIgnoringBattery && hyperOsAutostartConfirmed)
+                val hyperosGood = protection.hyperOsReady
                 SetupStatusCard(
                     title = stringResource(R.string.device_reliability_title),
                     status = when {
-                        !deviceProfile.isXiaomiFamily -> stringResource(R.string.device_family_android)
+                        !protection.requiresHyperOsSetup -> stringResource(R.string.device_family_android)
                         hyperosGood -> stringResource(R.string.permission_enabled)
                         else -> stringResource(R.string.action_needed)
                     },
                     good = hyperosGood,
-                    supporting = if (deviceProfile.isXiaomiFamily) {
+                    supporting = if (protection.requiresHyperOsSetup) {
                         stringResource(R.string.device_hyperos_supporting)
                     } else {
                         stringResource(R.string.device_standard_supporting)
@@ -159,16 +153,16 @@ fun SettingsScreen(
                         color = NownMuted,
                         style = MaterialTheme.typography.bodySmall,
                     )
-                    if (deviceProfile.isXiaomiFamily) {
+                    if (protection.requiresHyperOsSetup) {
                         Text(
                             stringResource(
                                 R.string.device_battery_status_fmt,
                                 stringResource(
-                                    if (isIgnoringBattery) R.string.device_status_verified
+                                    if (protection.batteryUnrestricted) R.string.device_status_verified
                                     else R.string.action_needed,
                                 ),
                             ),
-                            color = if (isIgnoringBattery) NownMuted else NownOrange,
+                            color = if (protection.batteryUnrestricted) NownMuted else NownOrange,
                             style = MaterialTheme.typography.bodySmall,
                         )
                         OutlinedButton(onClick = onOpenAppSettings) {
@@ -178,17 +172,17 @@ fun SettingsScreen(
                             stringResource(
                                 R.string.device_autostart_status_fmt,
                                 stringResource(
-                                    if (hyperOsAutostartConfirmed) R.string.device_status_confirmed
+                                    if (protection.hyperOsAutostartConfirmed) R.string.device_status_confirmed
                                     else R.string.action_needed,
                                 ),
                             ),
-                            color = if (hyperOsAutostartConfirmed) NownMuted else NownOrange,
+                            color = if (protection.hyperOsAutostartConfirmed) NownMuted else NownOrange,
                             style = MaterialTheme.typography.bodySmall,
                         )
                         OutlinedButton(onClick = onOpenAutostartSettings) {
                             Text(stringResource(R.string.open_autostart_settings))
                         }
-                        if (!hyperOsAutostartConfirmed) {
+                        if (!protection.hyperOsAutostartConfirmed) {
                             Button(
                                 onClick = onConfirmAutostart,
                             ) {

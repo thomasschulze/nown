@@ -1,6 +1,5 @@
 package com.nown.app.app
 
-import android.content.Context
 import androidx.activity.compose.BackHandler
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -20,8 +19,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import com.nown.app.R
 import com.nown.app.core.util.formatMinutes
-import com.nown.app.core.util.isNownAccessibilityEnabled
-import com.nown.app.core.util.isNownUsageAccessGranted
 import com.nown.app.domain.model.LaunchableApp
 import com.nown.app.domain.model.PendingUiAction
 import com.nown.app.domain.usecase.StartSessionDestination
@@ -39,8 +36,6 @@ import kotlin.time.Duration.Companion.seconds
 @Composable
 fun NownApp(
     refresh: Int,
-    nfcAvailable: Boolean,
-    nfcEnabled: Boolean,
     enrolling: Boolean,
     enrollmentMessage: String?,
     pendingUiAction: PendingUiAction?,
@@ -94,16 +89,9 @@ fun NownApp(
         }
     }
 
-    val accessibilityEnabled = remember(refresh) { isNownAccessibilityEnabled(context) }
-    val usageAccessGranted = remember(refresh) { isNownUsageAccessGranted(context) }
-    val hasNfcTag = nfcRepository.hasPairedPuck()
-    val isIgnoringBattery = remember(refresh) {
-        val powerManager = context.getSystemService(Context.POWER_SERVICE) as? android.os.PowerManager
-        powerManager?.isIgnoringBatteryOptimizations(context.packageName) ?: true
-    }
-    val hyperOsAutostartConfirmed = remember(refresh) {
-        settingsRepository.hyperOsAutostartConfirmed()
-    }
+    // Every change to these inputs (permissions, NFC, puck pairing, HyperOS
+    // confirmation) is followed by a refresh, so one read per refresh suffices.
+    val protection = remember(refresh) { container.protectionStatusReader.read() }
 
     fun currentStartDestination(): StartSessionDestination =
         startSessionCoordinator.currentDestination()
@@ -230,14 +218,7 @@ fun NownApp(
     if (uiState.screen == NownScreen.ONBOARDING) {
         NownOnboardingScreen(
             initialScreen = uiState.onboardingStartScreen,
-            isXiaomiFamily = deviceProfile.isXiaomiFamily,
-            isIgnoringBattery = isIgnoringBattery,
-            hyperOsAutostartConfirmed = hyperOsAutostartConfirmed,
-            nfcAvailable = nfcAvailable,
-            nfcEnabled = nfcEnabled,
-            hasNfcTag = hasNfcTag,
-            accessibilityEnabled = accessibilityEnabled,
-            usageAccessGranted = usageAccessGranted,
+            protection = protection,
             enrolling = enrolling,
             enrollmentMessage = enrollmentMessage,
             onEnrollTag = onEnrollTag,
@@ -274,14 +255,8 @@ fun NownApp(
             unusedAppRestrictionsState = unusedAppRestrictionsState,
             onOpenUnusedAppSettings = onOpenUnusedAppSettings,
             onRetryUnusedAppCheck = { container.unusedAppRestrictionsMonitor.refresh() },
-            nfcAvailable = nfcAvailable,
-            nfcEnabled = nfcEnabled,
-            hasNfcTag = hasNfcTag,
+            protection = protection,
             tagDisplayId = nfcRepository.displayId(),
-            accessibilityEnabled = accessibilityEnabled,
-            usageAccessGranted = usageAccessGranted,
-            isIgnoringBattery = isIgnoringBattery,
-            hyperOsAutostartConfirmed = hyperOsAutostartConfirmed,
             deviceProfile = deviceProfile,
             enrolling = enrolling,
             enrollmentMessage = enrollmentMessage,
@@ -324,13 +299,7 @@ fun NownApp(
             session = session,
             selectedCount = settingsRepository.selectedPackages().size,
             tagId = nfcRepository.displayId(),
-            accessibilityEnabled = accessibilityEnabled,
-            usageAccessGranted = usageAccessGranted,
-            nfcAvailable = nfcAvailable,
-            nfcEnabled = nfcEnabled,
-            isXiaomiFamily = deviceProfile.isXiaomiFamily,
-            isIgnoringBattery = isIgnoringBattery,
-            hyperOsAutostartConfirmed = hyperOsAutostartConfirmed,
+            protection = protection,
             onOpenAccessibilitySettings = onOpenAccessibilitySettings,
             onOpenUsageAccessSettings = onOpenUsageAccessSettings,
             onOpenNfcSettings = onOpenNfcSettings,
@@ -348,14 +317,8 @@ fun NownApp(
         state = DashboardUiState(
             durationMinutes = durationMinutes,
             selectedCount = selected.size,
-            hasNfcTag = hasNfcTag,
+            protection = protection,
             tagDisplayId = nfcRepository.displayId(),
-            nfcEnabled = nfcEnabled,
-            accessibilityEnabled = accessibilityEnabled,
-            usageAccessGranted = usageAccessGranted,
-            isXiaomiFamily = deviceProfile.isXiaomiFamily,
-            isIgnoringBattery = isIgnoringBattery,
-            hyperOsAutostartConfirmed = hyperOsAutostartConfirmed,
             stats = statsRepository.stats(),
             appVersion = remember(context) {
                 runCatching {

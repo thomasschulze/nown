@@ -1,0 +1,36 @@
+package com.nown.app.device
+
+import android.content.Context
+import android.nfc.NfcAdapter
+import android.os.PowerManager
+import com.nown.app.core.util.isNownAccessibilityEnabled
+import com.nown.app.core.util.isNownUsageAccessGranted
+import com.nown.app.data.SettingsRepository
+import com.nown.app.domain.model.ProtectionStatus
+import com.nown.app.nfc.NfcRepository
+
+/** Reads the current [ProtectionStatus] from Android and Nown's settings. */
+class ProtectionStatusReader(
+    context: Context,
+    private val settingsRepository: SettingsRepository,
+    private val nfcRepository: NfcRepository,
+    private val deviceProfile: DeviceProfile,
+) {
+    private val appContext = context.applicationContext
+
+    fun read(): ProtectionStatus {
+        val nfcAdapter = NfcAdapter.getDefaultAdapter(appContext)
+        val powerManager = appContext.getSystemService(Context.POWER_SERVICE) as? PowerManager
+        return ProtectionStatus(
+            accessibilityEnabled = isNownAccessibilityEnabled(appContext),
+            usageAccessGranted = isNownUsageAccessGranted(appContext),
+            nfcAvailable = nfcAdapter != null,
+            nfcEnabled = nfcAdapter?.isEnabled == true,
+            hasPairedPuck = nfcRepository.hasPairedPuck(),
+            requiresHyperOsSetup = deviceProfile.isXiaomiFamily,
+            // Without a PowerManager there is nothing to restrict.
+            batteryUnrestricted = powerManager?.isIgnoringBatteryOptimizations(appContext.packageName) ?: true,
+            hyperOsAutostartConfirmed = settingsRepository.hyperOsAutostartConfirmed(),
+        )
+    }
+}

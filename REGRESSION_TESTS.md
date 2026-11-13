@@ -20,6 +20,21 @@ runtime (Accessibility service start, NFC dispatch, overlay, session end).
 - During a session the countdown still updates every second and an expired
   session ends on its own, also after returning from the background.
 
+## Protection status
+
+Readiness now comes from one `ProtectionStatus`. Check that every surface still
+agrees after each change below (dashboard status row, Settings cards, start via
+button and puck, active-session warning card, session notification):
+
+- Turn NFC off: dashboard puck line shows "NFC disabled", Settings offers the
+  NFC action, start routes to the puck step, the session card and notification
+  name NFC.
+- Revoke Usage Access during a session: card and notification name the
+  permission; the dashboard permissions line shows "Action needed".
+- HyperOS: open the autostart screen from Settings and return. The confirmation
+  is reset everywhere (Settings, onboarding step 4, start routing, session
+  warning, notification) until confirmed again.
+
 ## Quick smoke test
 
 Run this after every build that could affect session start, NFC, app blocking, lifecycle, or HyperOS setup:
