@@ -11,6 +11,7 @@ Run this after every build that could affect session start, NFC, app blocking, l
 2. **Already-open app:** open a selected app before the session, start the session, then return through Recents. The blocker must appear immediately.
 3. **Switching:** alternate selected app -> Home -> selected app and selected app -> Nown -> selected app several times. No flicker, delay, or blocker over Nown.
 4. **Puck:** start with the puck, keep it on the antenna, and verify one action only. During the session, tap again and verify end confirmation without an immediate end.
+   **Puck on the blocker:** open a selected app so the blocker is shown, then tap the puck. Nown must come to the front with the end confirmation immediately (no blocker over it). Cancel the dialog and press Back or open the app from Recents: the blocker must return. Confirm instead: the session ends and the app is usable.
 5. **HyperOS:** with either Battery > No restrictions or Background autostart confirmation missing, start must route to HyperOS setup instead of starting.
 6. **Runtime:** remove Nown from Recents during an active session, then open a selected app. Blocking must remain active; reopening Nown restores the active-session screen.
 7. **End:** finish the session and verify the blocker disappears, the foreground service stops, and selected apps are immediately usable.
