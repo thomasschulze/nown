@@ -37,13 +37,14 @@ deliberately not part of any readiness rule or session warning.
 
 ```text
 com.nown.app
-├── app/                 # MainActivity, Application, AppContainer, NownApp, UI state, coordinators
+├── app/                 # MainActivity, Application, AppContainer (composition root), NownApp, UI state
 ├── core/
 │   ├── ui/              # Theme, tokens, shared Compose components, native/Compose timer view
 │   └── util/            # Intent actions, formatters, permission checks
 ├── feature/             # dashboard, session, onboarding, settings, apppicker
 ├── domain/              # models and pure use cases
 ├── data/                # SharedPreferences-backed repositories
+├── session/             # SessionRuntimeCoordinator and the SessionServiceController port
 ├── blocking/
 │   ├── service/         # Accessibility service, session foreground service
 │   ├── detector/        # Accessibility and UsageStats foreground detection
@@ -54,6 +55,13 @@ com.nown.app
 ```
 
 Dependencies are wired manually in `AppContainer`; there is no DI framework.
+`AppContainer` is the composition root and the only place that knows concrete
+implementations across packages. Lower packages do not import `app`: `core`
+utilities take what they check as parameters (e.g. the accessibility service
+component), the session layer talks to the foreground service through the
+`SessionServiceController` port, and services and the NFC entry open the main
+screen through `mainScreenIntent()`. Android entry points (services, NFC
+activity) still obtain the container from `NownApplication`.
 
 ### Blocking engine
 
@@ -87,8 +95,11 @@ so a blocked app next to it stays blocked.
 - `SessionRepository` is the persisted source of truth for the session.
   `activeSession(now)` returns only a running session; `storedSession()` also
   returns one that expired but is not finished yet and is meant only for
-  finishing and cleanup. `SessionRuntimeCoordinator` coordinates session lifecycle requests and keeps
-  the foreground service in sync.
+  finishing and cleanup. `SessionRuntimeCoordinator` (package `session`) is the
+  single owner of session changes: start, finish, expiry and emergency unlock
+  all go through it, from the UI and from both services, and it keeps the
+  foreground service in sync through `SessionServiceController`. Starting a
+  session does not change the default duration in Settings.
 - `NownUiState` owns screen, dialog and onboarding-entry transitions. Screen and
   onboarding entry are saveable; confirmation dialogs are not restored.
   Onboarding steps are the `OnboardingStep` enum; `OnboardingStep.sequence()`

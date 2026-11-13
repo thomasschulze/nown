@@ -13,9 +13,9 @@ import android.os.Vibrator
 import android.os.VibratorManager
 import android.widget.Toast
 import com.nown.app.R
-import com.nown.app.app.MainActivity
 import com.nown.app.app.NownApplication
 import com.nown.app.core.util.NownActions
+import com.nown.app.core.util.mainScreenIntent
 import com.nown.app.domain.model.PendingUiAction
 
 class NfcUnlockActivity : Activity() {
@@ -109,7 +109,7 @@ class NfcUnlockActivity : Activity() {
 
     private fun openMainApp(action: PendingUiAction) {
         startActivity(
-            Intent(this, MainActivity::class.java)
+            mainScreenIntent()
                 .addFlags(
                     Intent.FLAG_ACTIVITY_NEW_TASK or
                         Intent.FLAG_ACTIVITY_CLEAR_TOP or
