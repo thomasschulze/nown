@@ -103,7 +103,10 @@ so a blocked app next to it stays blocked.
 - `NownUiState` owns screen, dialog and onboarding-entry transitions. Screen and
   onboarding entry are saveable; confirmation dialogs are not restored.
   Onboarding steps are the `OnboardingStep` enum; `OnboardingStep.sequence()`
-  defines their order in one place (HyperOS only on Xiaomi family devices).
+  defines their order in one place. On Xiaomi family devices the HyperOS step
+  comes right after the puck, before the permissions it keeps alive; start
+  routing checks the requirements in the same order. Setup entered from a
+  start request skips steps that are already done (`nextPending`).
 - `StartSessionCoordinator` reads the start prerequisites for dashboard and puck
   requests. The final Start confirmation revalidates them.
 - `PuckTapHandler` maps a typed `PuckTapped` input to invalid, start or end
@@ -124,7 +127,10 @@ so a blocked app next to it stays blocked.
 
 ### HyperOS reliability
 
-Xiaomi / Redmi / POCO devices need both requirements before a session can start:
+Xiaomi / Redmi / POCO devices need both requirements before a session can start.
+Without Background autostart, HyperOS stops Nown's accessibility service when
+the app is swiped away and does not restart it, while Android keeps showing the
+service as on. Onboarding therefore asks for both before Presence Guard:
 
 - Battery optimization is read from Android; onboarding asks for
   **No restrictions**.

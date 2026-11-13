@@ -32,15 +32,24 @@ button and puck, active-session warning card, session notification):
 - Revoke Usage Access during a session: card and notification name the
   permission; the dashboard permissions line shows "Action needed".
 - HyperOS: open the autostart screen from Settings and return. The confirmation
-  is reset everywhere (Settings, onboarding step 4, start routing, session
+  is reset everywhere (Settings, the HyperOS onboarding step, start routing, session
   warning, notification) until confirmed again.
 
 ## Onboarding steps and start requests
 
-- Fresh install on Xiaomi: onboarding runs Intro → Puck → Presence Guard →
-  App activity → HyperOS; Back walks the same steps in reverse and leaves
-  onboarding from the intro. On a non-Xiaomi device the HyperOS step never
-  appears and App activity finishes onboarding.
+- Fresh install on Xiaomi: onboarding runs Intro → Puck → HyperOS → Presence
+  Guard → App activity; Back walks the same steps in reverse and leaves
+  onboarding from the intro. App activity finishes onboarding (or leads to the
+  optional notifications step). On a non-Xiaomi device the HyperOS step never
+  appears.
+- Fresh install on Xiaomi, HyperOS step done (Background autostart enabled and
+  confirmed), Presence Guard enabled: swipe Nown out of recents and reopen it.
+  The Presence Guard step shows Continue, not "Enable app guard". Without
+  Background autostart HyperOS stops the service on swipe-away while Android
+  still lists it as on; that is why the HyperOS step comes first.
+- Setup opened by a start request continues only with steps that are still
+  missing: with only the autostart confirmation missing, the HyperOS step ends
+  with "Go to Nown" and does not show Presence Guard or App activity again.
 - With one prerequisite missing (e.g. Usage Access revoked), tap the puck: Nown
   opens exactly that onboarding step without vibrating. With everything ready,
   the puck vibrates and opens the start confirmation.
@@ -216,8 +225,8 @@ Also verify fresh onboarding still requires and completes puck pairing, and that
 
 ## HyperOS mandatory reliability setup
 
-- On Xiaomi/Redmi/POCO, a start request with battery restrictions still enabled routes to onboarding step 4.
-- With battery ready but Background autostart not confirmed, both dashboard start and puck start still route to onboarding step 4.
+- On Xiaomi/Redmi/POCO, a start request with battery restrictions still enabled routes to the HyperOS onboarding step, also when Presence Guard or App activity is missing too.
+- With battery ready but Background autostart not confirmed, both dashboard start and puck start still route to the HyperOS onboarding step.
 - HyperOS onboarding has no skip action. Continue/Go to Nown stays disabled until battery is ready and Background autostart is confirmed.
 - Returning from battery settings refreshes the battery status without auto-advancing.
 - Returning from autostart settings does not pretend to verify the OEM setting; the user must explicitly confirm it.
