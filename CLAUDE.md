@@ -41,9 +41,11 @@ Xiaomi / HyperOS is the primary hardware target.
 5. Readiness rules (permissions, NFC, HyperOS, session warning priority) live
    only in `ProtectionStatus`. Never recombine the raw flags elsewhere; read a
    status through `ProtectionStatusReader` and pass it to screens.
-6. UI requests from NFC travel as typed `Intent` extras, never via
+6. Session changes (start, finish, expiry, emergency unlock) go only through
+   `SessionRuntimeCoordinator`, never through `SessionRepository` directly.
+7. UI requests from NFC travel as typed `Intent` extras, never via
    SharedPreferences.
-7. Nown stays offline: no `INTERNET` permission, analytics, crash upload or
+8. Nown stays offline: no `INTERNET` permission, analytics, crash upload or
    cloud backup.
 
 ## Build and test
@@ -74,7 +76,12 @@ Xiaomi / HyperOS is the primary hardware target.
   and other expensive work run on `Dispatchers.IO` (`produceState`,
   `LaunchedEffect` + `withContext`).
 - Dependencies are wired manually in `AppContainer`; keep it that way unless a
-  change is agreed.
+  change is agreed. `AppContainer` is the composition root: lower packages
+  (`core`, `data`, `domain`, `session`, `device`, `blocking`, `nfc`) must not
+  import `app`, and `core` must not import feature or blocking code. Pass
+  concrete details in as parameters or ports instead. The one exception:
+  Android entry points (services, `NfcUnlockActivity`) read the container from
+  `NownApplication`.
 - Comments explain *why* (OEM quirks, ordering, timing), not what.
 
 ## UI conventions

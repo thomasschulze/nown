@@ -20,7 +20,6 @@ class SessionRepository(
             putLong(PreferenceKeys.LOCK_START_MILLIS, session.startMillis)
             putLong(PreferenceKeys.LOCK_END_MILLIS, session.endMillis)
             putLong(PreferenceKeys.SESSION_ID, nowMillis)
-            putInt(PreferenceKeys.DEFAULT_DURATION_MINUTES, safeMinutes)
         }
         DeviceDiagnostics.event("session.start", "start=${session.startMillis} end=${session.endMillis}")
         onSessionChanged()

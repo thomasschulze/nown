@@ -47,6 +47,19 @@ button and puck, active-session warning card, session notification):
 - Let a short session expire while Nown is open and while it is in the
   background: it ends on its own and the dashboard returns.
 
+## Package boundaries and session ownership
+
+- Settings and dashboard still show Presence Guard as enabled after it was
+  turned on (accessibility check now receives the service component).
+- During a session, tap the session notification: Nown opens on the active
+  session screen. Tap the puck on a blocked app: Nown opens with the end
+  confirmation (both now use the launcher intent).
+- Let a session expire with Nown in the background: the session notification
+  disappears and blocking stops.
+- Pick 45 min, start, end the session, then change the preset on the dashboard:
+  the dashboard keeps the selected duration, and starting a session no longer
+  rewrites it.
+
 ## Quick smoke test
 
 Run this after every build that could affect session start, NFC, app blocking, lifecycle, or HyperOS setup:
