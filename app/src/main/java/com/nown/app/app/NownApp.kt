@@ -11,7 +11,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -22,6 +22,7 @@ import com.nown.app.R
 import com.nown.app.core.util.formatMinutes
 import com.nown.app.core.util.isNownAccessibilityEnabled
 import com.nown.app.core.util.isNownUsageAccessGranted
+import com.nown.app.domain.model.LaunchableApp
 import com.nown.app.domain.model.PendingUiAction
 import com.nown.app.domain.usecase.StartSessionDestination
 import com.nown.app.feature.apppicker.AppPickerScreen
@@ -30,7 +31,9 @@ import com.nown.app.feature.dashboard.DashboardUiState
 import com.nown.app.feature.onboarding.NownOnboardingScreen
 import com.nown.app.feature.session.ActiveSessionScreen
 import com.nown.app.feature.settings.SettingsScreen
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.withContext
 import kotlin.time.Duration.Companion.seconds
 
 @Composable
@@ -74,22 +77,20 @@ fun NownApp(
             },
         )
     }
-    var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
-    val availablePackageNames = remember(refresh) { appRepository.loadLaunchablePackageNames() }
 
-    LaunchedEffect(refresh, availablePackageNames) {
-        val cleaned = selected
-            .filterTo(mutableSetOf()) { it in availablePackageNames && appRepository.isBlockablePackage(it) }
-        if (cleaned != selected) {
+    // Drop selected apps that were uninstalled or became protected. Querying the
+    // package manager (and resolving labels for protected apps) is slow, so it runs
+    // off the main thread; the result is applied only if the selection did not
+    // change in the meantime.
+    LaunchedEffect(refresh) {
+        val snapshot = selected
+        val cleaned = withContext(Dispatchers.IO) {
+            val installed = appRepository.loadLaunchablePackageNames()
+            snapshot.filterTo(mutableSetOf()) { it in installed && appRepository.isBlockablePackage(it) }
+        }
+        if (cleaned != snapshot && selected == snapshot) {
             selected = cleaned
             settingsRepository.setSelectedPackages(cleaned)
-        }
-    }
-
-    LaunchedEffect(Unit) {
-        while (true) {
-            now = System.currentTimeMillis()
-            delay(1.seconds)
         }
     }
 
@@ -130,6 +131,17 @@ fun NownApp(
     }
 
     val session = sessionRepository.activeSession()
+    // Recompose once per second only while a session exists (countdown, expiry).
+    // Without a session the idle dashboard no longer recomposes every second; the
+    // clock is still read fresh on every recomposition, so it is never stale.
+    val secondTick by produceState(initialValue = 0, key1 = session != null) {
+        if (session == null) return@produceState
+        while (true) {
+            delay(1.seconds)
+            value++
+        }
+    }
+    val now = currentTimeMillis(secondTick)
     val active = sessionRepository.isActive(now)
 
     LaunchedEffect(active) {
@@ -289,8 +301,11 @@ fun NownApp(
     }
 
     if (uiState.screen == NownScreen.APP_PICKER) {
-        // Loading icons is relatively expensive; only do it while the picker is actually visible.
-        val apps = remember(refresh) { appRepository.loadLaunchableApps() }
+        // Loading labels and icons is expensive: do it off the main thread and only
+        // while the picker is visible. A reload on resume keeps showing the previous list.
+        val apps by produceState<List<LaunchableApp>?>(initialValue = null, key1 = refresh) {
+            value = withContext(Dispatchers.IO) { appRepository.loadLaunchableApps() }
+        }
         AppPickerScreen(
             apps = apps,
             initialSelected = selected,
@@ -357,3 +372,7 @@ fun NownApp(
         onStartFocus = { uiState.routeStartDestination(currentStartDestination()) },
     )
 }
+
+/** Current wall-clock time. Passing [tick] makes the caller recompose whenever it changes. */
+@Suppress("UNUSED_PARAMETER")
+private fun currentTimeMillis(tick: Int): Long = System.currentTimeMillis()

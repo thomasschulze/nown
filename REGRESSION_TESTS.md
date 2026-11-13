@@ -10,6 +10,16 @@ debug-signed when no upload keystore is configured). Before a store release, run
 the quick smoke test below on that APK as well: R8 problems usually only show at
 runtime (Accessibility service start, NFC dispatch, overlay, session end).
 
+## App loading and idle dashboard
+
+- Open "Choose apps": a short spinner may appear on first open, then the list.
+  Selection, search and the selected count behave as before. Leave and return
+  (e.g. via Home): the list stays visible while it reloads.
+- Uninstall a selected app, return to Nown: it disappears from the selection
+  count without a visible delay on resume.
+- During a session the countdown still updates every second and an expired
+  session ends on its own, also after returning from the background.
+
 ## Quick smoke test
 
 Run this after every build that could affect session start, NFC, app blocking, lifecycle, or HyperOS setup:
