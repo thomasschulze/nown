@@ -83,7 +83,9 @@ class BlockingSmokeTest {
         ActivityScenario.launch(MainActivity::class.java).use {
             instrumentation.runOnMainSync { container.sessionRuntimeCoordinator.start(5) }
 
-            val notificationShown = waitUntil(10_000) { sessionNotificationShown() }
+            // Android 12+ may defer a foreground-service notification by up to 10 s
+            // (the service is already foreground, the notification only becomes visible later).
+            val notificationShown = waitUntil(NOTIFICATION_TIMEOUT_MS) { sessionNotificationShown() }
             assertTrue(
                 "The session notification is posted (session active=${container.sessionRepository.isActive()}, " +
                     "notifications allowed=${container.protectionStatusReader.read().notificationsAllowed}, " +
@@ -177,5 +179,6 @@ class BlockingSmokeTest {
         // SessionForegroundService's notification channel.
         const val SESSION_CHANNEL_ID = "nown_active_session"
         const val TAG = "BlockingSmokeTest"
+        const val NOTIFICATION_TIMEOUT_MS = 20_000L
     }
 }
