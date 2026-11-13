@@ -12,6 +12,7 @@ fun protectionStatus(
     requiresHyperOsSetup: Boolean = false,
     batteryUnrestricted: Boolean = true,
     hyperOsAutostartConfirmed: Boolean = true,
+    notificationsAllowed: Boolean = true,
 ) = ProtectionStatus(
     accessibilityEnabled = accessibilityEnabled,
     usageAccessGranted = usageAccessGranted,
@@ -21,4 +22,5 @@ fun protectionStatus(
     requiresHyperOsSetup = requiresHyperOsSetup,
     batteryUnrestricted = batteryUnrestricted,
     hyperOsAutostartConfirmed = hyperOsAutostartConfirmed,
+    notificationsAllowed = notificationsAllowed,
 )

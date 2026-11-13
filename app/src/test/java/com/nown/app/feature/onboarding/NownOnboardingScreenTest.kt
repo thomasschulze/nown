@@ -135,4 +135,50 @@ class NownOnboardingScreenTest : ComposeUiTest() {
 
         assertTitle(R.string.onboarding_activity_title)
     }
+
+    @Test
+    fun `first run without notifications ends with the optional notifications step`() {
+        showOnboarding(
+            protection = protectionStatus(notificationsAllowed = false),
+            initialStep = OnboardingStep.INTRO,
+        )
+
+        clickButton(R.string.onboarding_intro_action)
+        clickButton(R.string.onboarding_continue)
+        clickButton(R.string.onboarding_continue)
+        assertTitle(R.string.onboarding_activity_title)
+        clickButton(R.string.onboarding_continue)
+
+        assertTitle(R.string.onboarding_notifications_title)
+        compose.onNodeWithText(str(R.string.onboarding_notifications_action)).assertIsEnabled()
+        assertEquals(0, completed)
+
+        clickButton(R.string.onboarding_not_now)
+        assertEquals(1, completed)
+    }
+
+    @Test
+    fun `allowed notifications skip the notifications step`() {
+        showOnboarding(protection = protectionStatus(notificationsAllowed = true))
+
+        clickButton(R.string.onboarding_intro_action)
+        clickButton(R.string.onboarding_continue)
+        clickButton(R.string.onboarding_continue)
+        clickButton(R.string.onboarding_finish_action)
+
+        assertEquals(1, completed)
+        compose.onNodeWithText(str(R.string.onboarding_notifications_title)).assertDoesNotExist()
+    }
+
+    @Test
+    fun `setup reached from a start attempt never asks for notifications`() {
+        showOnboarding(
+            protection = protectionStatus(notificationsAllowed = false),
+            initialStep = OnboardingStep.ACTIVITY,
+        )
+
+        clickButton(R.string.onboarding_finish_action)
+
+        assertEquals(1, completed)
+    }
 }

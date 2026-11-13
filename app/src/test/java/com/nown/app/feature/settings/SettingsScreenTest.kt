@@ -19,6 +19,7 @@ class SettingsScreenTest : ComposeUiTest() {
     private var openedNfc = 0
     private var enrolled = 0
     private var wentBack = 0
+    private var openedNotifications = 0
 
     private val pixel = DeviceProfile("Google", "google", "Pixel 9", ReliabilityProfile.STANDARD)
 
@@ -27,6 +28,7 @@ class SettingsScreenTest : ComposeUiTest() {
             unusedAppRestrictionsState = UnusedAppRestrictionsState.DISABLED,
             onOpenUnusedAppSettings = {},
             onRetryUnusedAppCheck = {},
+            onOpenNotificationSettings = { openedNotifications++ },
             protection = protection,
             tagDisplayId = "A1B2",
             deviceProfile = pixel,
@@ -71,5 +73,15 @@ class SettingsScreenTest : ComposeUiTest() {
 
         assertEquals(1, enrolled)
         assertEquals(1, wentBack)
+    }
+
+    @Test
+    fun `notifications card shows off and opens notification settings`() {
+        showSettings(protectionStatus(notificationsAllowed = false))
+
+        compose.onNodeWithText(str(R.string.notifications_status_off)).assertIsDisplayed()
+        compose.onNodeWithText(str(R.string.notifications_open_settings)).performClick()
+
+        assertEquals(1, openedNotifications)
     }
 }

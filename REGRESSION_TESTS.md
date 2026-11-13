@@ -93,9 +93,9 @@ CI runs the pure regression tests on every pull request. They currently lock dow
 
 Compose UI tests (Robolectric, also in `testDebugUnitTest`) click through the
 real screens with fake inputs: onboarding order, Back, skip, required-step
-actions, puck-write cancel and the HyperOS gate; session warnings and their
-actions; dashboard actions, presets and status rows; Settings puck, NFC and
-Presence Guard actions. They do not cover system dialogs, real permissions,
+actions, puck-write cancel, the HyperOS gate and the optional notifications step;
+session warnings and their actions; dashboard actions, presets and status rows; Settings puck, NFC,
+Presence Guard and notifications actions. They do not cover system dialogs, real permissions,
 the accessibility overlay, NFC hardware or HyperOS behaviour.
 
 The device checklist below remains mandatory for behavior that depends on Android services, OEM process management, Accessibility, Usage Access, NFC hardware, overlays, or HyperOS.
