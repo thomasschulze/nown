@@ -73,6 +73,10 @@ Xiaomi / HyperOS is the primary hardware target.
   `ProtectionStatus`, `PuckTapHandler`, `PuckToken`, `StartSessionFlow`) and
   unit-test them. Results carry data, not UI text; screens map them to strings.
   Before refactoring untested behaviour, pin it with characterization tests.
+- **Screens get Compose UI tests.** Extend `ComposeUiTest` (Robolectric, runs in
+  `testDebugUnitTest`), build inputs with `protectionStatus()` and assert by
+  string resource. Cover the user-visible decisions a change touches; system
+  dialogs, real permissions, overlay, NFC and HyperOS stay device tests.
 - **No main-thread I/O in composition.** Package-manager queries, icon loading
   and other expensive work run on `Dispatchers.IO` (`produceState`,
   `LaunchedEffect` + `withContext`).
