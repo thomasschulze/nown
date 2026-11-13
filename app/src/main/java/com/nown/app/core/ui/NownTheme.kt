@@ -24,6 +24,10 @@ object NownPalette {
     const val SuccessContainer: Long = 0xFFE3EDE4
     const val WarningContainer: Long = 0xFFF2E5D9
     const val WarningSurface: Long = 0xFFFFF3E0
+
+    /** Translucent white chips that let the paper background show through (28 % / 58 %). */
+    const val ChipContainer: Long = 0x47FFFFFF
+    const val ChipSelectedContainer: Long = 0x94FFFFFF
 }
 
 // A quiet, tactile palette: warm paper, soft ink, clay and sage.
@@ -39,6 +43,8 @@ val NownInk = Color(NownPalette.Ink)
 val NownSuccessContainer = Color(NownPalette.SuccessContainer)
 val NownWarningContainer = Color(NownPalette.WarningContainer)
 val NownWarningSurface = Color(NownPalette.WarningSurface)
+val NownChipContainer = Color(NownPalette.ChipContainer)
+val NownChipSelectedContainer = Color(NownPalette.ChipSelectedContainer)
 
 private val NownLightColors = lightColorScheme(
     primary = NownOrange,

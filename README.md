@@ -83,6 +83,8 @@ compositions stay in their feature package.
 - `NownBackButton` is the leading back arrow used by onboarding and Settings.
 - `NownPrimaryButton` is the large call to action used by the dashboard and
   onboarding. It grows with large font scales instead of clipping.
+- `NownChoiceChip` is the single-choice chip used for the session duration
+  presets, with translucent `NownChipContainer` colors.
 
 Design tokens:
 
