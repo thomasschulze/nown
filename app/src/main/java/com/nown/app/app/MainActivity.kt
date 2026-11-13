@@ -5,9 +5,12 @@ import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.content.res.Configuration
+import android.database.ContentObserver
 import android.nfc.NfcAdapter
 import android.net.Uri
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import android.provider.Settings
 import com.nown.app.device.HyperOsSettingsNavigator
 import androidx.activity.result.contract.ActivityResultContracts
@@ -26,6 +29,7 @@ import androidx.core.view.WindowCompat
 import com.nown.app.R
 import com.nown.app.core.ui.NownTheme
 import com.nown.app.core.util.NownActions
+import com.nown.app.diagnostics.DeviceDiagnostics
 import com.nown.app.domain.model.PendingUiAction
 import com.nown.app.feature.onboarding.NownSplash
 import com.nown.app.nfc.EnrollResult
@@ -55,6 +59,17 @@ class MainActivity : ComponentActivity() {
                 }
                 refreshTick.intValue++
             }
+        }
+    }
+
+    // HyperOS can drop Nown's accessibility service from the system setting when
+    // the app is swiped away and put it back moments later, after Nown has
+    // already read it on launch. Re-read whenever the setting changes so setup
+    // and the dashboard never keep showing a stale "off".
+    private val accessibilitySettingObserver = object : ContentObserver(Handler(Looper.getMainLooper())) {
+        override fun onChange(selfChange: Boolean) {
+            DeviceDiagnostics.event("accessibility.setting_changed", "refresh")
+            refreshTick.intValue++
         }
     }
 
@@ -153,6 +168,18 @@ class MainActivity : ComponentActivity() {
                 ContextCompat.RECEIVER_EXPORTED,
             )
         }
+        runCatching {
+            listOf(
+                Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES,
+                Settings.Secure.ACCESSIBILITY_ENABLED,
+            ).forEach { key ->
+                contentResolver.registerContentObserver(
+                    Settings.Secure.getUriFor(key),
+                    false,
+                    accessibilitySettingObserver,
+                )
+            }
+        }
         container.unusedAppRestrictionsMonitor.refresh()
         container.sessionRuntimeCoordinator.syncServiceState()
         if (enrollmentArmed.get()) enableNfcReaderMode()
@@ -170,6 +197,7 @@ class MainActivity : ComponentActivity() {
         publishUiVisibility(false)
         disableNfcReaderMode()
         runCatching { unregisterReceiver(nfcStateReceiver) }
+        runCatching { contentResolver.unregisterContentObserver(accessibilitySettingObserver) }
         super.onPause()
     }
 

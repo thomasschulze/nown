@@ -34,6 +34,13 @@ button and puck, active-session warning card, session notification):
 - HyperOS: open the autostart screen from Settings and return. The confirmation
   is reset everywhere (Settings, onboarding step 4, start routing, session
   warning, notification) until confirmed again.
+- Xiaomi/HyperOS, first-run setup: enable Presence Guard, return to "Keep
+  distractions out" (shows Continue), swipe Nown out of recents, tap the puck.
+  If Nown first shows "Enable app guard" while Android lists Presence Guard as
+  on, the button switches to Continue by itself within a moment, without
+  leaving Nown.
+- Split screen with Nown's dashboard and Android's Accessibility settings:
+  turning Presence Guard off and on updates Nown's readiness line right away.
 
 ## Onboarding steps and start requests
 
