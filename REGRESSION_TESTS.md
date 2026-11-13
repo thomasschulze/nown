@@ -85,6 +85,33 @@ Also verify fresh onboarding still requires and completes puck pairing, and that
 - App blocker screen scrolls rather than clipping on small screens/large fonts.
 - Dashboard active-session ring and app blocker ring render identically.
 
+### Shared cards
+
+- In Settings, check the puck, permission, device, optional unused-app and Pro
+  cards. Borders, corners, text wrapping and button positions should match main;
+  settings/retry actions must still work.
+- In HyperOS setup, check both requirement cards, including the autostart
+  confirmation button. Required setup must still gate Continue as before.
+- During a session, check the early-stop card and the Emergency exit dialog.
+  Cancel the dialog and verify the session remains active.
+- Turn NFC off during a session to show the warning card. Its orange border,
+  warning text and NFC settings action must remain intact. Restore NFC afterwards.
+- On a Xiaomi device without NFC hardware (or with battery restriction active and
+  NFC unavailable), the session warning must name the HyperOS battery setting,
+  never "NFC off" with an NFC button.
+- Dashboard "Start focus" and the onboarding primary button keep their size and
+  color; with large fonts their labels wrap instead of being clipped.
+- All cards share 18 dp inner padding (HyperOS setup cards were 16 dp, the
+  early-stop card 20 dp). Content must still fit without awkward wrapping.
+- Onboarding: the back arrow sits at the leading edge before the logo, as in
+  Settings. It appears from the puck step on and works like system back,
+  including cancelling an active puck write.
+- Early-stop card: with a paired puck the text reads "Tap your paired Nown puck
+  (ID) and confirm…"; without an ID the parentheses are absent.
+- Repeat with large fonts, display scaling and landscape: card content should
+  remain readable and actions reachable by scrolling.
+- Run the existing Xiaomi/HyperOS quick smoke test before merging.
+
 ## HyperOS mandatory reliability setup
 
 - On Xiaomi/Redmi/POCO, a start request with battery restrictions still enabled routes to onboarding step 4.

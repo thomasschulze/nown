@@ -1,7 +1,5 @@
 package com.nown.app.feature.settings
 
-import com.nown.app.feature.dashboard.SetupStatusCard
-import com.nown.app.feature.dashboard.ProFeaturesCard
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
@@ -10,31 +8,26 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import com.nown.app.device.DeviceProfile
+import com.nown.app.R
+import com.nown.app.core.ui.NownBackButton
 import com.nown.app.core.ui.NownBackground
 import com.nown.app.core.ui.NownMuted
-import com.nown.app.core.ui.NownInk
 import com.nown.app.core.ui.NownOrange
 import com.nown.app.core.ui.NownWarmAmber
+import com.nown.app.device.DeviceProfile
 import com.nown.app.domain.model.UnusedAppRestrictionsState
-import com.nown.app.R
 
 @Composable
 fun SettingsScreen(
@@ -71,14 +64,11 @@ fun SettingsScreen(
         ) {
             item {
                 Box(modifier = Modifier.fillMaxWidth().height(52.dp)) {
-                    IconButton(onClick = onBack, modifier = Modifier.align(Alignment.CenterStart)) {
-                        Icon(
-                            painter = painterResource(R.drawable.ic_nown_arrow_back),
-                            contentDescription = stringResource(R.string.back_to_dashboard_description),
-                            tint = NownInk,
-                            modifier = Modifier.size(24.dp),
-                        )
-                    }
+                    NownBackButton(
+                        onClick = onBack,
+                        contentDescription = stringResource(R.string.back_to_dashboard_description),
+                        modifier = Modifier.align(Alignment.CenterStart),
+                    )
                     Text(
                         stringResource(R.string.settings_title),
                         style = MaterialTheme.typography.headlineSmall,
@@ -107,7 +97,6 @@ fun SettingsScreen(
                         if (nfcAvailable && !nfcEnabled) {
                             Button(
                                 onClick = onOpenNfcSettings,
-                                colors = ButtonDefaults.buttonColors(containerColor = NownOrange),
                             ) {
                                 Text(stringResource(R.string.enable_nfc_button))
                             }
@@ -115,7 +104,6 @@ fun SettingsScreen(
                             Button(
                                 onClick = onEnrollTag,
                                 enabled = nfcAvailable && !enrolling,
-                                colors = ButtonDefaults.buttonColors(containerColor = NownOrange),
                             ) {
                                 Text(if (hasNfcTag) stringResource(R.string.repair_puck_button) else stringResource(R.string.activate_puck_button))
                             }
@@ -203,7 +191,6 @@ fun SettingsScreen(
                         if (!hyperOsAutostartConfirmed) {
                             Button(
                                 onClick = onConfirmAutostart,
-                                colors = ButtonDefaults.buttonColors(containerColor = NownOrange),
                             ) {
                                 Text(stringResource(R.string.device_confirm_autostart))
                             }

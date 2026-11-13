@@ -21,6 +21,9 @@ object NownPalette {
     const val Muted: Long = 0xFF706B63
     const val Success: Long = 0xFF345E52
     const val Ink: Long = 0xFF1F2925
+    const val SuccessContainer: Long = 0xFFE3EDE4
+    const val WarningContainer: Long = 0xFFF2E5D9
+    const val WarningSurface: Long = 0xFFFFF3E0
 }
 
 // A quiet, tactile palette: warm paper, soft ink, clay and sage.
@@ -33,6 +36,9 @@ val NownBorder = Color(NownPalette.Border)
 val NownMuted = Color(NownPalette.Muted)
 val NownSuccess = Color(NownPalette.Success)
 val NownInk = Color(NownPalette.Ink)
+val NownSuccessContainer = Color(NownPalette.SuccessContainer)
+val NownWarningContainer = Color(NownPalette.WarningContainer)
+val NownWarningSurface = Color(NownPalette.WarningSurface)
 
 private val NownLightColors = lightColorScheme(
     primary = NownOrange,

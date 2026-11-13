@@ -1,9 +1,7 @@
 package com.nown.app.feature.dashboard
 
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -16,21 +14,14 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -40,10 +31,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -53,46 +41,12 @@ import com.nown.app.core.ui.NownBorder
 import com.nown.app.core.ui.NownInk
 import com.nown.app.core.ui.NownMuted
 import com.nown.app.core.ui.NownOrange
-import com.nown.app.core.ui.NownSuccess
-import com.nown.app.core.ui.NownSurface
-import com.nown.app.core.ui.NownWarmAmber
+import com.nown.app.core.ui.NownShapes
 import com.nown.app.core.ui.NownSpacing
+import com.nown.app.core.ui.NownSuccess
+import com.nown.app.core.ui.NownWarmAmber
 import com.nown.app.core.util.formatFocusTotal
 import com.nown.app.domain.model.FocusStats
-
-@Composable
-fun BrandHeader(onOpenSettings: (() -> Unit)? = null) {
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Image(
-                painter = painterResource(R.drawable.nown_logo),
-                contentDescription = null,
-                modifier = Modifier.size(32.dp),
-                contentScale = ContentScale.Fit,
-            )
-            Text(
-                text = stringResource(R.string.app_name),
-                modifier = Modifier.padding(start = 9.dp),
-                style = MaterialTheme.typography.titleMedium,
-                color = NownInk,
-            )
-        }
-        if (onOpenSettings != null) {
-            IconButton(onClick = onOpenSettings) {
-                Icon(
-                    painter = painterResource(R.drawable.ic_nown_settings),
-                    contentDescription = stringResource(R.string.settings_button),
-                    tint = NownInk,
-                    modifier = Modifier.size(22.dp),
-                )
-            }
-        }
-    }
-}
 
 @Composable
 fun DashboardStatusRow(
@@ -171,7 +125,7 @@ private fun MinimalStatusLine(
             Box(
                 modifier = Modifier
                     .size(8.dp)
-                    .background(if (good) NownSuccess else NownOrange, CircleShape),
+                    .background(if (good) NownSuccess else NownOrange, NownShapes.Dot),
             )
             Text(
                 text = value,
@@ -243,52 +197,6 @@ fun MiniStat(label: String, value: String, modifier: Modifier = Modifier) {
     }
 }
 
-@Composable
-fun SetupStatusCard(
-    title: String,
-    status: String,
-    good: Boolean,
-    supporting: String,
-    content: @Composable () -> Unit,
-) {
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(14.dp),
-        colors = CardDefaults.cardColors(containerColor = NownSurface),
-        border = BorderStroke(1.dp, NownBorder),
-    ) {
-        Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(NownSpacing.HeadingToBody)) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(title, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
-                StatusPill(status, good)
-            }
-            Text(supporting, color = NownMuted, style = MaterialTheme.typography.bodySmall)
-            content()
-        }
-    }
-}
-
-@Composable
-fun StatusPill(text: String, good: Boolean) {
-    Surface(
-        color = if (good) Color(0xFFE3EDE4) else Color(0xFFF2E5D9),
-        shape = RoundedCornerShape(6.dp),
-    ) {
-        Text(
-            text = text,
-            modifier = Modifier.padding(horizontal = 9.dp, vertical = 5.dp),
-            color = if (good) NownSuccess else NownOrange,
-            style = MaterialTheme.typography.labelSmall,
-            fontWeight = FontWeight.SemiBold,
-            maxLines = 2,
-        )
-    }
-}
-
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun FocusSetupCard(
@@ -329,7 +237,7 @@ fun FocusSetupCard(
                         customText = minutes.toString()
                     },
                     label = { Text(title) },
-                    shape = RoundedCornerShape(50),
+                    shape = NownShapes.Pill,
                     colors = FilterChipDefaults.filterChipColors(
                         containerColor = Color.White.copy(alpha = 0.28f),
                         labelColor = NownInk,
@@ -349,7 +257,7 @@ fun FocusSetupCard(
             modifier = Modifier.fillMaxWidth(),
             label = { Text(stringResource(R.string.custom_duration_label)) },
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-            shape = RoundedCornerShape(16.dp),
+            shape = NownShapes.Field,
             singleLine = true,
         )
 
@@ -370,33 +278,11 @@ fun FocusSetupCard(
             }
             OutlinedButton(
                 onClick = onChooseApps,
-                shape = RoundedCornerShape(50),
+                shape = NownShapes.Pill,
                 border = BorderStroke(1.dp, NownBorder),
             ) {
                 Text(stringResource(R.string.choose_apps_button))
             }
-        }
-    }
-}
-
-@Composable
-fun ProFeaturesCard() {
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(14.dp),
-        colors = CardDefaults.cardColors(containerColor = NownSurface),
-        border = BorderStroke(1.dp, NownBorder),
-    ) {
-        Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(NownSpacing.HeadingToBody)) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(stringResource(R.string.automation_schedules_title), style = MaterialTheme.typography.titleMedium)
-                Text(stringResource(R.string.pro_badge), color = NownWarmAmber, style = MaterialTheme.typography.labelSmall)
-            }
-            Text(stringResource(R.string.pro_supporting), color = NownMuted, style = MaterialTheme.typography.bodySmall)
         }
     }
 }

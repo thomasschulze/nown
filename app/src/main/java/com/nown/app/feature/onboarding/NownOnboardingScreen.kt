@@ -1,12 +1,10 @@
 package com.nown.app.feature.onboarding
 
 import androidx.activity.compose.BackHandler
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -14,14 +12,8 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
@@ -38,17 +30,21 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.nown.app.R
+import com.nown.app.core.ui.NownBackButton
 import com.nown.app.core.ui.NownBackground
-import com.nown.app.core.ui.NownBorder
+import com.nown.app.core.ui.NownBrandHeader
+import com.nown.app.core.ui.NownCard
+import com.nown.app.core.ui.NownComponentPreviews
 import com.nown.app.core.ui.NownInk
 import com.nown.app.core.ui.NownMuted
 import com.nown.app.core.ui.NownOrange
+import com.nown.app.core.ui.NownPreviewSurface
+import com.nown.app.core.ui.NownPrimaryButton
+import com.nown.app.core.ui.NownShapes
 import com.nown.app.core.ui.NownSpacing
 import com.nown.app.core.ui.NownSuccess
-import com.nown.app.core.ui.NownSurface
 
 /**
  * Purposeful, one-action-at-a-time onboarding — no horizontal pager, tour slides,
@@ -167,36 +163,14 @@ fun NownOnboardingScreen(
                 .padding(insets)
                 .padding(horizontal = 28.dp),
         ) {
-            Row(
+            NownBrandHeader(
                 modifier = Modifier.fillMaxWidth().height(68.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween,
-            ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Image(
-                        painter = painterResource(R.drawable.nown_logo),
-                        contentDescription = null,
-                        modifier = Modifier.size(32.dp),
-                        contentScale = ContentScale.Fit,
-                    )
-                    Text(
-                        text = stringResource(R.string.app_name),
-                        modifier = Modifier.padding(start = 9.dp),
-                        style = MaterialTheme.typography.titleMedium,
-                        color = NownInk,
-                    )
-                }
-                if (screen > 0) {
-                    IconButton(onClick = goBack) {
-                        Icon(
-                            painter = painterResource(R.drawable.ic_nown_arrow_back),
-                            contentDescription = stringResource(R.string.back_button),
-                            tint = NownInk,
-                            modifier = Modifier.size(24.dp),
-                        )
+                navigationIcon = {
+                    if (screen > 0) {
+                        NownBackButton(onClick = goBack, contentDescription = stringResource(R.string.back_button))
                     }
-                }
-            }
+                },
+            )
 
             Column(
                 modifier = Modifier
@@ -218,7 +192,7 @@ fun NownOnboardingScreen(
                     Spacer(
                         Modifier
                             .size(width = 38.dp, height = 3.dp)
-                            .background(NownOrange, RoundedCornerShape(2.dp)),
+                            .background(NownOrange, NownShapes.Accent),
                     )
                     Spacer(Modifier.height(28.dp))
                 }
@@ -306,23 +280,16 @@ fun NownOnboardingScreen(
                 modifier = Modifier.fillMaxWidth().padding(top = 16.dp, bottom = 20.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                Button(
+                NownPrimaryButton(
+                    text = stringResource(primaryLabel),
                     onClick = primaryClick,
                     enabled = when {
                         screen == puckScreenIndex && enrolling && !hasNfcTag -> false
                         screen == hyperosScreenIndex -> hyperOsReady
                         else -> true
                     },
-                    modifier = Modifier.fillMaxWidth().height(56.dp),
-                    shape = RoundedCornerShape(12.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = NownOrange),
-                ) {
-                    Text(
-                        text = stringResource(primaryLabel),
-                        style = MaterialTheme.typography.bodyLarge,
-                        fontWeight = FontWeight.SemiBold,
-                    )
-                }
+                    modifier = Modifier.fillMaxWidth(),
+                )
                 if (showSecondary) {
                     TextButton(
                         onClick = {
@@ -356,33 +323,22 @@ private fun HyperOsRequirementCard(
     confirmText: String? = null,
     onConfirm: () -> Unit = {},
 ) {
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(14.dp),
-        colors = CardDefaults.cardColors(containerColor = NownSurface),
-        border = BorderStroke(1.dp, NownBorder),
-    ) {
-        Column(
-            modifier = Modifier.padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
-        ) {
-            Text(title, style = MaterialTheme.typography.titleMedium, color = NownInk)
-            Text(body, style = MaterialTheme.typography.bodySmall, color = NownMuted)
-            SupportingNote(
-                if (ready) readyText else stringResource(R.string.action_needed),
-                good = ready,
-            )
-            OutlinedButton(onClick = onAction, modifier = Modifier.fillMaxWidth()) {
-                Text(actionText)
-            }
-            if (confirmText != null) {
-                Button(
-                    onClick = onConfirm,
-                    modifier = Modifier.fillMaxWidth(),
-                    colors = ButtonDefaults.buttonColors(containerColor = NownOrange),
-                ) {
-                    Text(confirmText)
-                }
+    NownCard(modifier = Modifier.fillMaxWidth()) {
+        Text(title, style = MaterialTheme.typography.titleMedium, color = NownInk)
+        Text(body, style = MaterialTheme.typography.bodySmall, color = NownMuted)
+        SupportingNote(
+            if (ready) readyText else stringResource(R.string.action_needed),
+            good = ready,
+        )
+        OutlinedButton(onClick = onAction, modifier = Modifier.fillMaxWidth()) {
+            Text(actionText)
+        }
+        if (confirmText != null) {
+            Button(
+                onClick = onConfirm,
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Text(confirmText)
             }
         }
     }
@@ -400,4 +356,28 @@ private fun SupportingNote(text: String, good: Boolean = false) {
         style = MaterialTheme.typography.bodySmall,
         color = if (good) NownSuccess else NownMuted,
     )
+}
+
+@NownComponentPreviews
+@Composable
+private fun HyperOsRequirementCardPreview() {
+    NownPreviewSurface {
+        HyperOsRequirementCard(
+            title = stringResource(R.string.onboarding_hyperos_battery_title),
+            body = stringResource(R.string.onboarding_hyperos_battery_body),
+            ready = true,
+            readyText = stringResource(R.string.onboarding_hyperos_battery_ready),
+            actionText = stringResource(R.string.onboarding_hyperos_battery_action),
+            onAction = {},
+        )
+        HyperOsRequirementCard(
+            title = stringResource(R.string.onboarding_hyperos_autostart_title),
+            body = stringResource(R.string.onboarding_hyperos_autostart_body),
+            ready = false,
+            readyText = stringResource(R.string.onboarding_hyperos_autostart_confirmed),
+            actionText = stringResource(R.string.onboarding_hyperos_autostart_action),
+            onAction = {},
+            confirmText = stringResource(R.string.onboarding_hyperos_autostart_confirm_action),
+        )
+    }
 }

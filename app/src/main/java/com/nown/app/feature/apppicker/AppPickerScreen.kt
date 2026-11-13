@@ -15,8 +15,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -33,21 +31,22 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import com.nown.app.domain.model.LaunchableApp
+import com.nown.app.R
 import com.nown.app.core.ui.NownBackground
 import com.nown.app.core.ui.NownBorder
+import com.nown.app.core.ui.NownInk
 import com.nown.app.core.ui.NownMuted
 import com.nown.app.core.ui.NownOrange
+import com.nown.app.core.ui.NownShapes
+import com.nown.app.core.ui.NownSpacing
 import com.nown.app.core.ui.NownSuccess
 import com.nown.app.core.ui.NownSurfaceHigh
 import com.nown.app.core.ui.NownWarmAmber
-import com.nown.app.core.ui.NownInk
-import com.nown.app.core.ui.NownSpacing
-import com.nown.app.R
+import com.nown.app.domain.model.LaunchableApp
 
 @Composable
 fun AppPickerScreen(
@@ -130,7 +129,7 @@ fun AppPickerRow(app: LaunchableApp, checked: Boolean, onToggle: () -> Unit) {
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Surface(
-            shape = RoundedCornerShape(12.dp),
+            shape = NownShapes.Control,
             color = if (app.isEssential) NownSuccess.copy(alpha = .12f) else if (checked) NownOrange.copy(alpha = .18f) else NownSurfaceHigh,
             modifier = Modifier.size(42.dp),
         ) {
@@ -156,7 +155,7 @@ fun AppPickerRow(app: LaunchableApp, checked: Boolean, onToggle: () -> Unit) {
                 Text(app.label, fontWeight = FontWeight.SemiBold)
                 if (app.isEssential) {
                     Spacer(Modifier.width(8.dp))
-                    Surface(color = NownSuccess.copy(alpha = .12f), shape = CircleShape) {
+                    Surface(color = NownSuccess.copy(alpha = .12f), shape = NownShapes.Pill) {
                         Text(
                             stringResource(R.string.always_allowed_badge),
                             modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
