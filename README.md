@@ -107,7 +107,9 @@ so a blocked app next to it stays blocked.
 - `StartSessionCoordinator` reads the start prerequisites for dashboard and puck
   requests. The final Start confirmation revalidates them.
 - `PuckTapHandler` maps a typed `PuckTapped` input to invalid, start or end
-  requests (`PendingUiAction.START` / `END_CONFIRM`). The UI re-resolves the
+  requests (`PendingUiAction.START` / `END_CONFIRM`). Before first-run setup
+  is complete a tap only brings Nown to the front (`OpenSetup`), so it never
+  pulls the user out of the current setup step. The UI re-resolves the
   start destination when it consumes a start request. NFC dispatch, duplicate suppression and feedback stay in
   `NfcUnlockActivity`. UI requests travel as typed `Intent` extras, never through
   SharedPreferences, so stale commands cannot replay after process death.

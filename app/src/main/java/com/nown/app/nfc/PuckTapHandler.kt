@@ -10,6 +10,9 @@ data class PuckTapped(
 sealed interface PuckTapResult {
     data object InvalidPuck : PuckTapResult
 
+    /** Brings Nown to the front without navigating, like tapping the app icon. */
+    data object OpenSetup : PuckTapResult
+
     data class OpenUi(
         val action: PendingUiAction,
         val acknowledge: Boolean,
@@ -24,6 +27,7 @@ sealed interface PuckTapResult {
  */
 class PuckTapHandler(
     private val isSessionActive: () -> Boolean,
+    private val isOnboardingCompleted: () -> Boolean,
     private val currentStartDestination: () -> StartSessionDestination,
 ) {
     fun handle(action: PuckTapped): PuckTapResult {
@@ -35,6 +39,11 @@ class PuckTapHandler(
                 acknowledge = true,
             )
         }
+
+        // During first-run setup a start request would pull the user out of the
+        // current step (e.g. into the app picker while granting a permission).
+        // The tap only brings Nown back to where the user left it.
+        if (!isOnboardingCompleted()) return PuckTapResult.OpenSetup
 
         // Vibrate only when the tap leads straight to the start confirmation;
         // a tap that routes to setup is not yet a successful start request.

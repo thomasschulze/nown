@@ -86,6 +86,11 @@ button and puck, active-session warning card, session notification):
 - Tap to start, keep the puck on the antenna: exactly one action. Tap again
   during the session: end confirmation, no immediate end.
 - Tap a foreign NFC tag: "unrecognized puck" toast, no vibration.
+- First-run setup, puck already paired: on "Make it reliable" open Android's
+  Usage Access screen and tap the puck. Nown returns to the same step; no app
+  picker, no start confirmation, no vibration. Same on every later step.
+- First-run setup, swipe Nown out of recents, tap the puck: Nown opens at the
+  start of setup, exactly like the app icon. Steps already done show Continue.
 - Try pairing a write-protected or unsuitable tag if one is at hand: the
   matching error text appears.
 
