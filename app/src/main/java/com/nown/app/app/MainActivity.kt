@@ -8,8 +8,6 @@ import android.content.res.Configuration
 import android.nfc.NfcAdapter
 import android.net.Uri
 import android.os.Bundle
-import android.os.Handler
-import android.os.Looper
 import android.provider.Settings
 import com.nown.app.device.HyperOsSettingsNavigator
 import androidx.activity.result.contract.ActivityResultContracts
@@ -30,7 +28,9 @@ import com.nown.app.core.ui.NownTheme
 import com.nown.app.core.util.NownActions
 import com.nown.app.domain.model.PendingUiAction
 import com.nown.app.feature.onboarding.NownSplash
+import com.nown.app.nfc.EnrollResult
 import com.nown.app.nfc.NfcTagDispatchGuard
+import com.nown.app.nfc.vibratePuckSuccess
 import kotlinx.coroutines.delay
 import java.util.concurrent.atomic.AtomicBoolean
 import kotlin.time.Duration.Companion.milliseconds
@@ -226,11 +226,15 @@ class MainActivity : ComponentActivity() {
             { tag ->
                 if (!enrollmentArmed.compareAndSet(true, false)) return@enableReaderMode
                 val result = container.nfcRepository.enroll(tag)
-                if (result.success) suppressEnrolledTagUntilRemoved(tag)
+                // Keep the freshly written puck from being read as a start tap
+                // while it is still held against the phone.
+                if (result is EnrollResult.Success) {
+                    NfcTagDispatchGuard.suppressUntilRemoved(nfcAdapter ?: NfcAdapter.getDefaultAdapter(this), tag)
+                }
                 runOnUiThread {
-                    if (result.success) vibrateSuccess()
+                    if (result is EnrollResult.Success) vibratePuckSuccess()
                     enrollingUi.value = false
-                    enrollmentMessage.value = result.message
+                    enrollmentMessage.value = enrollmentMessageFor(result)
                     refreshTick.intValue++
                     disableNfcReaderMode()
                 }
@@ -240,49 +244,16 @@ class MainActivity : ComponentActivity() {
         )
     }
 
-
-    private fun suppressEnrolledTagUntilRemoved(tag: android.nfc.Tag) {
-        val id = NfcTagDispatchGuard.suppress(tag, ENROLLMENT_DUPLICATE_GUARD_MS) ?: return
-        val adapter = nfcAdapter ?: NfcAdapter.getDefaultAdapter(this) ?: return
-        runCatching {
-            adapter.ignore(
-                tag,
-                ENROLLMENT_TAG_REMOVAL_DEBOUNCE_MS,
-                { NfcTagDispatchGuard.release(id) },
-                Handler(Looper.getMainLooper()),
-            )
-        }
-        // The shared process-local guard remains active even if an OEM ignores the
-        // platform suppression call, preventing enrollment from becoming a start tap.
-    }
-
-    private fun vibrateSuccess() {
-        runCatching {
-            if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.S) {
-                val vibratorManager = getSystemService(VIBRATOR_MANAGER_SERVICE) as android.os.VibratorManager
-                vibratorManager.defaultVibrator.vibrate(
-                    android.os.VibrationEffect.createPredefined(android.os.VibrationEffect.EFFECT_CLICK),
-                )
-            } else {
-                @Suppress("DEPRECATION")
-                val vibrator = getSystemService(VIBRATOR_SERVICE) as android.os.Vibrator
-                vibrator.vibrate(
-                    android.os.VibrationEffect.createOneShot(
-                        120L,
-                        android.os.VibrationEffect.DEFAULT_AMPLITUDE,
-                    ),
-                )
-            }
-        }
+    private fun enrollmentMessageFor(result: EnrollResult): String = when (result) {
+        is EnrollResult.Success -> getString(R.string.msg_puck_connected_success, result.displayId)
+        EnrollResult.WriteProtected -> getString(R.string.msg_nfc_write_protected)
+        EnrollResult.InsufficientStorage -> getString(R.string.msg_nfc_insufficient_storage)
+        EnrollResult.NotSupported -> getString(R.string.msg_nfc_not_supported)
+        is EnrollResult.Failed -> getString(R.string.msg_puck_write_failed, result.reason)
     }
 
     private fun disableNfcReaderMode() {
         runCatching { nfcAdapter?.disableReaderMode(this) }
-    }
-
-    companion object {
-        private const val ENROLLMENT_TAG_REMOVAL_DEBOUNCE_MS = 650
-        private const val ENROLLMENT_DUPLICATE_GUARD_MS = 3_000L
     }
 
 }
