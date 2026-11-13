@@ -4,6 +4,7 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
+import android.content.res.Configuration
 import android.nfc.NfcAdapter
 import android.net.Uri
 import android.os.Bundle
@@ -41,6 +42,7 @@ class MainActivity : ComponentActivity() {
     private val enrollmentArmed = AtomicBoolean(false)
     private val pendingUiAction = mutableStateOf<PendingUiAction?>(null)
     private var nfcAdapter: NfcAdapter? = null
+    private var isResumedForUi = false
 
     private val nfcStateReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context?, intent: Intent?) {
@@ -151,12 +153,35 @@ class MainActivity : ComponentActivity() {
         container.unusedAppRestrictionsMonitor.refresh()
         container.sessionRuntimeCoordinator.syncServiceState()
         if (enrollmentArmed.get()) enableNfcReaderMode()
+        isResumedForUi = true
+        publishUiVisibility(!isInMultiWindowMode)
+    }
+
+    override fun onMultiWindowModeChanged(isInMultiWindowMode: Boolean, newConfig: Configuration) {
+        super.onMultiWindowModeChanged(isInMultiWindowMode, newConfig)
+        publishUiVisibility(isResumedForUi && !isInMultiWindowMode)
     }
 
     override fun onPause() {
+        isResumedForUi = false
+        publishUiVisibility(false)
         disableNfcReaderMode()
         runCatching { unregisterReceiver(nfcStateReceiver) }
         super.onPause()
+    }
+
+    /**
+     * Tells the blocking service whether Nown fills the screen, so its overlay never
+     * hides Nown, e.g. the end-session dialog after a puck tap on a blocked app.
+     * In split screen a blocked app can be visible next to Nown, so Nown only
+     * claims the screen outside multi-window mode.
+     */
+    private fun publishUiVisibility(visible: Boolean) {
+        sendBroadcast(
+            Intent(NownActions.ACTION_NOWN_UI_VISIBILITY)
+                .setPackage(packageName)
+                .putExtra(NownActions.EXTRA_VISIBLE, visible),
+        )
     }
 
     private fun beginEnrollment() {

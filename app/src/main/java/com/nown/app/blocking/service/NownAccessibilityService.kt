@@ -20,6 +20,7 @@ import com.nown.app.core.util.NownActions
 import com.nown.app.data.SessionRepository
 import com.nown.app.data.SettingsRepository
 import com.nown.app.device.DeviceProfile
+import com.nown.app.diagnostics.DeviceDiagnostics
 import com.nown.app.domain.usecase.ShouldBlockApp
 
 /**
@@ -45,6 +46,11 @@ class NownAccessibilityService : AccessibilityService() {
     private var receiverRegistered = false
     private var suppressBlockingUntilElapsed = 0L
     private var pendingOverlayExitPackage: String? = null
+
+    // True while Nown's own UI fills the screen. The block overlay is an accessibility
+    // overlay above every app, including Nown, so it must step aside while Nown is
+    // in front, e.g. after a puck tap on a blocked app opens the end-session dialog.
+    private var nownUiVisible = false
 
     private val confirmOverlayExit = Runnable {
         val expectedPackage = pendingOverlayExitPackage
@@ -93,6 +99,10 @@ class NownAccessibilityService : AccessibilityService() {
                     kickMonitor()
                 }
 
+                NownActions.ACTION_NOWN_UI_VISIBILITY -> {
+                    handleNownUiVisibility(intent.getBooleanExtra(NownActions.EXTRA_VISIBLE, false))
+                }
+
                 NownActions.ACTION_FOREGROUND_PACKAGE -> {
                     val foregroundPackage = intent
                         .getStringExtra(NownActions.EXTRA_PACKAGE_NAME)
@@ -135,6 +145,7 @@ class NownAccessibilityService : AccessibilityService() {
             val filter = IntentFilter().apply {
                 addAction(NownActions.ACTION_SESSION_CHANGED)
                 addAction(NownActions.ACTION_FOREGROUND_PACKAGE)
+                addAction(NownActions.ACTION_NOWN_UI_VISIBILITY)
             }
             ContextCompat.registerReceiver(
                 this,
@@ -193,8 +204,21 @@ class NownAccessibilityService : AccessibilityService() {
         return super.onUnbind(intent)
     }
 
+    private fun handleNownUiVisibility(visible: Boolean) {
+        nownUiVisible = visible
+        DeviceDiagnostics.event("nown_ui.visible", visible.toString())
+        // The app that was blocked before Nown came to the front is stale either way:
+        // while Nown is visible it is not on screen, and afterwards the next real
+        // foreground signal decides. Keeping it would re-show the overlay over Nown.
+        lastForegroundPackage = null
+        cancelPendingOverlayExit()
+        if (visible && ::overlayController.isInitialized) overlayController.hide()
+        kickMonitor()
+    }
+
     private fun handleForegroundSignal(packageName: String, fromAccessibility: Boolean) {
         if (!sessionRepository.isActive()) return
+        if (nownUiVisible) return
         if (packageName.isBlank() || packageName == this.packageName) return
 
         when {
@@ -233,7 +257,7 @@ class NownAccessibilityService : AccessibilityService() {
             return
         }
 
-        if (settingsRepository.selectedPackages().isEmpty()) {
+        if (nownUiVisible || settingsRepository.selectedPackages().isEmpty()) {
             cancelPendingOverlayExit()
             overlayController.hide()
             return
