@@ -3,6 +3,13 @@
 Run this list before changing `blocking/service`, `blocking/detector`, or `blocking/overlay` behavior.
 Use at least one standard Android device/emulator and the Xiaomi/HyperOS demo device with **Battery > No restrictions** and Background autostart enabled.
 
+## Release build
+
+CI also builds the minified release (`nown-release-apk`, R8 + resource shrinking,
+debug-signed when no upload keystore is configured). Before a store release, run
+the quick smoke test below on that APK as well: R8 problems usually only show at
+runtime (Accessibility service start, NFC dispatch, overlay, session end).
+
 ## Quick smoke test
 
 Run this after every build that could affect session start, NFC, app blocking, lifecycle, or HyperOS setup:

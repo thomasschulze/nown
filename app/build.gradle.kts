@@ -15,6 +15,34 @@ android {
         versionName = "1.18"
     }
 
+    // Release signing uses the upload keystore when these variables are set.
+    // Without them (CI, local builds) the minified release is signed with the
+    // debug key so it can be installed for device smoke tests. Play rejects
+    // debug-signed uploads, so such a build can never be published by accident.
+    val releaseKeystore = providers.environmentVariable("NOWN_KEYSTORE_FILE").orNull
+    signingConfigs {
+        if (releaseKeystore != null) {
+            create("release") {
+                storeFile = file(releaseKeystore)
+                storePassword = providers.environmentVariable("NOWN_KEYSTORE_PASSWORD").get()
+                keyAlias = providers.environmentVariable("NOWN_KEY_ALIAS").get()
+                keyPassword = providers.environmentVariable("NOWN_KEY_PASSWORD").get()
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(
+                getDefaultProguardFile("proguard-android-optimize.txt"),
+                "proguard-rules.pro",
+            )
+            signingConfig = signingConfigs.findByName("release") ?: signingConfigs.getByName("debug")
+        }
+    }
+
     buildFeatures {
         compose = true
     }
