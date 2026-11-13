@@ -112,6 +112,12 @@
     <string name="onboarding_continue">Continue</string>
     <string name="onboarding_finish_action">Go to Nown</string>
     <string name="onboarding_skip">Skip</string>
+    <string name="onboarding_not_now">Not now</string>
+    <string name="onboarding_notifications_title">Stay informed.</string>
+    <string name="onboarding_notifications_body">Allow notifications so Nown can show the time left and tell you right away if protection stops during a session.</string>
+    <string name="onboarding_notifications_note">Optional. Sessions work without it, but you will not see warnings outside the app.</string>
+    <string name="onboarding_notifications_ready">Notifications are allowed.</string>
+    <string name="onboarding_notifications_action">Allow notifications</string>
 
     <!-- Active Session -->
     <string name="focus_locked_in">This time is yours.</string>
@@ -182,6 +188,10 @@
     <string name="open_autostart_settings">Open autostart settings</string>
     <string name="open_battery_settings">Open battery settings</string>
     <string name="device_family_android">Android</string>
+    <string name="notifications_title">Notifications</string>
+    <string name="notifications_body">Optional: shows the time left during a session and warns you right away if protection stops. Sessions work without it.</string>
+    <string name="notifications_status_off">Off</string>
+    <string name="notifications_open_settings">Open notification settings</string>
     <string name="unused_app_title">Keep Nown ready</string>
     <string name="unused_app_body">Optional: turning off “Pause app activity if unused” can help preserve Nown’s permissions after long periods of non-use. Android may prevent changes while Nown is running. You can review this later; it does not prevent sessions.</string>
     <string name="unused_app_checking">Checking Android setting…</string>

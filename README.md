@@ -25,6 +25,14 @@ Settings also offers the optional "Keep Nown ready" recommendation (see
 [Optional unused-app recommendation](#optional-unused-app-recommendation)). It
 never blocks onboarding or a session start.
 
+Notifications are optional as well. On Android 13+ first-run onboarding ends
+with a "Stay informed" step that asks for the notification permission; allowing
+and "Not now" both continue. Without it the session runs normally, but the
+session notification (time left, "Action needed" warnings) stays hidden.
+Settings shows a Notifications card that opens Android's notification settings
+for Nown. `ProtectionStatus.notificationsAllowed` reports the state and is
+deliberately not part of any readiness rule or session warning.
+
 ## Architecture
 
 ```text

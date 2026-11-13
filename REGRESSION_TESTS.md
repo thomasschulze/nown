@@ -60,6 +60,23 @@ button and puck, active-session warning card, session notification):
   the dashboard keeps the selected duration, and starting a session no longer
   rewrites it.
 
+## Notifications (optional)
+
+- Fresh install on Android 13+: after the last required step (HyperOS on
+  Xiaomi, App activity elsewhere) onboarding shows "Stay informed". "Allow
+  notifications" opens the system dialog; allowing and declining both continue
+  to the dashboard. "Not now" skips the dialog. Back returns to the previous
+  step.
+- With notifications allowed, start a session: the "Nown session active"
+  notification shows the time left; tapping it opens the session screen.
+  Turn Presence Guard off during the session: the notification switches to
+  "Action needed".
+- Decline notifications: sessions still start and block normally. Settings
+  shows Notifications as "Off"; its button opens Android's notification
+  settings for Nown, and the card shows "Enabled" after turning them on.
+- Being routed into setup by a start attempt (e.g. missing Usage Access) never
+  shows the notifications step.
+
 ## Quick smoke test
 
 Run this after every build that could affect session start, NFC, app blocking, lifecycle, or HyperOS setup:

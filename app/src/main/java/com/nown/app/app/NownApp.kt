@@ -43,6 +43,7 @@ fun NownApp(
     onEnrollTag: () -> Unit,
     onCancelEnrollment: () -> Unit,
     onOpenUnusedAppSettings: () -> Unit,
+    onOpenNotificationSettings: () -> Unit,
     onOpenNfcSettings: () -> Unit,
     onOpenAccessibilitySettings: () -> Unit,
     onOpenUsageAccessSettings: () -> Unit,
@@ -235,6 +236,7 @@ fun NownApp(
                 settingsRepository.setHyperOsAutostartConfirmed(true)
                 onRefresh()
             },
+            onNotificationPermissionResult = onRefresh,
             onComplete = {
                 settingsRepository.setOnboardingCompleted(true)
                 uiState.finishOnboarding()
@@ -258,6 +260,7 @@ fun NownApp(
             unusedAppRestrictionsState = unusedAppRestrictionsState,
             onOpenUnusedAppSettings = onOpenUnusedAppSettings,
             onRetryUnusedAppCheck = { container.unusedAppRestrictionsMonitor.refresh() },
+            onOpenNotificationSettings = onOpenNotificationSettings,
             protection = protection,
             tagDisplayId = nfcRepository.displayId(),
             deviceProfile = deviceProfile,
