@@ -111,6 +111,12 @@ so a blocked app next to it stays blocked.
   start destination when it consumes a start request. NFC dispatch, duplicate suppression and feedback stay in
   `NfcUnlockActivity`. UI requests travel as typed `Intent` extras, never through
   SharedPreferences, so stale commands cannot replay after process death.
+- NFC: `PuckToken` holds the pure token rules (generate, SHA-256 hash, constant-
+  time verification, display ID `NW-XXXX-XXXX`) and is unit-tested.
+  `NfcRepository` reads/writes the tag and stores the pairing; enrollment returns
+  a typed `EnrollResult` that the UI turns into text. `NfcTagDispatchGuard.
+  suppressUntilRemoved()` is the single place that keeps one physical tap (or a
+  long hold) from being handled twice, for both pairing and taps.
 - `NownApp` reads repositories in composition and refreshes on resume through
   `refresh`. Expensive package-manager work (app list with icons, selection
   cleanup) runs on `Dispatchers.IO`. The one-second ticker runs only while a

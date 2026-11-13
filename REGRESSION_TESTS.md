@@ -77,6 +77,18 @@ button and puck, active-session warning card, session notification):
 - Being routed into setup by a start attempt (e.g. missing Usage Access) never
   shows the notifications step.
 
+## NFC pairing and taps
+
+- Pair a puck in Settings: it vibrates once, shows "Nown NW-XXXX-XXXX connected
+  successfully." and keeping it on the antenna does not start a session.
+- An existing pairing from before this change still works without re-pairing
+  (install over the previous build when signing allows it).
+- Tap to start, keep the puck on the antenna: exactly one action. Tap again
+  during the session: end confirmation, no immediate end.
+- Tap a foreign NFC tag: "unrecognized puck" toast, no vibration.
+- Try pairing a write-protected or unsuitable tag if one is at hand: the
+  matching error text appears.
+
 ## Quick smoke test
 
 Run this after every build that could affect session start, NFC, app blocking, lifecycle, or HyperOS setup:
