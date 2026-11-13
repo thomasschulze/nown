@@ -16,6 +16,7 @@ class ProtectionStatusTest {
         requiresHyperOsSetup: Boolean = false,
         batteryUnrestricted: Boolean = true,
         hyperOsAutostartConfirmed: Boolean = true,
+        notificationsAllowed: Boolean = true,
     ) = ProtectionStatus(
         accessibilityEnabled = accessibilityEnabled,
         usageAccessGranted = usageAccessGranted,
@@ -25,6 +26,7 @@ class ProtectionStatusTest {
         requiresHyperOsSetup = requiresHyperOsSetup,
         batteryUnrestricted = batteryUnrestricted,
         hyperOsAutostartConfirmed = hyperOsAutostartConfirmed,
+        notificationsAllowed = notificationsAllowed,
     )
 
     // --- Readiness rules ------------------------------------------------------
@@ -115,5 +117,14 @@ class ProtectionStatusTest {
     @Test
     fun `a missing puck alone is not a session warning`() {
         assertNull(status(hasPairedPuck = false).sessionWarning)
+    }
+
+    @Test
+    fun `missing notification permission never affects readiness or warnings`() {
+        val withoutNotifications = status(notificationsAllowed = false, requiresHyperOsSetup = true)
+        assertTrue(withoutNotifications.permissionsReady)
+        assertTrue(withoutNotifications.hyperOsReady)
+        assertTrue(withoutNotifications.puckReady)
+        assertNull(withoutNotifications.sessionWarning)
     }
 }

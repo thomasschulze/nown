@@ -104,6 +104,12 @@ class MainActivity : ComponentActivity() {
                         onEnrollTag = ::beginEnrollment,
                         onCancelEnrollment = ::cancelEnrollment,
                         onOpenUnusedAppSettings = ::openUnusedAppSettings,
+                        onOpenNotificationSettings = {
+                            startActivity(
+                                Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+                                    .putExtra(Settings.EXTRA_APP_PACKAGE, packageName),
+                            )
+                        },
                         onOpenNfcSettings = { startActivity(Intent(Settings.ACTION_NFC_SETTINGS)) },
                         onOpenAccessibilitySettings = { startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) },
                         onOpenUsageAccessSettings = { startActivity(Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS)) },

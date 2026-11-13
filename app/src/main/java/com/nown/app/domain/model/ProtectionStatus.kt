@@ -20,6 +20,13 @@ data class ProtectionStatus(
     val batteryUnrestricted: Boolean,
     /** User confirmation; HyperOS has no public read API for background autostart. */
     val hyperOsAutostartConfirmed: Boolean,
+    /**
+     * Whether Nown may post notifications (Android 13+ permission, or the app's
+     * notification switch). Optional: without it the session still runs, only
+     * the session notification and its warnings stay hidden. It is deliberately
+     * not part of any readiness rule or [sessionWarning].
+     */
+    val notificationsAllowed: Boolean,
 ) {
     /** Accessibility and Usage Access, both needed to detect a paused app. */
     val detectionReady: Boolean get() = accessibilityEnabled && usageAccessGranted

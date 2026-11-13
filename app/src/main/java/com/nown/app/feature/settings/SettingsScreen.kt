@@ -35,6 +35,7 @@ fun SettingsScreen(
     unusedAppRestrictionsState: UnusedAppRestrictionsState,
     onOpenUnusedAppSettings: () -> Unit,
     onRetryUnusedAppCheck: () -> Unit,
+    onOpenNotificationSettings: () -> Unit,
     protection: ProtectionStatus,
     tagDisplayId: String?,
     deviceProfile: DeviceProfile,
@@ -191,6 +192,12 @@ fun SettingsScreen(
                         }
                     }
                 }
+            }
+            item {
+                NotificationsCard(
+                    notificationsAllowed = protection.notificationsAllowed,
+                    onOpenSettings = onOpenNotificationSettings,
+                )
             }
             item {
                 UnusedAppRestrictionsCard(unusedAppRestrictionsState, onOpenUnusedAppSettings, onRetryUnusedAppCheck)
