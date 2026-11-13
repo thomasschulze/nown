@@ -45,8 +45,30 @@ jobs:
         with:
           gradle-version: "9.8.1"
 
+      # Test APKs are signed with a stable key when the repository provides one,
+      # so a new test build installs over the previous one. Pull requests from
+      # forks get no secrets and fall back to a per-run debug key.
+      - name: Restore stable test signing key
+        env:
+          NOWN_TEST_KEYSTORE_BASE64: ${{ secrets.NOWN_TEST_KEYSTORE_BASE64 }}
+          NOWN_TEST_KEYSTORE_PASSWORD: ${{ secrets.NOWN_TEST_KEYSTORE_PASSWORD }}
+        run: |
+          if [ -n "$NOWN_TEST_KEYSTORE_BASE64" ] && [ -n "$NOWN_TEST_KEYSTORE_PASSWORD" ]; then
+            echo "$NOWN_TEST_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/nown-test.keystore"
+            echo "NOWN_TEST_KEYSTORE_FILE=$RUNNER_TEMP/nown-test.keystore" >> "$GITHUB_ENV"
+          else
+            echo "::notice::Test signing secrets are not set; test APKs use a per-run debug key and cannot be installed over each other."
+          fi
+
       - name: Run unit tests, lint, debug build and minified release build
+        env:
+          NOWN_TEST_KEYSTORE_PASSWORD: ${{ secrets.NOWN_TEST_KEYSTORE_PASSWORD }}
+          NOWN_TEST_KEY_ALIAS: nown-test
         run: gradle testDebugUnitTest lintDebug assembleDebug assembleRelease bundleRelease --stacktrace
+
+      - name: Remove test signing key
+        if: always()
+        run: rm -f "$RUNNER_TEMP/nown-test.keystore"
 
       - name: Upload debug APK
         uses: actions/upload-artifact@v4
@@ -56,7 +78,7 @@ jobs:
           if-no-files-found: error
           retention-days: 30
 
-      - name: Upload minified release APK (debug-signed, for device tests)
+      - name: Upload minified release APK (test-signed, for device tests)
         uses: actions/upload-artifact@v4
         with:
           name: nown-release-apk

@@ -186,6 +186,34 @@ Gradle plugin and the Compose compiler plugin share one version entry.
   them the release is signed with the debug key so it can be installed for device
   tests; Play rejects such uploads.
 
+### Stable test signing
+
+Without further setup, every CI run creates a new debug key. Android then
+refuses to install a test APK over the previous one, so each test needs an
+uninstall and loses puck pairing and settings. A stable test key avoids that:
+CI signs `nown-debug-apk` and `nown-release-apk` with it whenever these
+repository secrets exist (Settings → Secrets and variables → Actions):
+
+| Secret | Content |
+| --- | --- |
+| `NOWN_TEST_KEYSTORE_BASE64` | The keystore file, base64-encoded on one line |
+| `NOWN_TEST_KEYSTORE_PASSWORD` | Its store and key password |
+
+Create the keystore once (keytool ships with every JDK, including Android
+Studio's bundled one), with the alias `nown-test`:
+
+```sh
+keytool -genkeypair -v -keystore nown-test.keystore -alias nown-test \
+  -keyalg RSA -keysize 4096 -validity 10000 -dname "CN=Nown Test"
+base64 -w0 nown-test.keystore    # macOS: base64 -i nown-test.keystore
+```
+
+Use the same password for store and key. Keep the keystore outside the
+repository. This key is only for test builds; it is not the Play upload key.
+After the switch, uninstall the old test build once; from then on, test APKs
+install over each other. Pull requests from forks get no secrets and fall back
+to the per-run debug key.
+
 ## CI
 
 GitHub Actions (`.github/workflows/android-ci.yml`) runs on pull requests to
@@ -193,7 +221,7 @@ GitHub Actions (`.github/workflows/android-ci.yml`) runs on pull requests to
 minified release APK and bundle. Artifacts per run:
 
 - `nown-debug-apk` (30 days)
-- `nown-release-apk`: minified, debug-signed, for device smoke tests (30 days)
+- `nown-release-apk`: minified, test-signed (see above), for device smoke tests (30 days)
 - `nown-release-mapping`: R8 mapping (90 days)
 
 CI must be green before merging. It does not replace device tests.

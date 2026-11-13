@@ -20,7 +20,19 @@ android {
     // debug key so it can be installed for device smoke tests. Play rejects
     // debug-signed uploads, so such a build can never be published by accident.
     val releaseKeystore = providers.environmentVariable("NOWN_KEYSTORE_FILE").orNull
+    // CI otherwise creates a new debug key on every run, so a test APK could
+    // never be installed over the previous one. A stable test key (provided by
+    // CI from a secret) replaces the debug key; it is not the upload key.
+    val testKeystore = providers.environmentVariable("NOWN_TEST_KEYSTORE_FILE").orNull
     signingConfigs {
+        if (testKeystore != null) {
+            getByName("debug") {
+                storeFile = file(testKeystore)
+                storePassword = providers.environmentVariable("NOWN_TEST_KEYSTORE_PASSWORD").get()
+                keyAlias = providers.environmentVariable("NOWN_TEST_KEY_ALIAS").get()
+                keyPassword = providers.environmentVariable("NOWN_TEST_KEYSTORE_PASSWORD").get()
+            }
+        }
         if (releaseKeystore != null) {
             create("release") {
                 storeFile = file(releaseKeystore)

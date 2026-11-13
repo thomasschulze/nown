@@ -58,8 +58,10 @@ Xiaomi / HyperOS is the primary hardware target.
 - Cloud/agent environments often have no Android SDK, and the Gradle toolchain
   download may be blocked. Then rely on CI and say so explicitly. Never claim a
   build or test passed that you did not see pass.
-- CI artifacts: `nown-debug-apk`, `nown-release-apk` (minified, debug-signed)
-  and `nown-release-mapping`.
+- CI artifacts: `nown-debug-apk`, `nown-release-apk` (minified, test-signed)
+  and `nown-release-mapping`. With the secrets `NOWN_TEST_KEYSTORE_BASE64` and
+  `NOWN_TEST_KEYSTORE_PASSWORD`, CI signs both APKs with a stable test key so
+  test builds install over each other (README, "Stable test signing").
 - Release signing uses `NOWN_KEYSTORE_FILE`, `NOWN_KEYSTORE_PASSWORD`,
   `NOWN_KEY_ALIAS` and `NOWN_KEY_PASSWORD`. Never commit keystores or
   passwords.
