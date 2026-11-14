@@ -20,9 +20,11 @@ fun resolveStartSessionDestination(
 ): StartSessionDestination = when {
     !hasSelectedApps -> StartSessionDestination.APP_PICKER
     !nfcReady -> StartSessionDestination.ONBOARDING_PUCK
+    // Same order as the onboarding steps: HyperOS reliability comes before the
+    // permissions it keeps alive.
+    !hyperosReady -> StartSessionDestination.ONBOARDING_HYPEROS
     !accessibilityEnabled -> StartSessionDestination.ONBOARDING_GUARD
     !usageAccessGranted -> StartSessionDestination.ONBOARDING_ACTIVITY
-    !hyperosReady -> StartSessionDestination.ONBOARDING_HYPEROS
     else -> StartSessionDestination.CONFIRM
 }
 
