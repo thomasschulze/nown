@@ -37,14 +37,17 @@ Xiaomi / HyperOS is the primary hardware target.
    They must never block onboarding, session start or session end. A
    greyed-out system switch is never treated as a granted exemption.
 4. HyperOS autostart has no read API: it is a user confirmation, reset whenever
-   the autostart screen is opened from Nown.
+   the autostart screen is opened from Nown. The HyperOS step comes before
+   Presence Guard: without autostart HyperOS stops the accessibility service on
+   swipe-away while Android still lists it as on.
 5. Readiness rules (permissions, NFC, HyperOS, session warning priority) live
    only in `ProtectionStatus`. Never recombine the raw flags elsewhere; read a
    status through `ProtectionStatusReader` and pass it to screens.
 6. Session changes (start, finish, expiry, emergency unlock) go only through
    `SessionRuntimeCoordinator`, never through `SessionRepository` directly.
 7. UI requests from NFC travel as typed `Intent` extras, never via
-   SharedPreferences.
+   SharedPreferences. Before first-run setup is complete a puck tap only brings
+   Nown to the front (`PuckTapResult.OpenSetup`).
 8. Nown stays offline: no `INTERNET` permission, analytics, crash upload or
    cloud backup.
 
@@ -91,6 +94,9 @@ Xiaomi / HyperOS is the primary hardware target.
   concrete details in as parameters or ports instead. The one exception:
   Android entry points (services, `NfcUnlockActivity`) read the container from
   `NownApplication`.
+- Onboarding order (`OnboardingStep` / `sequence()`) and start routing
+  (`resolveStartSessionDestination`) list the requirements in the same order.
+  Change both together, with their tests.
 - Comments explain *why* (OEM quirks, ordering, timing), not what.
 
 ## UI conventions

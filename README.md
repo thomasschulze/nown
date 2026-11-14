@@ -15,11 +15,17 @@ cloud backup.
 
 ## Required setup
 
+In onboarding order:
+
 - NFC enabled and a Nown puck paired
+- On Xiaomi / Redmi / POCO (HyperOS): Battery **No restrictions** and
+  **Background autostart**, before the permissions below (see
+  [HyperOS reliability](#hyperos-reliability))
 - Presence Guard (Accessibility service)
 - App Activity Access (Usage Access)
-- On Xiaomi / Redmi / POCO (HyperOS): Battery **No restrictions** and
-  **Background autostart**
+
+A puck tap during first-run setup only brings Nown to the front; it never starts
+a session or leaves the current step.
 
 Settings also offers the optional "Keep Nown ready" recommendation (see
 [Optional unused-app recommendation](#optional-unused-app-recommendation)). It
@@ -28,7 +34,10 @@ never blocks onboarding or a session start.
 Notifications are optional as well. On Android 13+ first-run onboarding ends
 with a "Stay informed" step that asks for the notification permission; allowing
 and "Not now" both continue. Without it the session runs normally, but the
-session notification (time left, "Action needed" warnings) stays hidden.
+session notification (time left, "Action needed" warnings) stays hidden. The
+notification is shown immediately at session start
+(`FOREGROUND_SERVICE_IMMEDIATE`) instead of after Android 12+'s up-to-10 s
+foreground-service deferral.
 Settings shows a Notifications card that opens Android's notification settings
 for Nown. `ProtectionStatus.notificationsAllowed` reports the state and is
 deliberately not part of any readiness rule or session warning.
@@ -245,17 +254,21 @@ CI must be green before merging. It does not replace device tests.
 
 - **Emulator E2E** (`app/src/androidTest`, `BlockingSmokeTest`): grants
   Accessibility, Usage Access and notifications via shell, starts a session
-  through the coordinator (emulators have no NFC), checks the session
-  notification, opens a selected app, finds the real block overlay, closes it,
-  ends the session and checks the app is usable again.
+  through the coordinator (emulators have no NFC), checks that the session
+  notification appears within 5 s (well below Android's 10 s deferral, so it
+  also guards the immediate notification), opens a selected app, finds the real
+  block overlay, closes it, ends the session and checks the app is usable again.
 - **Compose UI tests** (`app/src/test/.../feature`, Robolectric) click through
   onboarding, active session, dashboard and Settings with fake
   `ProtectionStatus` inputs. They run on the JVM inside `testDebugUnitTest`, no
   emulator needed. `ComposeUiTest` is the base class.
-- **Unit tests** (`app/src/test`) cover pure logic: start routing, blocking
-  policy, overlay decisions (`OverlayPolicyTest`), protection readiness and
-  session warnings (`ProtectionStatusTest`), emergency
-  countdown, puck taps, UI state, session invariants.
+- **Unit tests** (`app/src/test`) cover pure logic: start routing and its
+  priority (`StartSessionFlowTest`), onboarding order and step skipping
+  (`OnboardingStepTest`), blocking policy, overlay decisions
+  (`OverlayPolicyTest`), protection readiness and session warnings
+  (`ProtectionStatusTest`), emergency countdown, puck taps including taps during
+  first-run setup (`PuckTapHandlerTest`), puck tokens (`PuckTokenTest`), UI
+  state, session invariants.
 - **Device regression:** [REGRESSION_TESTS.md](REGRESSION_TESTS.md) is the
   checklist. The Xiaomi/HyperOS device is the hardware baseline; run the quick
   smoke test before merging anything that touches session start, NFC, blocking,
