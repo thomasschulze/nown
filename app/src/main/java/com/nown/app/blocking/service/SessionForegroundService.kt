@@ -179,6 +179,10 @@ class SessionForegroundService : Service() {
             .setSilent(true)
             .setCategory(NotificationCompat.CATEGORY_SERVICE)
             .setPriority(NotificationCompat.PRIORITY_LOW)
+            // Android 12+ may hold back a foreground-service notification for up to
+            // 10 s. Show it at once so a started session is confirmed right away and
+            // "Action needed" warnings are not delayed.
+            .setForegroundServiceBehavior(NotificationCompat.FOREGROUND_SERVICE_IMMEDIATE)
             .build()
     }
 
