@@ -13,6 +13,7 @@ android {
         targetSdk = 37
         versionCode = 23
         versionName = "1.18"
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
     // Release signing uses the upload keystore when these variables are set.
@@ -74,6 +75,10 @@ dependencies {
     testImplementation(composeBom)
     testImplementation(libs.androidx.compose.ui.test.junit4)
     testImplementation(libs.robolectric)
+    androidTestImplementation(libs.junit)
+    androidTestImplementation(libs.androidx.test.runner)
+    androidTestImplementation(libs.androidx.test.core)
+    androidTestImplementation(libs.androidx.test.ext.junit)
     // Declares the empty activity that Compose UI tests host their content in.
     debugImplementation(libs.androidx.compose.ui.test.manifest)
 }

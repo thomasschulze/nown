@@ -234,10 +234,20 @@ minified release APK and bundle. Artifacts per run:
 - `nown-release-apk`: minified, debug-signed, for device smoke tests (30 days)
 - `nown-release-mapping`: R8 mapping (90 days)
 
+A second workflow (`.github/workflows/android-e2e.yml`) runs the instrumented
+end-to-end tests on an API 35 emulator (`connectedDebugAndroidTest`) and uploads
+`nown-e2e-reports`. It is separate so a slow or flaky emulator never hides the
+main results; treat a red E2E run as a finding to investigate.
+
 CI must be green before merging. It does not replace device tests.
 
 ## Testing
 
+- **Emulator E2E** (`app/src/androidTest`, `BlockingSmokeTest`): grants
+  Accessibility, Usage Access and notifications via shell, starts a session
+  through the coordinator (emulators have no NFC), checks the session
+  notification, opens a selected app, finds the real block overlay, closes it,
+  ends the session and checks the app is usable again.
 - **Compose UI tests** (`app/src/test/.../feature`, Robolectric) click through
   onboarding, active session, dashboard and Settings with fake
   `ProtectionStatus` inputs. They run on the JVM inside `testDebugUnitTest`, no

@@ -57,6 +57,10 @@ Xiaomi / HyperOS is the primary hardware target.
   gradle testDebugUnitTest lintDebug assembleDebug assembleRelease bundleRelease --stacktrace
   ```
 
+- Instrumented E2E tests live in `app/src/androidTest` and run in the separate
+  "Android E2E" workflow on an emulator (`gradle connectedDebugAndroidTest`).
+  Keep them few and robust: grant permissions via shell, start sessions through
+  the coordinator, assert on Nown's own overlay window.
 - Cloud/agent environments often have no Android SDK, and the Gradle toolchain
   download may be blocked. Then rely on CI and say so explicitly. Never claim a
   build or test passed that you did not see pass.

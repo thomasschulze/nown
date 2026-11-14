@@ -138,6 +138,11 @@ session warnings and their actions; dashboard actions, presets and status rows; 
 Presence Guard and notifications actions. They do not cover system dialogs, real permissions,
 the accessibility overlay, NFC hardware or HyperOS behaviour.
 
+The emulator E2E workflow (`BlockingSmokeTest`) additionally runs the real
+blocking engine on API 35: session notification, overlay over a selected app,
+"Close", session end and an unblocked app afterwards. It does not cover NFC,
+OEM process management or HyperOS.
+
 The device checklist below remains mandatory for behavior that depends on Android services, OEM process management, Accessibility, Usage Access, NFC hardware, overlays, or HyperOS.
 
 ## Session start

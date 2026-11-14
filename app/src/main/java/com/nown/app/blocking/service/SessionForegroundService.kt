@@ -22,6 +22,7 @@ import com.nown.app.core.util.NownActions
 import com.nown.app.core.util.mainScreenIntent
 import com.nown.app.data.SessionRepository
 import com.nown.app.device.DeviceProfile
+import com.nown.app.diagnostics.DeviceDiagnostics
 import com.nown.app.device.ProtectionStatusReader
 import com.nown.app.session.SessionRuntimeCoordinator
 import com.nown.app.session.SessionServiceController
@@ -88,6 +89,7 @@ class SessionForegroundService : Service() {
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        DeviceDiagnostics.event("session_service.start_command", "active=${sessionRepository.isActive()}")
         if (!sessionRepository.isActive()) {
             sessionRuntimeCoordinator.finishExpired()
             stopSelfSafely()
@@ -228,6 +230,10 @@ class SessionForegroundService : Service() {
                         appContext,
                         Intent(appContext, SessionForegroundService::class.java),
                     )
+                }.onFailure { error ->
+                    // Starting can be refused (e.g. background start limits); make it
+                    // visible in debug diagnostics instead of failing silently.
+                    DeviceDiagnostics.event("session_service.start_failed", "${error.javaClass.simpleName}: ${error.message}")
                 }
             }
 
