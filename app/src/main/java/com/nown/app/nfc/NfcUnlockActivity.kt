@@ -49,6 +49,8 @@ class NfcUnlockActivity : Activity() {
                 toast(getString(R.string.toast_unrecognized_puck))
             }
 
+            PuckTapResult.OpenSetup -> openMainApp(action = null)
+
             is PuckTapResult.OpenUi -> {
                 if (result.acknowledge) {
                     vibratePuckSuccess()
@@ -68,16 +70,15 @@ class NfcUnlockActivity : Activity() {
             intent.getParcelableExtra(NfcAdapter.EXTRA_TAG)
         }
 
-    private fun openMainApp(action: PendingUiAction) {
-        startActivity(
-            mainScreenIntent()
-                .addFlags(
-                    Intent.FLAG_ACTIVITY_NEW_TASK or
-                        Intent.FLAG_ACTIVITY_CLEAR_TOP or
-                        Intent.FLAG_ACTIVITY_SINGLE_TOP,
-                )
-                .putExtra(NownActions.EXTRA_UI_ACTION, action.name),
-        )
+    private fun openMainApp(action: PendingUiAction?) {
+        val intent = mainScreenIntent()
+            .addFlags(
+                Intent.FLAG_ACTIVITY_NEW_TASK or
+                    Intent.FLAG_ACTIVITY_CLEAR_TOP or
+                    Intent.FLAG_ACTIVITY_SINGLE_TOP,
+            )
+        action?.let { intent.putExtra(NownActions.EXTRA_UI_ACTION, it.name) }
+        startActivity(intent)
     }
 
     private fun toast(message: String) {
