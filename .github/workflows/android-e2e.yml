@@ -45,9 +45,12 @@ jobs:
         run: sdkmanager --channel=3 --install "platforms;android-37.0" "build-tools;37.0.0"
 
       - name: Set up Gradle 9.8.1
-        uses: gradle/actions/setup-gradle@v4
+        uses: gradle/actions/setup-gradle@v6
         with:
           gradle-version: "9.8.1"
+          # v6 defaults to a proprietary hosted cache; keep the open-source
+          # actions/cache-based provider that v4 used.
+          cache-provider: basic
 
       # Hardware acceleration for the x86_64 emulator on GitHub's Linux runners.
       - name: Enable KVM
@@ -72,7 +75,7 @@ jobs:
 
       - name: Upload instrumented test reports
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: nown-e2e-reports
           path: |
