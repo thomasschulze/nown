@@ -17,6 +17,7 @@ class PuckTapHandlerTest {
                 sessionChecked = true
                 false
             },
+            isOnboardingCompleted = { true },
             currentStartDestination = {
                 startChecked = true
                 StartSessionDestination.CONFIRM
@@ -35,6 +36,7 @@ class PuckTapHandlerTest {
         var startChecked = false
         val handler = PuckTapHandler(
             isSessionActive = { true },
+            isOnboardingCompleted = { true },
             currentStartDestination = {
                 startChecked = true
                 StartSessionDestination.CONFIRM
@@ -58,6 +60,7 @@ class PuckTapHandlerTest {
         StartSessionDestination.entries.forEach { destination ->
             val handler = PuckTapHandler(
                 isSessionActive = { false },
+            isOnboardingCompleted = { true },
                 currentStartDestination = { destination },
             )
 
@@ -73,6 +76,7 @@ class PuckTapHandlerTest {
     fun `recognized ready puck is acknowledged before start confirmation`() {
         val handler = PuckTapHandler(
             isSessionActive = { false },
+            isOnboardingCompleted = { true },
             currentStartDestination = { StartSessionDestination.CONFIRM },
         )
 
@@ -80,5 +84,50 @@ class PuckTapHandlerTest {
 
         assertEquals(PendingUiAction.START, result.action)
         assertTrue(result.acknowledge)
+    }
+
+    @Test
+    fun `recognized puck during first-run setup only opens Nown without a start request`() {
+        var startChecked = false
+        val handler = PuckTapHandler(
+            isSessionActive = { false },
+            isOnboardingCompleted = { false },
+            currentStartDestination = {
+                startChecked = true
+                StartSessionDestination.CONFIRM
+            },
+        )
+
+        val result = handler.handle(PuckTapped(recognized = true))
+
+        assertEquals(PuckTapResult.OpenSetup, result)
+        assertFalse(startChecked)
+    }
+
+    @Test
+    fun `active session can still be ended while setup is incomplete`() {
+        val handler = PuckTapHandler(
+            isSessionActive = { true },
+            isOnboardingCompleted = { false },
+            currentStartDestination = { StartSessionDestination.CONFIRM },
+        )
+
+        val result = handler.handle(PuckTapped(recognized = true))
+
+        assertEquals(
+            PuckTapResult.OpenUi(action = PendingUiAction.END_CONFIRM, acknowledge = true),
+            result,
+        )
+    }
+
+    @Test
+    fun `unrecognized puck during setup is still rejected`() {
+        val handler = PuckTapHandler(
+            isSessionActive = { false },
+            isOnboardingCompleted = { false },
+            currentStartDestination = { StartSessionDestination.CONFIRM },
+        )
+
+        assertEquals(PuckTapResult.InvalidPuck, handler.handle(PuckTapped(recognized = false)))
     }
 }

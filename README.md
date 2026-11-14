@@ -103,14 +103,25 @@ so a blocked app next to it stays blocked.
 - `NownUiState` owns screen, dialog and onboarding-entry transitions. Screen and
   onboarding entry are saveable; confirmation dialogs are not restored.
   Onboarding steps are the `OnboardingStep` enum; `OnboardingStep.sequence()`
-  defines their order in one place (HyperOS only on Xiaomi family devices).
+  defines their order in one place. On Xiaomi family devices the HyperOS step
+  comes right after the puck, before the permissions it keeps alive; start
+  routing checks the requirements in the same order. Setup entered from a
+  start request skips steps that are already done (`nextPending`).
 - `StartSessionCoordinator` reads the start prerequisites for dashboard and puck
   requests. The final Start confirmation revalidates them.
 - `PuckTapHandler` maps a typed `PuckTapped` input to invalid, start or end
-  requests (`PendingUiAction.START` / `END_CONFIRM`). The UI re-resolves the
+  requests (`PendingUiAction.START` / `END_CONFIRM`). Before first-run setup
+  is complete a tap only brings Nown to the front (`OpenSetup`), so it never
+  pulls the user out of the current setup step. The UI re-resolves the
   start destination when it consumes a start request. NFC dispatch, duplicate suppression and feedback stay in
   `NfcUnlockActivity`. UI requests travel as typed `Intent` extras, never through
   SharedPreferences, so stale commands cannot replay after process death.
+- NFC: `PuckToken` holds the pure token rules (generate, SHA-256 hash, constant-
+  time verification, display ID `NW-XXXX-XXXX`) and is unit-tested.
+  `NfcRepository` reads/writes the tag and stores the pairing; enrollment returns
+  a typed `EnrollResult` that the UI turns into text. `NfcTagDispatchGuard.
+  suppressUntilRemoved()` is the single place that keeps one physical tap (or a
+  long hold) from being handled twice, for both pairing and taps.
 - `NownApp` reads repositories in composition and refreshes on resume through
   `refresh`. Expensive package-manager work (app list with icons, selection
   cleanup) runs on `Dispatchers.IO`. The one-second ticker runs only while a
@@ -118,7 +129,10 @@ so a blocked app next to it stays blocked.
 
 ### HyperOS reliability
 
-Xiaomi / Redmi / POCO devices need both requirements before a session can start:
+Xiaomi / Redmi / POCO devices need both requirements before a session can start.
+Without Background autostart, HyperOS stops Nown's accessibility service when
+the app is swiped away and does not restart it, while Android keeps showing the
+service as on. Onboarding therefore asks for both before Presence Guard:
 
 - Battery optimization is read from Android; onboarding asks for
   **No restrictions**.

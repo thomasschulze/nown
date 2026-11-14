@@ -1,6 +1,9 @@
 package com.nown.app.nfc
 
+import android.nfc.NfcAdapter
 import android.nfc.Tag
+import android.os.Handler
+import android.os.Looper
 import android.os.SystemClock
 
 /**
@@ -33,6 +36,27 @@ object NfcTagDispatchGuard {
         return id
     }
 
+    /**
+     * Ignores [tag] until it has left the NFC field, so one physical tap (or a
+     * long hold) is handled once: Android is asked to suppress the tag and
+     * re-arm after [TAG_REMOVAL_DEBOUNCE_MS] without it; if an OEM does not
+     * honour that, the process-local guard still absorbs duplicate dispatches
+     * for [FALLBACK_DUPLICATE_GUARD_MS].
+     */
+    fun suppressUntilRemoved(adapter: NfcAdapter?, tag: Tag?) {
+        tag ?: return
+        val id = suppress(tag, FALLBACK_DUPLICATE_GUARD_MS) ?: return
+        adapter ?: return
+        runCatching {
+            adapter.ignore(
+                tag,
+                TAG_REMOVAL_DEBOUNCE_MS,
+                { release(id) },
+                Handler(Looper.getMainLooper()),
+            )
+        }
+    }
+
     fun release(tagId: String) {
         synchronized(lock) {
             if (suppressedTagId == tagId) {
@@ -45,4 +69,7 @@ object NfcTagDispatchGuard {
     private fun ByteArray.toHexKey(): String = joinToString(separator = "") { byte ->
         "%02X".format(byte.toInt() and 0xFF)
     }
+
+    private const val TAG_REMOVAL_DEBOUNCE_MS = 650
+    private const val FALLBACK_DUPLICATE_GUARD_MS = 3_000L
 }

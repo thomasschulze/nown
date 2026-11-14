@@ -59,6 +59,7 @@ class AppContainer(context: Context) {
     )
     val puckTapHandler = PuckTapHandler(
         isSessionActive = sessionRepository::isActive,
+        isOnboardingCompleted = settingsRepository::onboardingCompleted,
         currentStartDestination = {
             startSessionCoordinator.currentDestination(puckJustTapped = true)
         },

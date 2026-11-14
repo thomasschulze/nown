@@ -35,9 +35,9 @@ class StartSessionFlowTest {
     }
 
     @Test
-    fun `missing guard wins over activity and HyperOS requirements`() {
+    fun `missing HyperOS setup wins over guard and activity requirements`() {
         assertEquals(
-            StartSessionDestination.ONBOARDING_GUARD,
+            StartSessionDestination.ONBOARDING_HYPEROS,
             resolveStartSessionDestination(
                 hasSelectedApps = true,
                 accessibilityEnabled = false,
@@ -49,7 +49,21 @@ class StartSessionFlowTest {
     }
 
     @Test
-    fun `missing activity access wins over HyperOS requirement`() {
+    fun `missing guard wins over activity access`() {
+        assertEquals(
+            StartSessionDestination.ONBOARDING_GUARD,
+            resolveStartSessionDestination(
+                hasSelectedApps = true,
+                accessibilityEnabled = false,
+                usageAccessGranted = false,
+                nfcReady = true,
+                hyperosReady = true,
+            ),
+        )
+    }
+
+    @Test
+    fun `missing activity access is the last setup requirement`() {
         assertEquals(
             StartSessionDestination.ONBOARDING_ACTIVITY,
             resolveStartSessionDestination(
@@ -57,13 +71,13 @@ class StartSessionFlowTest {
                 accessibilityEnabled = true,
                 usageAccessGranted = false,
                 nfcReady = true,
-                hyperosReady = false,
+                hyperosReady = true,
             ),
         )
     }
 
     @Test
-    fun `HyperOS setup is required only after common prerequisites are ready`() {
+    fun `HyperOS setup is still required when the permissions are granted`() {
         assertEquals(
             StartSessionDestination.ONBOARDING_HYPEROS,
             resolveStartSessionDestination(

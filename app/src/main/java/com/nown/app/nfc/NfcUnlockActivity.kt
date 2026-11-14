@@ -6,11 +6,6 @@ import android.nfc.NfcAdapter
 import android.nfc.Tag
 import android.os.Build
 import android.os.Bundle
-import android.os.Handler
-import android.os.Looper
-import android.os.VibrationEffect
-import android.os.Vibrator
-import android.os.VibratorManager
 import android.widget.Toast
 import com.nown.app.R
 import com.nown.app.app.NownApplication
@@ -41,10 +36,9 @@ class NfcUnlockActivity : Activity() {
         val recognized = container.nfcRepository.intentContainsValidToken(intent)
 
         // A phone can rediscover the same physical NFC tag several times while it
-        // remains against the antenna. Ask Android to suppress that tag until it
-        // has actually left the NFC field. This prevents one long tap from being
-        // interpreted as start -> end -> start.
-        suppressUntilTagRemoved(tag)
+        // remains against the antenna. Suppressing it until it has left the field
+        // prevents one long tap from being interpreted as start -> end -> start.
+        NfcTagDispatchGuard.suppressUntilRemoved(NfcAdapter.getDefaultAdapter(this), tag)
 
         when (
             val result = container.puckTapHandler.handle(
@@ -55,9 +49,11 @@ class NfcUnlockActivity : Activity() {
                 toast(getString(R.string.toast_unrecognized_puck))
             }
 
+            PuckTapResult.OpenSetup -> openMainApp(action = null)
+
             is PuckTapResult.OpenUi -> {
                 if (result.acknowledge) {
-                    vibrateSuccess()
+                    vibratePuckSuccess()
                 }
                 openMainApp(result.action)
             }
@@ -74,58 +70,18 @@ class NfcUnlockActivity : Activity() {
             intent.getParcelableExtra(NfcAdapter.EXTRA_TAG)
         }
 
-    private fun suppressUntilTagRemoved(tag: Tag?) {
-        tag ?: return
-        val id = NfcTagDispatchGuard.suppress(tag, FALLBACK_DUPLICATE_GUARD_MS) ?: return
-
-        val adapter = NfcAdapter.getDefaultAdapter(this) ?: return
-        val handler = Handler(Looper.getMainLooper())
-        runCatching {
-            adapter.ignore(
-                tag,
-                TAG_REMOVAL_DEBOUNCE_MS,
-                { NfcTagDispatchGuard.release(id) },
-                handler,
+    private fun openMainApp(action: PendingUiAction?) {
+        val intent = mainScreenIntent()
+            .addFlags(
+                Intent.FLAG_ACTIVITY_NEW_TASK or
+                    Intent.FLAG_ACTIVITY_CLEAR_TOP or
+                    Intent.FLAG_ACTIVITY_SINGLE_TOP,
             )
-        }
-        // If an OEM does not honor NfcAdapter.ignore(), the process-local fallback
-        // above still absorbs duplicate dispatches for a few seconds.
-    }
-
-    private fun vibrateSuccess() {
-        runCatching {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                val vibratorManager = getSystemService(VIBRATOR_MANAGER_SERVICE) as VibratorManager
-                vibratorManager.defaultVibrator.vibrate(
-                    VibrationEffect.createPredefined(VibrationEffect.EFFECT_CLICK),
-                )
-            } else {
-                @Suppress("DEPRECATION")
-                val vibrator = getSystemService(VIBRATOR_SERVICE) as Vibrator
-                vibrator.vibrate(VibrationEffect.createOneShot(120L, VibrationEffect.DEFAULT_AMPLITUDE))
-            }
-        }
-    }
-
-    private fun openMainApp(action: PendingUiAction) {
-        startActivity(
-            mainScreenIntent()
-                .addFlags(
-                    Intent.FLAG_ACTIVITY_NEW_TASK or
-                        Intent.FLAG_ACTIVITY_CLEAR_TOP or
-                        Intent.FLAG_ACTIVITY_SINGLE_TOP,
-                )
-                .putExtra(NownActions.EXTRA_UI_ACTION, action.name),
-        )
+        action?.let { intent.putExtra(NownActions.EXTRA_UI_ACTION, it.name) }
+        startActivity(intent)
     }
 
     private fun toast(message: String) {
         Toast.makeText(this, message, Toast.LENGTH_LONG).show()
-    }
-
-    companion object {
-        private const val TAG_REMOVAL_DEBOUNCE_MS = 650
-        private const val FALLBACK_DUPLICATE_GUARD_MS = 3_000L
-
     }
 }

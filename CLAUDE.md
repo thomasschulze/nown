@@ -74,7 +74,8 @@ Xiaomi / HyperOS is the primary hardware target.
 
 - **Testable logic is pure Kotlin.** Extract decisions from Android classes into
   small functions or classes with typed results (see `OverlayPolicy`,
-  `ProtectionStatus`, `PuckTapHandler`, `StartSessionFlow`) and unit-test them.
+  `ProtectionStatus`, `PuckTapHandler`, `PuckToken`, `StartSessionFlow`) and
+  unit-test them. Results carry data, not UI text; screens map them to strings.
   Before refactoring untested behaviour, pin it with characterization tests.
 - **Screens get Compose UI tests.** Extend `ComposeUiTest` (Robolectric, runs in
   `testDebugUnitTest`), build inputs with `protectionStatus()` and assert by
