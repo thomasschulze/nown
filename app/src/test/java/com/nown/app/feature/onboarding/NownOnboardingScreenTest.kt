@@ -116,24 +116,62 @@ class NownOnboardingScreenTest : ComposeUiTest() {
     }
 
     @Test
-    fun `ready hyperos device finishes after the hyperos step`() {
-        showOnboarding(
-            protection = protectionStatus(requiresHyperOsSetup = true),
-            initialStep = OnboardingStep.ACTIVITY,
-        )
+    fun `first run on a hyperos device asks for reliability before the permissions`() {
+        showOnboarding(protection = protectionStatus(requiresHyperOsSetup = true))
 
+        clickButton(R.string.onboarding_intro_action)
+        assertTitle(R.string.onboarding_puck_title)
         clickButton(R.string.onboarding_continue)
         assertTitle(R.string.onboarding_hyperos_title)
+        clickButton(R.string.onboarding_continue)
+        assertTitle(R.string.onboarding_guard_title)
+        clickButton(R.string.onboarding_continue)
+        assertTitle(R.string.onboarding_activity_title)
+        assertEquals(0, completed)
+
+        clickButton(R.string.onboarding_finish_action)
+        assertEquals(1, completed)
+    }
+
+    @Test
+    fun `hyperos setup from a start attempt finishes without repeating granted permissions`() {
+        showOnboarding(
+            protection = protectionStatus(requiresHyperOsSetup = true),
+            initialStep = OnboardingStep.HYPEROS,
+        )
+
         compose.onNodeWithText(str(R.string.onboarding_finish_action)).assertIsEnabled().performClick()
 
         assertEquals(1, completed)
     }
 
     @Test
-    fun `hyperos target on a non xiaomi device opens app activity`() {
+    fun `hyperos setup from a start attempt continues with a missing permission`() {
+        showOnboarding(
+            protection = protectionStatus(requiresHyperOsSetup = true, accessibilityEnabled = false),
+            initialStep = OnboardingStep.HYPEROS,
+        )
+
+        clickButton(R.string.onboarding_continue)
+
+        assertTitle(R.string.onboarding_guard_title)
+        assertEquals(0, completed)
+    }
+
+    @Test
+    fun `guard setup from a start attempt finishes when app activity is already granted`() {
+        showOnboarding(initialStep = OnboardingStep.GUARD)
+
+        clickButton(R.string.onboarding_finish_action)
+
+        assertEquals(1, completed)
+    }
+
+    @Test
+    fun `hyperos target on a non xiaomi device opens the next step`() {
         showOnboarding(initialStep = OnboardingStep.HYPEROS)
 
-        assertTitle(R.string.onboarding_activity_title)
+        assertTitle(R.string.onboarding_guard_title)
     }
 
     @Test

@@ -53,6 +53,7 @@ import com.nown.app.domain.model.OnboardingStep
 import com.nown.app.domain.model.ProtectionStatus
 import com.nown.app.domain.model.coerce
 import com.nown.app.domain.model.next
+import com.nown.app.domain.model.nextPending
 import com.nown.app.domain.model.previous
 
 /**
@@ -100,9 +101,25 @@ fun NownOnboardingScreen(
     }
     BackHandler { goBack() }
 
-    val isLastStep = steps.next(screen) == null
+    // First-run setup shows every step. Setup entered from a start request
+    // continues only with steps that still need the user.
+    val nextStep = if (initialStep == OnboardingStep.INTRO) {
+        steps.next(screen)
+    } else {
+        steps.nextPending(screen) { step ->
+            when (step) {
+                OnboardingStep.INTRO -> true
+                OnboardingStep.PUCK -> protection.puckReady
+                OnboardingStep.HYPEROS -> hyperOsReady
+                OnboardingStep.GUARD -> protection.accessibilityEnabled
+                OnboardingStep.ACTIVITY -> protection.usageAccessGranted
+                OnboardingStep.NOTIFICATIONS -> true
+            }
+        }
+    }
+    val isLastStep = nextStep == null
     val advance: () -> Unit = {
-        steps.next(screen)?.let { screen = it } ?: onComplete()
+        nextStep?.let { screen = it } ?: onComplete()
     }
     // Allowing or declining both move on: notifications are optional.
     val notificationPermissionLauncher = rememberLauncherForActivityResult(
@@ -132,13 +149,13 @@ fun NownOnboardingScreen(
     val primaryLabel = when (screen) {
         OnboardingStep.INTRO -> R.string.onboarding_intro_action
         OnboardingStep.PUCK -> when {
-            !protection.nfcAvailable -> R.string.onboarding_continue
+            !protection.nfcAvailable -> continueLabel
             !protection.nfcEnabled -> R.string.onboarding_nfc_action
-            protection.hasPairedPuck -> R.string.onboarding_continue
+            protection.hasPairedPuck -> continueLabel
             enrolling -> R.string.onboarding_puck_waiting
             else -> R.string.onboarding_puck_action
         }
-        OnboardingStep.GUARD -> if (protection.accessibilityEnabled) R.string.onboarding_continue else R.string.onboarding_guard_action
+        OnboardingStep.GUARD -> if (protection.accessibilityEnabled) continueLabel else R.string.onboarding_guard_action
         OnboardingStep.ACTIVITY -> if (protection.usageAccessGranted) continueLabel else R.string.onboarding_activity_action
         OnboardingStep.HYPEROS -> continueLabel
         OnboardingStep.NOTIFICATIONS ->
@@ -147,14 +164,14 @@ fun NownOnboardingScreen(
 
     val primaryClick: () -> Unit = {
         when (screen) {
-            OnboardingStep.INTRO -> screen = OnboardingStep.PUCK
+            OnboardingStep.INTRO -> advance()
             OnboardingStep.PUCK -> when {
-                !protection.nfcAvailable -> screen = OnboardingStep.GUARD
+                !protection.nfcAvailable -> advance()
                 !protection.nfcEnabled -> onOpenNfcSettings()
-                protection.hasPairedPuck -> screen = OnboardingStep.GUARD
+                protection.hasPairedPuck -> advance()
                 !enrolling -> onEnrollTag()
             }
-            OnboardingStep.GUARD -> if (protection.accessibilityEnabled) screen = OnboardingStep.ACTIVITY else onOpenAccessibilitySettings()
+            OnboardingStep.GUARD -> if (protection.accessibilityEnabled) advance() else onOpenAccessibilitySettings()
             OnboardingStep.ACTIVITY -> if (protection.usageAccessGranted) advance() else onOpenUsageAccessSettings()
             OnboardingStep.HYPEROS -> {
                 if (hyperOsReady) {
