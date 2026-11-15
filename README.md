@@ -101,14 +101,18 @@ so a blocked app next to it stays blocked.
 
 ### App layer
 
-- `SessionRepository` is the persisted source of truth for the session.
-  `activeSession(now)` returns only a running session; `storedSession()` also
-  returns one that expired but is not finished yet and is meant only for
-  finishing and cleanup. `SessionRuntimeCoordinator` (package `session`) is the
-  single owner of session changes: start, finish, expiry and emergency unlock
-  all go through it, from the UI and from both services, and it keeps the
-  foreground service in sync through `SessionServiceController`. Starting a
-  session does not change the default duration in Settings.
+- `FocusSession` (package `domain`) holds the session rules: duration limits,
+  when a session is active, remaining and focused time, and how a stored
+  session with a missing start is restored. `SessionRepository` only persists
+  the one session; `activeSession(now)` returns only a running session;
+  `storedSession()` also returns one that expired but is not finished yet and
+  is meant only for finishing and cleanup. `SessionRuntimeCoordinator`
+  (package `session`) is the single owner of session changes: start, finish,
+  expiry and emergency unlock all go through it, from the UI and from both
+  services. It writes through the `SessionStore` port (implemented by
+  `SessionRepository`), records focus statistics and keeps the foreground
+  service in sync through `SessionServiceController`. Starting a session does
+  not change the default duration in Settings.
 - `NownUiState` owns screen, dialog and onboarding-entry transitions. Screen and
   onboarding entry are saveable; confirmation dialogs are not restored.
   Onboarding steps are the `OnboardingStep` enum; `OnboardingStep.sequence()`
@@ -286,9 +290,11 @@ CI must be green before merging. It does not replace device tests.
   (`OverlayPolicyTest`), protection readiness and session warnings
   (`ProtectionStatusTest`), emergency countdown, puck taps including taps during
   first-run setup (`PuckTapHandlerTest`), puck tokens (`PuckTokenTest`), UI
-  state, session invariants.
+  state, session rules (`FocusSessionTest`) and the session lifecycle against
+  in-memory ports (`SessionRuntimeCoordinatorTest`) and on real
+  SharedPreferences (`SessionLifecycleTest`).
 - **Project rules** (`ProjectRulesTest`) read the source tree and fail on
-  package-boundary violations, `SessionRepository` mutations outside
+  package-boundary violations, session writes (`save`, `clear`) outside
   `SessionRuntimeCoordinator`, an `INTERNET` permission in any manifest and
   backup or device-transfer rules that do not exclude every data domain.
 - **Offline build check:** every build verifies the merged manifest of its

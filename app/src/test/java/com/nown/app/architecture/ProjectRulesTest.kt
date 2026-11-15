@@ -171,7 +171,7 @@ class ProjectRulesTest {
         )
 
         const val SESSION_COORDINATOR = "session/SessionRuntimeCoordinator.kt"
-        val SESSION_MUTATION = Regex("""\b[sS]essionRepository\??\.(start|finish|finishExpired|emergencyUnlock)\(""")
+        val SESSION_MUTATION = Regex("""\b[sS]ession(?:Repository|Store)\??\.(save|clear)\(""")
 
         const val NETWORK_PERMISSION = "android.permission.INTERNET"
 

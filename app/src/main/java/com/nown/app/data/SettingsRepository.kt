@@ -1,5 +1,7 @@
 package com.nown.app.data
 
+import com.nown.app.domain.model.FocusSession
+
 class SettingsRepository(private val dataSource: PreferencesDataSource) {
     fun selectedPackages(): Set<String> = dataSource.stringSet(PreferenceKeys.SELECTED_PACKAGES)
 
@@ -10,7 +12,10 @@ class SettingsRepository(private val dataSource: PreferencesDataSource) {
     fun defaultDurationMinutes(): Int = dataSource.int(PreferenceKeys.DEFAULT_DURATION_MINUTES, 60)
 
     fun setDefaultDurationMinutes(minutes: Int) {
-        dataSource.putInt(PreferenceKeys.DEFAULT_DURATION_MINUTES, minutes.coerceIn(1, MAX_MINUTES))
+        dataSource.putInt(
+            PreferenceKeys.DEFAULT_DURATION_MINUTES,
+            minutes.coerceIn(FocusSession.MIN_DURATION_MINUTES, FocusSession.MAX_DURATION_MINUTES),
+        )
     }
 
     fun onboardingCompleted(): Boolean = dataSource.boolean(PreferenceKeys.ONBOARDING_COMPLETED)
@@ -23,9 +28,5 @@ class SettingsRepository(private val dataSource: PreferencesDataSource) {
 
     fun setHyperOsAutostartConfirmed(confirmed: Boolean) {
         dataSource.putBoolean(PreferenceKeys.HYPEROS_AUTOSTART_CONFIRMED, confirmed)
-    }
-
-    companion object {
-        const val MAX_MINUTES = 7 * 24 * 60
     }
 }
