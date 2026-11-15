@@ -269,6 +269,9 @@ CI must be green before merging. It does not replace device tests.
   (`ProtectionStatusTest`), emergency countdown, puck taps including taps during
   first-run setup (`PuckTapHandlerTest`), puck tokens (`PuckTokenTest`), UI
   state, session invariants.
+- **Project rules** (`ProjectRulesTest`) read the source tree and fail on
+  package-boundary violations, `SessionRepository` mutations outside
+  `SessionRuntimeCoordinator` and an `INTERNET` permission in any manifest.
 - **Device regression:** [REGRESSION_TESTS.md](REGRESSION_TESTS.md) is the
   checklist. The Xiaomi/HyperOS device is the hardware baseline; run the quick
   smoke test before merging anything that touches session start, NFC, blocking,
