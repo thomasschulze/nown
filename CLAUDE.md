@@ -51,9 +51,19 @@ Xiaomi / HyperOS is the primary hardware target.
 8. Nown stays offline: no `INTERNET` permission, analytics, crash upload or
    cloud backup.
 
+Some of these rules are checked mechanically. `ProjectRulesTest` fails CI on
+package-boundary violations, direct `SessionRepository` mutations (rule 6) and
+an `INTERNET` permission (rule 8). For Claude Code, `.claude/settings.json`
+runs `.claude/hooks/guard_edits.py` (needs `python3`) before every edit: it
+denies adding `INTERNET` and asks before edits to the code covered by rules 1
+and 2. Extend both when a new rule can be checked mechanically.
+
 ## Build and test
 
-- JDK 17, Android SDK `android-37.0`, Build Tools `37.0.0`, Gradle 9.8.1.
+- Android SDK `android-37.0`, Build Tools `37.0.0`, Gradle 9.8.1 (`./gradlew`).
+  Code targets Java 17; the Gradle daemon runs on JDK 25
+  (`gradle/gradle-daemon-jvm.properties`) and Gradle downloads it from
+  `api.foojay.io` when no local JDK 25 is found.
 - Same checks as CI:
 
   ```sh
@@ -64,9 +74,12 @@ Xiaomi / HyperOS is the primary hardware target.
   "Android E2E" workflow on an emulator (`gradle connectedDebugAndroidTest`).
   Keep them few and robust: grant permissions via shell, start sessions through
   the coordinator, assert on Nown's own overlay window.
-- Cloud/agent environments often have no Android SDK, and the Gradle toolchain
-  download may be blocked. Then rely on CI and say so explicitly. Never claim a
-  build or test passed that you did not see pass.
+- Cloud/agent environments need JDK 25 and the Android SDK installed locally
+  (the foojay download is often blocked) and access to Maven Central including
+  `gcp.mirrors.maven.org`, where it redirects Robolectric. Without that host
+  `assemble*` still works, but `testDebugUnitTest` and `lintDebug` fail to
+  resolve dependencies. Where a check cannot run, rely on CI and say so
+  explicitly. Never claim a build or test passed that you did not see pass.
 - CI artifacts: `nown-debug-apk`, `nown-release-apk` (minified, debug-signed)
   and `nown-release-mapping`.
 - Release signing uses `NOWN_KEYSTORE_FILE`, `NOWN_KEYSTORE_PASSWORD`,
