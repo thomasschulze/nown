@@ -85,6 +85,14 @@ and 2. Extend both when a new rule can be checked mechanically.
   ./gradlew spotlessCheck testDebugUnitTest lintDebug assembleDebug assembleRelease bundleRelease --stacktrace
   ```
 
+- While iterating, run only the tests a change touches; a filtered run takes
+  seconds. Run the full command above before pushing.
+
+  ```sh
+  ./gradlew testDebugUnitTest --tests "com.nown.app.nfc.PuckTokenTest"    # one class
+  ./gradlew testDebugUnitTest --tests "*OverlayPolicyTest*foreground*"    # matching test names
+  ```
+
 - Instrumented E2E tests live in `app/src/androidTest` and run in the separate
   "Android E2E" workflow on an emulator (`./gradlew connectedDebugAndroidTest`).
   Keep them few and robust: grant permissions via shell, start sessions through
