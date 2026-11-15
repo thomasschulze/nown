@@ -8,6 +8,5 @@ import android.content.Intent
  * the NFC entry point use it instead of naming MainActivity, so they do not
  * depend on the app layer.
  */
-fun Context.mainScreenIntent(): Intent =
-    packageManager.getLaunchIntentForPackage(packageName)
-        ?: Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER).setPackage(packageName)
+fun Context.mainScreenIntent(): Intent = packageManager.getLaunchIntentForPackage(packageName)
+    ?: Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER).setPackage(packageName)

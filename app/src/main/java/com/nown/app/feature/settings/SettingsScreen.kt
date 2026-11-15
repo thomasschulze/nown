@@ -78,14 +78,24 @@ fun SettingsScreen(
                     title = stringResource(R.string.nown_puck_title),
                     status = when {
                         !protection.nfcAvailable -> stringResource(R.string.nfc_unavailable)
+
                         !protection.nfcEnabled -> stringResource(R.string.nfc_disabled)
-                        protection.hasPairedPuck -> stringResource(R.string.puck_paired_fmt, tagDisplayId ?: stringResource(R.string.puck_ready))
+
+                        protection.hasPairedPuck -> stringResource(
+                            R.string.puck_paired_fmt,
+                            tagDisplayId ?: stringResource(R.string.puck_ready),
+                        )
+
                         else -> stringResource(R.string.puck_not_paired)
                     },
                     good = protection.puckReady,
                     supporting = when {
-                        !protection.nfcEnabled && protection.nfcAvailable -> stringResource(R.string.puck_supporting_nfc_off)
+                        !protection.nfcEnabled && protection.nfcAvailable -> stringResource(
+                            R.string.puck_supporting_nfc_off,
+                        )
+
                         protection.hasPairedPuck -> stringResource(R.string.puck_supporting_paired, tagDisplayId ?: "")
+
                         else -> stringResource(R.string.puck_supporting_unpaired)
                     },
                 ) {
@@ -101,7 +111,15 @@ fun SettingsScreen(
                                 onClick = onEnrollTag,
                                 enabled = protection.nfcAvailable && !enrolling,
                             ) {
-                                Text(if (protection.hasPairedPuck) stringResource(R.string.repair_puck_button) else stringResource(R.string.activate_puck_button))
+                                Text(
+                                    if (protection.hasPairedPuck) {
+                                        stringResource(
+                                            R.string.repair_puck_button,
+                                        )
+                                    } else {
+                                        stringResource(R.string.activate_puck_button)
+                                    },
+                                )
                             }
                         }
                     }
@@ -112,24 +130,52 @@ fun SettingsScreen(
             item {
                 SetupStatusCard(
                     title = stringResource(R.string.app_detection_title),
-                    status = if (protection.accessibilityEnabled) stringResource(R.string.permission_enabled) else stringResource(R.string.action_needed),
+                    status = if (protection.accessibilityEnabled) {
+                        stringResource(
+                            R.string.permission_enabled,
+                        )
+                    } else {
+                        stringResource(R.string.action_needed)
+                    },
                     good = protection.accessibilityEnabled,
                     supporting = stringResource(R.string.presence_guard_settings_desc),
                 ) {
                     OutlinedButton(onClick = onOpenAccessibilitySettings) {
-                        Text(if (protection.accessibilityEnabled) stringResource(R.string.open_accessibility_settings) else stringResource(R.string.enable_presence_guard))
+                        Text(
+                            if (protection.accessibilityEnabled) {
+                                stringResource(
+                                    R.string.open_accessibility_settings,
+                                )
+                            } else {
+                                stringResource(R.string.enable_presence_guard)
+                            },
+                        )
                     }
                 }
             }
             item {
                 SetupStatusCard(
                     title = stringResource(R.string.usage_access_title),
-                    status = if (protection.usageAccessGranted) stringResource(R.string.permission_enabled) else stringResource(R.string.action_needed),
+                    status = if (protection.usageAccessGranted) {
+                        stringResource(
+                            R.string.permission_enabled,
+                        )
+                    } else {
+                        stringResource(R.string.action_needed)
+                    },
                     good = protection.usageAccessGranted,
                     supporting = stringResource(R.string.usage_access_supporting),
                 ) {
                     OutlinedButton(onClick = onOpenUsageAccessSettings) {
-                        Text(if (protection.usageAccessGranted) stringResource(R.string.open_usage_access_settings) else stringResource(R.string.enable_usage_access))
+                        Text(
+                            if (protection.usageAccessGranted) {
+                                stringResource(
+                                    R.string.open_usage_access_settings,
+                                )
+                            } else {
+                                stringResource(R.string.enable_usage_access)
+                            },
+                        )
                     }
                 }
             }
@@ -159,8 +205,11 @@ fun SettingsScreen(
                             stringResource(
                                 R.string.device_battery_status_fmt,
                                 stringResource(
-                                    if (protection.batteryUnrestricted) R.string.device_status_verified
-                                    else R.string.action_needed,
+                                    if (protection.batteryUnrestricted) {
+                                        R.string.device_status_verified
+                                    } else {
+                                        R.string.action_needed
+                                    },
                                 ),
                             ),
                             color = if (protection.batteryUnrestricted) NownMuted else NownOrange,
@@ -173,8 +222,11 @@ fun SettingsScreen(
                             stringResource(
                                 R.string.device_autostart_status_fmt,
                                 stringResource(
-                                    if (protection.hyperOsAutostartConfirmed) R.string.device_status_confirmed
-                                    else R.string.action_needed,
+                                    if (protection.hyperOsAutostartConfirmed) {
+                                        R.string.device_status_confirmed
+                                    } else {
+                                        R.string.action_needed
+                                    },
                                 ),
                             ),
                             color = if (protection.hyperOsAutostartConfirmed) NownMuted else NownOrange,

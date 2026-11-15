@@ -1,12 +1,12 @@
 package com.nown.app.nfc
 
+import java.security.MessageDigest
+import java.util.Base64
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import java.security.MessageDigest
-import java.util.Base64
 
 class PuckTokenTest {
     private val token = ByteArray(PuckToken.SIZE_BYTES) { it.toByte() }

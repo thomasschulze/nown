@@ -20,11 +20,7 @@ private fun unusedAppRestrictionsStatusText(state: UnusedAppRestrictionsState): 
 }
 
 @Composable
-fun UnusedAppRestrictionsCard(
-    state: UnusedAppRestrictionsState,
-    onOpenSettings: () -> Unit,
-    onRetry: () -> Unit,
-) {
+fun UnusedAppRestrictionsCard(state: UnusedAppRestrictionsState, onOpenSettings: () -> Unit, onRetry: () -> Unit) {
     if (state == UnusedAppRestrictionsState.UNAVAILABLE) return
     SetupStatusCard(
         title = stringResource(R.string.unused_app_title),
@@ -36,7 +32,17 @@ fun UnusedAppRestrictionsCard(
             onClick = if (state == UnusedAppRestrictionsState.ERROR) onRetry else onOpenSettings,
             enabled = state != UnusedAppRestrictionsState.CHECKING,
         ) {
-            Text(stringResource(if (state == UnusedAppRestrictionsState.ERROR) R.string.unused_app_retry else R.string.unused_app_open_settings))
+            Text(
+                stringResource(
+                    if (state ==
+                        UnusedAppRestrictionsState.ERROR
+                    ) {
+                        R.string.unused_app_retry
+                    } else {
+                        R.string.unused_app_open_settings
+                    },
+                ),
+            )
         }
     }
 }

@@ -12,10 +12,10 @@ import com.nown.app.core.ui.NownTheme
 import com.nown.app.domain.model.FocusSession
 import com.nown.app.testing.ComposeUiTest
 import com.nown.app.testing.protectionStatus
+import java.time.Duration
 import org.junit.Assert.assertEquals
 import org.junit.Test
 import org.robolectric.shadows.ShadowSystemClock
-import java.time.Duration
 
 /**
  * The emergency exit ends a session without the puck, so it must stay deliberate:

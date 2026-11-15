@@ -14,8 +14,7 @@ import java.util.Base64
 object PuckToken {
     const val SIZE_BYTES = 32
 
-    fun generate(random: SecureRandom = SecureRandom()): ByteArray =
-        ByteArray(SIZE_BYTES).also(random::nextBytes)
+    fun generate(random: SecureRandom = SecureRandom()): ByteArray = ByteArray(SIZE_BYTES).also(random::nextBytes)
 
     fun hash(token: ByteArray): ByteArray = MessageDigest.getInstance("SHA-256").digest(token)
 
@@ -30,11 +29,10 @@ object PuckToken {
     }
 
     /** Short, stable label for a paired puck, e.g. "NW-3FA2-09C1". */
-    fun displayId(hash: ByteArray): String =
-        "NW-%02X%02X-%02X%02X".format(
-            hash[0].toInt() and 0xFF,
-            hash[1].toInt() and 0xFF,
-            hash[2].toInt() and 0xFF,
-            hash[3].toInt() and 0xFF,
-        )
+    fun displayId(hash: ByteArray): String = "NW-%02X%02X-%02X%02X".format(
+        hash[0].toInt() and 0xFF,
+        hash[1].toInt() and 0xFF,
+        hash[2].toInt() and 0xFF,
+        hash[3].toInt() and 0xFF,
+    )
 }

@@ -28,10 +28,7 @@ enum class NownDialog {
  * dialogs intentionally do not, so an old start/end confirmation is never
  * replayed after recreation or process restoration.
  */
-class NownUiState(
-    initialScreen: NownScreen,
-    initialOnboardingStep: OnboardingStep = OnboardingStep.INTRO,
-) {
+class NownUiState(initialScreen: NownScreen, initialOnboardingStep: OnboardingStep = OnboardingStep.INTRO) {
     var screen by mutableStateOf(initialScreen)
         private set
 
