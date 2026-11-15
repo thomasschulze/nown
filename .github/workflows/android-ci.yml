@@ -40,16 +40,20 @@ jobs:
       - name: Install Android API 37
         run: sdkmanager --channel=3 --install "platforms;android-37.0" "build-tools;37.0.0"
 
-      - name: Set up Gradle 9.8.1
+      # The Gradle version comes from the wrapper (gradle-wrapper.properties,
+      # pinned with distributionSha256Sum), so CI runs exactly what agents and
+      # developers run locally. setup-gradle checks the wrapper JAR against
+      # Gradle's published checksums.
+      - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v6
         with:
-          gradle-version: "9.8.1"
+          validate-wrappers: true
           # v6 defaults to a proprietary hosted cache; keep the open-source
           # actions/cache-based provider that v4 used.
           cache-provider: basic
 
       - name: Run format check, unit tests, lint, debug build and minified release build
-        run: gradle spotlessCheck testDebugUnitTest lintDebug assembleDebug assembleRelease bundleRelease --stacktrace
+        run: ./gradlew spotlessCheck testDebugUnitTest lintDebug assembleDebug assembleRelease bundleRelease --stacktrace
 
       - name: Upload debug APK
         uses: actions/upload-artifact@v7

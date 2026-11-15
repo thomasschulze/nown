@@ -12,6 +12,6 @@ Short version:
   timings without a reproducible bug, session changes only through
   `SessionRuntimeCoordinator`, and Nown stays offline (no `INTERNET`).
 - Format with `./gradlew spotlessApply` before committing.
-- CI checks: `spotlessCheck testDebugUnitTest lintDebug assembleDebug
+- CI checks: `./gradlew spotlessCheck testDebugUnitTest lintDebug assembleDebug
   assembleRelease bundleRelease`. Where a check cannot run in your environment,
   say so; never claim a result you did not see.
