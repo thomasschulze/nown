@@ -3,6 +3,7 @@ package com.nown.app.nfc
 import java.security.MessageDigest
 import java.security.SecureRandom
 import java.util.Base64
+import java.util.Locale
 
 /**
  * Pure rules for the secret written to a puck: generating it, storing only its
@@ -28,8 +29,12 @@ object PuckToken {
         return MessageDigest.isEqual(expected, hash(token))
     }
 
-    /** Short, stable label for a paired puck, e.g. "NW-3FA2-09C1". */
+    /**
+     * Short, stable label for a paired puck, e.g. "NW-3FA2-09C1". It is stored
+     * and compared, so it is formatted independently of the device language.
+     */
     fun displayId(hash: ByteArray): String = "NW-%02X%02X-%02X%02X".format(
+        Locale.ROOT,
         hash[0].toInt() and 0xFF,
         hash[1].toInt() and 0xFF,
         hash[2].toInt() and 0xFF,
