@@ -215,8 +215,12 @@ channel 3 and pins Gradle **9.8.1**, matching
 Run the CI checks locally:
 
 ```sh
-gradle testDebugUnitTest lintDebug assembleDebug assembleRelease bundleRelease --stacktrace
+gradle spotlessCheck testDebugUnitTest lintDebug assembleDebug assembleRelease bundleRelease --stacktrace
 ```
+
+Kotlin code and Gradle scripts are formatted with ktlint through Spotless; the
+rules live in `.editorconfig`. `./gradlew spotlessApply` fixes formatting.
+Android Lint treats warnings as errors.
 
 The repository tracks the wrapper scripts, properties and the Gradle 9.4.1
 wrapper launcher JAR (`gradle/wrapper/gradle-wrapper.jar`), which runs the

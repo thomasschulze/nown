@@ -48,8 +48,8 @@ jobs:
           # actions/cache-based provider that v4 used.
           cache-provider: basic
 
-      - name: Run unit tests, lint, debug build and minified release build
-        run: gradle testDebugUnitTest lintDebug assembleDebug assembleRelease bundleRelease --stacktrace
+      - name: Run format check, unit tests, lint, debug build and minified release build
+        run: gradle spotlessCheck testDebugUnitTest lintDebug assembleDebug assembleRelease bundleRelease --stacktrace
 
       - name: Upload debug APK
         uses: actions/upload-artifact@v7

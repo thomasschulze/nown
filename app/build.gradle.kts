@@ -61,6 +61,13 @@ android {
         unitTests.all { it.jvmArgs("--enable-native-access=ALL-UNNAMED") }
     }
 
+    lint {
+        // Lint is clean; keep it that way. New warnings fail lintDebug and the
+        // release build's lintVital check instead of piling up unnoticed.
+        warningsAsErrors = true
+        abortOnError = true
+    }
+
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17

@@ -82,7 +82,7 @@ and 2. Extend both when a new rule can be checked mechanically.
 - Same checks as CI:
 
   ```sh
-  gradle testDebugUnitTest lintDebug assembleDebug assembleRelease bundleRelease --stacktrace
+  gradle spotlessCheck testDebugUnitTest lintDebug assembleDebug assembleRelease bundleRelease --stacktrace
   ```
 
 - Instrumented E2E tests live in `app/src/androidTest` and run in the separate
@@ -126,6 +126,10 @@ and 2. Extend both when a new rule can be checked mechanically.
   (`resolveStartSessionDestination`) list the requirements in the same order.
   Change both together, with their tests.
 - Comments explain *why* (OEM quirks, ordering, timing), not what.
+- Formatting is ktlint through Spotless, configured in `.editorconfig`
+  (Android Studio style, 120 columns, trailing commas). Run
+  `./gradlew spotlessApply` before committing; CI fails on `spotlessCheck`.
+  Android Lint treats warnings as errors.
 
 ## UI conventions
 
