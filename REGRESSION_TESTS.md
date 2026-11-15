@@ -56,6 +56,15 @@ button and puck, active-session warning card, session notification):
 - Let a short session expire while Nown is open and while it is in the
   background: it ends on its own and the dashboard returns.
 
+## No backup or device transfer
+
+- If two devices are available: set up the second one from the first with
+  Android's "Copy apps & data" (and, on Xiaomi, the system's own migration
+  tool). Nown on the new device starts with onboarding, has no paired puck, no
+  selected apps and no HyperOS autostart confirmation, and shows no active
+  session. Note which migration tool was used: vendor tools may bypass
+  Android's extraction rules.
+
 ## Package boundaries and session ownership
 
 - Settings and dashboard still show Presence Guard as enabled after it was
