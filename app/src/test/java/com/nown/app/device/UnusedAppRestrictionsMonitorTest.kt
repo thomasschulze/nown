@@ -79,8 +79,9 @@ class UnusedAppRestrictionsMonitorTest {
         var reply: ((UnusedAppRestrictionsState) -> Unit)? = null
         val monitor = UnusedAppRestrictionsMonitor { reply = it }
         monitor.refresh()
-        reply!!(UnusedAppRestrictionsState.ENABLED)
-        reply!!(UnusedAppRestrictionsState.DISABLED)
+        val callback = checkNotNull(reply)
+        callback(UnusedAppRestrictionsState.ENABLED)
+        callback(UnusedAppRestrictionsState.DISABLED)
         assertEquals(UnusedAppRestrictionsState.ENABLED, monitor.state.value)
     }
 }
