@@ -75,7 +75,7 @@ and 2. Extend both when a new rule can be checked mechanically.
 
 ## Build and test
 
-- Android SDK `android-37.0`, Build Tools `37.0.0`, Gradle 9.8.1 (`./gradlew`).
+- Android SDK `android-37.0`, Build Tools `37.0.0`, Gradle 9.9.1 (`./gradlew`).
   Code targets Java 17; the Gradle daemon runs on JDK 25
   (`gradle/gradle-daemon-jvm.properties`) and Gradle downloads it from
   `api.foojay.io` when no local JDK 25 is found.
