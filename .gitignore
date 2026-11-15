@@ -6,3 +6,10 @@ app/build/
 *.iml
 .DS_Store
 .artifacts/
+
+# Signing material: release signing reads NOWN_KEYSTORE_* from the
+# environment, so keystores and their passwords never belong in the repo.
+*.jks
+*.keystore
+*.p12
+keystore.properties

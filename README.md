@@ -204,9 +204,13 @@ palette regardless of the system theme.
 
 ## Build
 
-Use JDK 17 and Android SDK platform `android-37.0` with Build Tools `37.0.0`.
-CI installs the platform through SDK Manager channel 3 and pins Gradle
-**9.8.1**, matching `gradle/wrapper/gradle-wrapper.properties`.
+Use Android SDK platform `android-37.0` with Build Tools `37.0.0`. The code
+targets Java 17. The Gradle daemon runs on JDK 25
+(`gradle/gradle-daemon-jvm.properties`); when no local JDK 25 is found, Gradle
+downloads one from `api.foojay.io`. CI starts Gradle with JDK 17 and lets it
+provision JDK 25 this way. CI installs the platform through SDK Manager
+channel 3 and pins Gradle **9.8.1**, matching
+`gradle/wrapper/gradle-wrapper.properties`.
 
 Run the CI checks locally:
 
@@ -214,11 +218,12 @@ Run the CI checks locally:
 gradle testDebugUnitTest lintDebug assembleDebug assembleRelease bundleRelease --stacktrace
 ```
 
-The repository contains wrapper scripts and properties but does not track
-`gradle-wrapper.jar`. On first use, the scripts download the official Gradle
-9.4.1 wrapper launcher JAR, which then uses the Gradle 9.8.1 distribution. This
-needs network access and curl or wget on Unix, or PowerShell on Windows. On
-Unix, invoke `sh ./gradlew`; on Windows, `gradlew.bat`.
+The repository tracks the wrapper scripts, properties and the Gradle 9.4.1
+wrapper launcher JAR (`gradle/wrapper/gradle-wrapper.jar`), which runs the
+Gradle 9.8.1 distribution. If the JAR is missing, the scripts download the
+official one first; that needs network access and curl or wget on Unix, or
+PowerShell on Windows. On Unix, invoke `sh ./gradlew`; on Windows,
+`gradlew.bat`.
 
 Plugin and library versions live in `gradle/libs.versions.toml`. The Kotlin
 Gradle plugin and the Compose compiler plugin share one version entry.
@@ -289,7 +294,8 @@ CI must be green before merging. It does not replace device tests.
 
 Work goes through feature branch → pull request → CI → review → device test →
 merge. Repository conventions for contributors and coding agents are in
-[CLAUDE.md](CLAUDE.md); new pull requests start from
+[CLAUDE.md](CLAUDE.md) ([AGENTS.md](AGENTS.md) points other coding agents
+there); new pull requests start from
 [the PR template](.github/pull_request_template.md). Notable changes per version
 are in [CHANGELOG.md](CHANGELOG.md).
 
