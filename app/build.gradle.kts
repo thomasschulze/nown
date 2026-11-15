@@ -66,6 +66,11 @@ android {
         // release build's lintVital check instead of piling up unnoticed.
         warningsAsErrors = true
         abortOnError = true
+        // These checks look up the newest Gradle, AGP and library releases online,
+        // so their result changes whenever something is published, not when the
+        // code changes. They stay in the report but never fail the build;
+        // version bumps are deliberate changes.
+        informational += setOf("AndroidGradlePluginVersion", "GradleDependency", "NewerVersionAvailable")
     }
 
     compileOptions {
