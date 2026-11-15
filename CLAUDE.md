@@ -48,12 +48,15 @@ Xiaomi / HyperOS is the primary hardware target.
 7. UI requests from NFC travel as typed `Intent` extras, never via
    SharedPreferences. Before first-run setup is complete a puck tap only brings
    Nown to the front (`PuckTapResult.OpenSetup`).
-8. Nown stays offline: no `INTERNET` permission, analytics, crash upload or
-   cloud backup.
+8. Nown stays offline and on the device: no `INTERNET` permission, analytics,
+   crash upload, cloud backup or device-to-device transfer of app data
+   (`android:allowBackup="false"`, plus `res/xml/data_extraction_rules.xml`
+   for Android 12+ and `res/xml/backup_rules.xml` for older versions, both
+   excluding every data domain).
 
 Some of these rules are checked mechanically. `ProjectRulesTest` fails CI on
-package-boundary violations, direct `SessionRepository` mutations (rule 6) and
-an `INTERNET` permission (rule 8). For Claude Code, `.claude/settings.json`
+package-boundary violations, direct `SessionRepository` mutations (rule 6), an
+`INTERNET` permission and backup or transfer rules that let data out (rule 8). For Claude Code, `.claude/settings.json`
 runs `.claude/hooks/guard_edits.py` (needs `python3`) before every edit: it
 denies adding `INTERNET` and asks before edits to the code covered by rules 1
 and 2. Extend both when a new rule can be checked mechanically.

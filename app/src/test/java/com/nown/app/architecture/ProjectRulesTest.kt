@@ -1,9 +1,13 @@
 package com.nown.app.architecture
 
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Assert.fail
 import org.junit.Test
+import org.w3c.dom.Document
+import org.w3c.dom.Element
 import java.io.File
+import javax.xml.parsers.DocumentBuilderFactory
 
 /**
  * Guards hard rules from CLAUDE.md that the compiler cannot see. The checks
@@ -67,6 +71,53 @@ class ProjectRulesTest {
         assertNone("Nown stays offline: no $NETWORK_PERMISSION (CLAUDE.md hard rule 8)", violations)
     }
 
+    @Test
+    fun `no app data leaves the device through backup or device transfer`() {
+        val manifest = parseXml(File(SOURCE_SETS, "main/AndroidManifest.xml"))
+        val application = manifest.getElementsByTagName("application").item(0) as Element
+        assertEquals("allowBackup (hard rule 8)", "false", application.getAttribute("android:allowBackup"))
+        assertEquals(
+            "dataExtractionRules (hard rule 8)",
+            "@xml/$EXTRACTION_RULES",
+            application.getAttribute("android:dataExtractionRules"),
+        )
+        assertEquals(
+            "fullBackupContent (hard rule 8)",
+            "@xml/$LEGACY_BACKUP_RULES",
+            application.getAttribute("android:fullBackupContent"),
+        )
+
+        // Android 12+: one section each for cloud backup and device transfer.
+        val rules = parseXml(File(SOURCE_SETS, "main/res/xml/$EXTRACTION_RULES.xml"))
+        for (section in listOf("cloud-backup", "device-transfer")) {
+            val element = requireNotNull(rules.getElementsByTagName(section).item(0) as Element?) {
+                "$EXTRACTION_RULES.xml has no <$section> section"
+            }
+            assertExcludesEverything("$EXTRACTION_RULES.xml <$section>", element)
+        }
+
+        // Android 8 to 11: the root element itself holds the rules.
+        val legacy = parseXml(File(SOURCE_SETS, "main/res/xml/$LEGACY_BACKUP_RULES.xml"))
+        assertExcludesEverything("$LEGACY_BACKUP_RULES.xml", legacy.documentElement)
+    }
+
+    private fun assertExcludesEverything(where: String, rules: Element) {
+        assertEquals("$where must not include anything", 0, rules.getElementsByTagName("include").length)
+
+        val excludes = rules.getElementsByTagName("exclude")
+        val excludedDomains = (0 until excludes.length)
+            .map { excludes.item(it) as Element }
+            .filter { it.getAttribute("path") == "." }
+            .map { it.getAttribute("domain") }
+            .toSet()
+        assertEquals("$where must exclude every domain", emptySet<String>(), ALL_DATA_DOMAINS - excludedDomains)
+    }
+
+    private fun parseXml(file: File): Document {
+        assertTrue("Not found: ${file.absolutePath}", file.isFile)
+        return DocumentBuilderFactory.newInstance().newDocumentBuilder().parse(file)
+    }
+
     private data class SourceFile(val relativePath: String, val lines: List<String>) {
         /** References to [pkg] itself (e.g. a wildcard import) or anything inside it. */
         fun referencesTo(pkg: String): List<Violation> =
@@ -125,6 +176,13 @@ class ProjectRulesTest {
         val SESSION_MUTATION = Regex("""\b[sS]essionRepository\??\.(start|finish|finishExpired|emergencyUnlock)\(""")
 
         const val NETWORK_PERMISSION = "android.permission.INTERNET"
+
+        const val EXTRACTION_RULES = "data_extraction_rules"
+        const val LEGACY_BACKUP_RULES = "backup_rules"
+        val ALL_DATA_DOMAINS = setOf(
+            "root", "file", "database", "sharedpref", "external",
+            "device_root", "device_file", "device_database", "device_sharedpref",
+        )
 
         // Fully qualified names in imports and in code.
         val REFERENCE = Regex("""\bcom\.nown\.app(\.\w+)+""")

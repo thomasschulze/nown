@@ -6,8 +6,8 @@ always through the same confirmation flow. During a session, a puck tap opens
 the early-end confirmation, even when the block overlay of a paused app is on
 screen.
 
-Everything runs on the device. Nown has no network access, no analytics and no
-cloud backup.
+Everything runs on the device. Nown has no network access, no analytics, no
+cloud backup and no transfer of its data when moving to a new phone.
 
 - Version **1.18** (versionCode 23), `com.nown.app`
 - minSdk 26, targetSdk / compileSdk 37
@@ -271,7 +271,8 @@ CI must be green before merging. It does not replace device tests.
   state, session invariants.
 - **Project rules** (`ProjectRulesTest`) read the source tree and fail on
   package-boundary violations, `SessionRepository` mutations outside
-  `SessionRuntimeCoordinator` and an `INTERNET` permission in any manifest.
+  `SessionRuntimeCoordinator`, an `INTERNET` permission in any manifest and
+  backup or device-transfer rules that do not exclude every data domain.
 - **Device regression:** [REGRESSION_TESTS.md](REGRESSION_TESTS.md) is the
   checklist. The Xiaomi/HyperOS device is the hardware baseline; run the quick
   smoke test before merging anything that touches session start, NFC, blocking,
