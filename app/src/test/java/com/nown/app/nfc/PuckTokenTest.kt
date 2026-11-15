@@ -2,6 +2,7 @@ package com.nown.app.nfc
 
 import java.security.MessageDigest
 import java.util.Base64
+import java.util.Locale
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
@@ -65,11 +66,32 @@ class PuckTokenTest {
     }
 
     @Test
+    fun `display id does not depend on the device language`() {
+        val hash = byteArrayOf(0x00, 0xFF.toByte(), 0x7F, 0x80.toByte(), 0x11)
+        val original = Locale.getDefault()
+        try {
+            for (language in listOf("ar", "tr", "hi")) {
+                Locale.setDefault(Locale.forLanguageTag(language))
+                assertEquals(language, "NW-00FF-7F80", PuckToken.displayId(hash))
+            }
+        } finally {
+            Locale.setDefault(original)
+        }
+    }
+
+    @Test
     fun `display id matches the format earlier versions stored`() {
         val hash = PuckToken.hash(token)
         // Same pattern and arguments as the former string resource
         // NW-%1$02X%2$02X-%3$02X%4$02X with the raw hash bytes.
-        val legacy = String.format("NW-%1\$02X%2\$02X-%3\$02X%4\$02X", hash[0], hash[1], hash[2], hash[3])
+        val legacy = String.format(
+            Locale.ROOT,
+            "NW-%1\$02X%2\$02X-%3\$02X%4\$02X",
+            hash[0],
+            hash[1],
+            hash[2],
+            hash[3],
+        )
 
         assertEquals(legacy, PuckToken.displayId(hash))
         assertNotEquals("", legacy)

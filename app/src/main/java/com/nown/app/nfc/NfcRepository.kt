@@ -61,8 +61,10 @@ class NfcRepository(context: Context, private val dataSource: PreferencesDataSou
                 putString(PreferenceKeys.NFC_TAG_DISPLAY_ID, displayId)
             }
             EnrollResult.Success(displayId)
-        } catch (t: Throwable) {
-            EnrollResult.Failed(t.message ?: t.javaClass.simpleName)
+        } catch (e: Exception) {
+            // Tag I/O fails in many ways (lost tag, format, security, OEM stacks);
+            // all are Exceptions. Errors such as OutOfMemoryError are not swallowed.
+            EnrollResult.Failed(e.message ?: e.javaClass.simpleName)
         }
     }
 
