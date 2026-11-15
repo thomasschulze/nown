@@ -19,11 +19,17 @@ Xiaomi / HyperOS is the primary hardware target.
 - Flow: branch → PR → CI green → review → device test on Xiaomi/HyperOS → merge.
   The repository owner merges after the device test unless they explicitly ask
   otherwise.
-- PR descriptions use the sections **Problem**, **Changes**, **Validation**
-  (plus **Not included** where useful), in English. State exactly what CI
-  checked and what still needs a device test.
+- PR descriptions follow `.github/pull_request_template.md`: the sections
+  **Problem**, **Changes**, **Validation** (plus **Not included** where useful),
+  in English, and its checklist. State exactly what CI checked and what still
+  needs a device test.
 - Commit messages: imperative English subject (≤ 72 chars), body explains why.
-- Do not put model names or IDs into commits, PRs, code or docs.
+- Claude Code skills in `.claude/skills`: `/new-screen` for new screens and
+  cards, `/device-checklist` for the device-test part of a PR description.
+  Keep them in step with this file when conventions change.
+- Do not put model names or IDs, or links to Claude sessions (no
+  `Claude-Session:` trailers or `claude.ai/code/session_…` URLs), into commits,
+  PRs, code or docs.
 
 ## Hard rules
 
@@ -33,31 +39,56 @@ Xiaomi / HyperOS is the primary hardware target.
    blocker, not into its timing.
 2. A change to `OverlayPolicyTest` expectations is a **behaviour change** of the
    blocking engine and needs the full device checklist.
-3. "Keep Nown ready" (unused-app restrictions) is optional. It must never block
-   onboarding, session start or session end, and a greyed-out system switch is
-   never treated as a granted exemption.
+3. "Keep Nown ready" (unused-app restrictions) and notifications are optional.
+   They must never block onboarding, session start or session end. A
+   greyed-out system switch is never treated as a granted exemption.
 4. HyperOS autostart has no read API: it is a user confirmation, reset whenever
-   the autostart screen is opened from Nown.
+   the autostart screen is opened from Nown. The HyperOS step comes before
+   Presence Guard: without autostart HyperOS stops the accessibility service on
+   swipe-away while Android still lists it as on.
 5. Readiness rules (permissions, NFC, HyperOS, session warning priority) live
    only in `ProtectionStatus`. Never recombine the raw flags elsewhere; read a
    status through `ProtectionStatusReader` and pass it to screens.
-6. UI requests from NFC travel as typed `Intent` extras, never via
-   SharedPreferences.
-7. Nown stays offline: no `INTERNET` permission, analytics, crash upload or
-   cloud backup.
+6. Session changes (start, finish, expiry, emergency unlock) go only through
+   `SessionRuntimeCoordinator`, never through `SessionRepository` directly.
+7. UI requests from NFC travel as typed `Intent` extras, never via
+   SharedPreferences. Before first-run setup is complete a puck tap only brings
+   Nown to the front (`PuckTapResult.OpenSetup`).
+8. Nown stays offline and on the device: no `INTERNET` permission, analytics,
+   crash upload, cloud backup or device-to-device transfer of app data
+   (`android:allowBackup="false"`, plus `res/xml/data_extraction_rules.xml`
+   for Android 12+ and `res/xml/backup_rules.xml` for older versions, both
+   excluding every data domain).
+
+Some of these rules are checked mechanically. `ProjectRulesTest` fails CI on
+package-boundary violations, direct `SessionRepository` mutations (rule 6), an
+`INTERNET` permission and backup or transfer rules that let data out (rule 8). For Claude Code, `.claude/settings.json`
+runs `.claude/hooks/guard_edits.py` (needs `python3`) before every edit: it
+denies adding `INTERNET` and asks before edits to the code covered by rules 1
+and 2. Extend both when a new rule can be checked mechanically.
 
 ## Build and test
 
-- JDK 17, Android SDK `android-37.0`, Build Tools `37.0.0`, Gradle 9.8.1.
+- Android SDK `android-37.0`, Build Tools `37.0.0`, Gradle 9.8.1 (`./gradlew`).
+  Code targets Java 17; the Gradle daemon runs on JDK 25
+  (`gradle/gradle-daemon-jvm.properties`) and Gradle downloads it from
+  `api.foojay.io` when no local JDK 25 is found.
 - Same checks as CI:
 
   ```sh
   gradle testDebugUnitTest lintDebug assembleDebug assembleRelease bundleRelease --stacktrace
   ```
 
-- Cloud/agent environments often have no Android SDK, and the Gradle toolchain
-  download may be blocked. Then rely on CI and say so explicitly. Never claim a
-  build or test passed that you did not see pass.
+- Instrumented E2E tests live in `app/src/androidTest` and run in the separate
+  "Android E2E" workflow on an emulator (`gradle connectedDebugAndroidTest`).
+  Keep them few and robust: grant permissions via shell, start sessions through
+  the coordinator, assert on Nown's own overlay window.
+- Cloud/agent environments need JDK 25 and the Android SDK installed locally
+  (the foojay download is often blocked) and access to Maven Central including
+  `gcp.mirrors.maven.org`, where it redirects Robolectric. Without that host
+  `assemble*` still works, but `testDebugUnitTest` and `lintDebug` fail to
+  resolve dependencies. Where a check cannot run, rely on CI and say so
+  explicitly. Never claim a build or test passed that you did not see pass.
 - CI artifacts: `nown-debug-apk`, `nown-release-apk` (minified, test-signed)
   and `nown-release-mapping`. With the secrets `NOWN_TEST_KEYSTORE_BASE64` and
   `NOWN_TEST_KEYSTORE_PASSWORD`, CI signs both APKs with a stable test key so
@@ -70,13 +101,26 @@ Xiaomi / HyperOS is the primary hardware target.
 
 - **Testable logic is pure Kotlin.** Extract decisions from Android classes into
   small functions or classes with typed results (see `OverlayPolicy`,
-  `ProtectionStatus`, `PuckTapHandler`, `StartSessionFlow`) and unit-test them.
+  `ProtectionStatus`, `PuckTapHandler`, `PuckToken`, `StartSessionFlow`) and
+  unit-test them. Results carry data, not UI text; screens map them to strings.
   Before refactoring untested behaviour, pin it with characterization tests.
+- **Screens get Compose UI tests.** Extend `ComposeUiTest` (Robolectric, runs in
+  `testDebugUnitTest`), build inputs with `protectionStatus()` and assert by
+  string resource. Cover the user-visible decisions a change touches; system
+  dialogs, real permissions, overlay, NFC and HyperOS stay device tests.
 - **No main-thread I/O in composition.** Package-manager queries, icon loading
   and other expensive work run on `Dispatchers.IO` (`produceState`,
   `LaunchedEffect` + `withContext`).
 - Dependencies are wired manually in `AppContainer`; keep it that way unless a
-  change is agreed.
+  change is agreed. `AppContainer` is the composition root: lower packages
+  (`core`, `data`, `domain`, `session`, `device`, `blocking`, `nfc`) must not
+  import `app`, and `core` must not import feature or blocking code. Pass
+  concrete details in as parameters or ports instead. The one exception:
+  Android entry points (services, `NfcUnlockActivity`) read the container from
+  `NownApplication`.
+- Onboarding order (`OnboardingStep` / `sequence()`) and start routing
+  (`resolveStartSessionDestination`) list the requirements in the same order.
+  Change both together, with their tests.
 - Comments explain *why* (OEM quirks, ordering, timing), not what.
 
 ## UI conventions

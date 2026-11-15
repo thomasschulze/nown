@@ -1,7 +1,8 @@
 package com.nown.app.domain.usecase
 
-import com.nown.app.domain.model.PendingUiAction
+import com.nown.app.domain.model.OnboardingStep
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Test
 
 class StartSessionFlowTest {
@@ -34,9 +35,9 @@ class StartSessionFlowTest {
     }
 
     @Test
-    fun `missing guard wins over activity and HyperOS requirements`() {
+    fun `missing HyperOS setup wins over guard and activity requirements`() {
         assertEquals(
-            StartSessionDestination.ONBOARDING_GUARD,
+            StartSessionDestination.ONBOARDING_HYPEROS,
             resolveStartSessionDestination(
                 hasSelectedApps = true,
                 accessibilityEnabled = false,
@@ -48,7 +49,21 @@ class StartSessionFlowTest {
     }
 
     @Test
-    fun `missing activity access wins over HyperOS requirement`() {
+    fun `missing guard wins over activity access`() {
+        assertEquals(
+            StartSessionDestination.ONBOARDING_GUARD,
+            resolveStartSessionDestination(
+                hasSelectedApps = true,
+                accessibilityEnabled = false,
+                usageAccessGranted = false,
+                nfcReady = true,
+                hyperosReady = true,
+            ),
+        )
+    }
+
+    @Test
+    fun `missing activity access is the last setup requirement`() {
         assertEquals(
             StartSessionDestination.ONBOARDING_ACTIVITY,
             resolveStartSessionDestination(
@@ -56,13 +71,13 @@ class StartSessionFlowTest {
                 accessibilityEnabled = true,
                 usageAccessGranted = false,
                 nfcReady = true,
-                hyperosReady = false,
+                hyperosReady = true,
             ),
         )
     }
 
     @Test
-    fun `HyperOS setup is required only after common prerequisites are ready`() {
+    fun `HyperOS setup is still required when the permissions are granted`() {
         assertEquals(
             StartSessionDestination.ONBOARDING_HYPEROS,
             resolveStartSessionDestination(
@@ -90,28 +105,12 @@ class StartSessionFlowTest {
     }
 
     @Test
-    fun `onboarding destinations map to the expected screens`() {
-        assertEquals(1, StartSessionDestination.ONBOARDING_PUCK.onboardingScreen())
-        assertEquals(2, StartSessionDestination.ONBOARDING_GUARD.onboardingScreen())
-        assertEquals(3, StartSessionDestination.ONBOARDING_ACTIVITY.onboardingScreen())
-        assertEquals(4, StartSessionDestination.ONBOARDING_HYPEROS.onboardingScreen())
-        assertEquals(null, StartSessionDestination.APP_PICKER.onboardingScreen())
-        assertEquals(null, StartSessionDestination.CONFIRM.onboardingScreen())
-    }
-
-    @Test
-    fun `every start destination maps to the expected pending UI action`() {
-        val expected = mapOf(
-            StartSessionDestination.APP_PICKER to PendingUiAction.APP_PICKER,
-            StartSessionDestination.ONBOARDING_PUCK to PendingUiAction.ONBOARDING_PUCK,
-            StartSessionDestination.ONBOARDING_GUARD to PendingUiAction.ONBOARDING_GUARD,
-            StartSessionDestination.ONBOARDING_ACTIVITY to PendingUiAction.ONBOARDING_ACTIVITY,
-            StartSessionDestination.ONBOARDING_HYPEROS to PendingUiAction.ONBOARDING_HYPEROS,
-            StartSessionDestination.CONFIRM to PendingUiAction.START_CONFIRM,
-        )
-
-        expected.forEach { (destination, action) ->
-            assertEquals(action, destination.pendingUiAction())
-        }
+    fun `onboarding destinations map to the expected steps`() {
+        assertEquals(OnboardingStep.PUCK, StartSessionDestination.ONBOARDING_PUCK.onboardingStep())
+        assertEquals(OnboardingStep.GUARD, StartSessionDestination.ONBOARDING_GUARD.onboardingStep())
+        assertEquals(OnboardingStep.ACTIVITY, StartSessionDestination.ONBOARDING_ACTIVITY.onboardingStep())
+        assertEquals(OnboardingStep.HYPEROS, StartSessionDestination.ONBOARDING_HYPEROS.onboardingStep())
+        assertNull(StartSessionDestination.APP_PICKER.onboardingStep())
+        assertNull(StartSessionDestination.CONFIRM.onboardingStep())
     }
 }

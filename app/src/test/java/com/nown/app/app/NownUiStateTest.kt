@@ -1,8 +1,9 @@
 package com.nown.app.app
 
+import com.nown.app.domain.model.OnboardingStep
 import com.nown.app.domain.model.PendingUiAction
 import com.nown.app.domain.usecase.StartSessionDestination
-import com.nown.app.domain.usecase.onboardingScreen
+import com.nown.app.domain.usecase.onboardingStep
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
@@ -18,7 +19,7 @@ class NownUiStateTest {
 
         state.routeStartDestination(StartSessionDestination.ONBOARDING_HYPEROS)
         assertEquals(NownScreen.ONBOARDING, state.screen)
-        assertEquals(4, state.onboardingStartScreen)
+        assertEquals(OnboardingStep.HYPEROS, state.onboardingStartStep)
         assertNull(state.dialog)
 
         state.routeStartDestination(StartSessionDestination.CONFIRM)
@@ -30,13 +31,13 @@ class NownUiStateTest {
         val state = NownUiState(NownScreen.SETTINGS)
 
         state.consumePendingAction(
-            action = PendingUiAction.START_CONFIRM,
+            action = PendingUiAction.START,
             sessionActive = false,
             currentStartDestination = { StartSessionDestination.ONBOARDING_ACTIVITY },
         )
 
         assertEquals(NownScreen.ONBOARDING, state.screen)
-        assertEquals(3, state.onboardingStartScreen)
+        assertEquals(OnboardingStep.ACTIVITY, state.onboardingStartStep)
         assertNull(state.dialog)
     }
 
@@ -86,7 +87,7 @@ class NownUiStateTest {
         state.finishOnboarding()
 
         assertEquals(NownScreen.DASHBOARD, state.screen)
-        assertEquals(0, state.onboardingStartScreen)
+        assertEquals(OnboardingStep.INTRO, state.onboardingStartStep)
     }
 
     @Test
@@ -94,7 +95,7 @@ class NownUiStateTest {
         val state = NownUiState(NownScreen.DASHBOARD)
 
         state.consumePendingAction(
-            action = PendingUiAction.ONBOARDING_GUARD,
+            action = PendingUiAction.START,
             sessionActive = false,
             currentStartDestination = { StartSessionDestination.CONFIRM },
         )
@@ -104,33 +105,31 @@ class NownUiStateTest {
     }
 
     @Test
-    fun `every pending start request uses the current prerequisite destination`() {
-        val startActions = PendingUiAction.entries.filter { it != PendingUiAction.END_CONFIRM }
-        for (action in startActions) {
-            for (destination in StartSessionDestination.entries) {
-                val state = NownUiState(NownScreen.SETTINGS)
-                var reads = 0
-                state.consumePendingAction(
-                    action = action,
-                    sessionActive = false,
-                    currentStartDestination = { reads++; destination },
-                )
+    fun `a pending start request always uses the current prerequisite destination`() {
+        val action = PendingUiAction.START
+        for (destination in StartSessionDestination.entries) {
+            val state = NownUiState(NownScreen.SETTINGS)
+            var reads = 0
+            state.consumePendingAction(
+                action = action,
+                sessionActive = false,
+                currentStartDestination = { reads++; destination },
+            )
 
-                assertEquals("$action -> $destination reads current prerequisites", 1, reads)
-                when (destination) {
-                    StartSessionDestination.CONFIRM -> {
-                        assertEquals(NownScreen.DASHBOARD, state.screen)
-                        assertEquals(NownDialog.START_CONFIRM, state.dialog)
-                    }
-                    StartSessionDestination.APP_PICKER -> {
-                        assertEquals(NownScreen.APP_PICKER, state.screen)
-                        assertNull(state.dialog)
-                    }
-                    else -> {
-                        assertEquals(NownScreen.ONBOARDING, state.screen)
-                        assertEquals(destination.onboardingScreen(), state.onboardingStartScreen)
-                        assertNull(state.dialog)
-                    }
+            assertEquals("$action -> $destination reads current prerequisites", 1, reads)
+            when (destination) {
+                StartSessionDestination.CONFIRM -> {
+                    assertEquals(NownScreen.DASHBOARD, state.screen)
+                    assertEquals(NownDialog.START_CONFIRM, state.dialog)
+                }
+                StartSessionDestination.APP_PICKER -> {
+                    assertEquals(NownScreen.APP_PICKER, state.screen)
+                    assertNull(state.dialog)
+                }
+                else -> {
+                    assertEquals(NownScreen.ONBOARDING, state.screen)
+                    assertEquals(destination.onboardingStep(), state.onboardingStartStep)
+                    assertNull(state.dialog)
                 }
             }
         }
@@ -138,18 +137,17 @@ class NownUiStateTest {
 
     @Test
     fun `stale start requests cannot open setup or start confirmation during a session`() {
-        for (action in PendingUiAction.entries.filter { it != PendingUiAction.END_CONFIRM }) {
-            val state = NownUiState(NownScreen.SETTINGS)
-            state.routeStartDestination(StartSessionDestination.CONFIRM)
-            state.consumePendingAction(
-                action = action,
-                sessionActive = true,
-                currentStartDestination = { error("Active sessions must not re-enter start setup") },
-            )
+        val action = PendingUiAction.START
+        val state = NownUiState(NownScreen.SETTINGS)
+        state.routeStartDestination(StartSessionDestination.CONFIRM)
+        state.consumePendingAction(
+            action = action,
+            sessionActive = true,
+            currentStartDestination = { error("Active sessions must not re-enter start setup") },
+        )
 
-            assertEquals(NownScreen.DASHBOARD, state.screen)
-            assertNull(state.dialog)
-        }
+        assertEquals(NownScreen.DASHBOARD, state.screen)
+        assertNull(state.dialog)
     }
 
     @Test
@@ -161,5 +159,23 @@ class NownUiStateTest {
             currentStartDestination = { error("Ending must not depend on start prerequisites") },
         )
         assertEquals(NownDialog.END_CONFIRM, state.dialog)
+    }
+
+    @Test
+    fun `saver restores screen and onboarding step and tolerates unknown values`() {
+        val state = NownUiState(NownScreen.DASHBOARD)
+        state.routeStartDestination(StartSessionDestination.ONBOARDING_GUARD)
+
+        val saved = with(NownUiState.Saver) {
+            androidx.compose.runtime.saveable.SaverScope { true }.save(state)
+        }!!
+        val restored = NownUiState.Saver.restore(saved)!!
+        assertEquals(NownScreen.ONBOARDING, restored.screen)
+        assertEquals(OnboardingStep.GUARD, restored.onboardingStartStep)
+        assertNull(restored.dialog)
+
+        val fallback = NownUiState.Saver.restore(listOf("UNKNOWN", "2"))!!
+        assertEquals(NownScreen.DASHBOARD, fallback.screen)
+        assertEquals(OnboardingStep.INTRO, fallback.onboardingStartStep)
     }
 }

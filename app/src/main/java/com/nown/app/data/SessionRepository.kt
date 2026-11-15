@@ -20,14 +20,18 @@ class SessionRepository(
             putLong(PreferenceKeys.LOCK_START_MILLIS, session.startMillis)
             putLong(PreferenceKeys.LOCK_END_MILLIS, session.endMillis)
             putLong(PreferenceKeys.SESSION_ID, nowMillis)
-            putInt(PreferenceKeys.DEFAULT_DURATION_MINUTES, safeMinutes)
         }
         DeviceDiagnostics.event("session.start", "start=${session.startMillis} end=${session.endMillis}")
         onSessionChanged()
         return session
     }
 
-    fun activeSession(): FocusSession? {
+    /**
+     * The persisted session, even if its end time has passed and it has not been
+     * finished yet. Use it only to finish or clean up a session; for "is a
+     * session running" use [activeSession] or [isActive].
+     */
+    fun storedSession(): FocusSession? {
         val end = dataSource.long(PreferenceKeys.LOCK_END_MILLIS)
         if (end <= 0L) return null
         var start = dataSource.long(PreferenceKeys.LOCK_START_MILLIS)
@@ -37,6 +41,10 @@ class SessionRepository(
         return FocusSession(start, end)
     }
 
+    /** The running session, or null when none is stored or its end time has passed. */
+    fun activeSession(nowMillis: Long = System.currentTimeMillis()): FocusSession? =
+        storedSession()?.takeIf { nowMillis < it.endMillis }
+
     fun isActive(nowMillis: Long = System.currentTimeMillis()): Boolean =
         dataSource.long(PreferenceKeys.LOCK_END_MILLIS) > nowMillis
 
@@ -44,7 +52,7 @@ class SessionRepository(
         (dataSource.long(PreferenceKeys.LOCK_END_MILLIS) - nowMillis).coerceAtLeast(0L)
 
     fun finish(nowMillis: Long = System.currentTimeMillis()): Long {
-        val session = activeSession() ?: return 0L
+        val session = storedSession() ?: return 0L
         val sessionId = dataSource.long(PreferenceKeys.SESSION_ID)
         val focusedMillis = (min(nowMillis, session.endMillis) - session.startMillis).coerceAtLeast(0L)
         statsRepository.recordSession(sessionId, focusedMillis)
@@ -54,7 +62,7 @@ class SessionRepository(
     }
 
     fun finishExpired(nowMillis: Long = System.currentTimeMillis()): Boolean {
-        val session = activeSession() ?: return false
+        val session = storedSession() ?: return false
         if (nowMillis < session.endMillis) return false
         finish(session.endMillis)
         return true

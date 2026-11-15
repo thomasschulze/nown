@@ -28,6 +28,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.PreviewParameter
@@ -96,7 +97,7 @@ fun ActiveSessionScreen(
             )
             Spacer(Modifier.height(NownSpacing.HeadingToBody))
             Text(
-                stringResource(R.string.apps_unavailable_desc, selectedCount),
+                pluralStringResource(R.plurals.apps_unavailable_desc, selectedCount, selectedCount),
                 color = NownMuted,
                 style = MaterialTheme.typography.bodyMedium,
             )

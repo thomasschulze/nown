@@ -119,7 +119,7 @@ class BlockOverlayController(
 
         panel.addView(space(24))
         timerView = SessionTimeProgressView(service).also { timer ->
-            val session = sessionRepository.activeSession()
+            val session = sessionRepository.storedSession()
             timer.bind(
                 remainingMillis = sessionRepository.remainingMillis(),
                 durationMillis = session?.durationMillis ?: 1L,
@@ -214,7 +214,7 @@ class BlockOverlayController(
 
     fun updateTimer() {
         if (overlay == null) return
-        val session = sessionRepository.activeSession()
+        val session = sessionRepository.storedSession()
         timerView?.bind(
             remainingMillis = sessionRepository.remainingMillis(),
             durationMillis = session?.durationMillis ?: 1L,

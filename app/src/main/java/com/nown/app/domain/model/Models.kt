@@ -22,7 +22,3 @@ data class LaunchableApp(
     val iconBitmap: ImageBitmap? = null,
 )
 
-data class TagWriteResult(
-    val success: Boolean,
-    val message: String,
-)

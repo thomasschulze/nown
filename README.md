@@ -6,8 +6,8 @@ always through the same confirmation flow. During a session, a puck tap opens
 the early-end confirmation, even when the block overlay of a paused app is on
 screen.
 
-Everything runs on the device. Nown has no network access, no analytics and no
-cloud backup.
+Everything runs on the device. Nown has no network access, no analytics, no
+cloud backup and no transfer of its data when moving to a new phone.
 
 - Version **1.18** (versionCode 23), `com.nown.app`
 - minSdk 26, targetSdk / compileSdk 37
@@ -15,27 +15,45 @@ cloud backup.
 
 ## Required setup
 
+In onboarding order:
+
 - NFC enabled and a Nown puck paired
+- On Xiaomi / Redmi / POCO (HyperOS): Battery **No restrictions** and
+  **Background autostart**, before the permissions below (see
+  [HyperOS reliability](#hyperos-reliability))
 - Presence Guard (Accessibility service)
 - App Activity Access (Usage Access)
-- On Xiaomi / Redmi / POCO (HyperOS): Battery **No restrictions** and
-  **Background autostart**
+
+A puck tap during first-run setup only brings Nown to the front; it never starts
+a session or leaves the current step.
 
 Settings also offers the optional "Keep Nown ready" recommendation (see
 [Optional unused-app recommendation](#optional-unused-app-recommendation)). It
 never blocks onboarding or a session start.
 
+Notifications are optional as well. On Android 13+ first-run onboarding ends
+with a "Stay informed" step that asks for the notification permission; allowing
+and "Not now" both continue. Without it the session runs normally, but the
+session notification (time left, "Action needed" warnings) stays hidden. The
+notification is shown immediately at session start
+(`FOREGROUND_SERVICE_IMMEDIATE`) instead of after Android 12+'s up-to-10 s
+foreground-service deferral.
+Settings shows a Notifications card that opens Android's notification settings
+for Nown. `ProtectionStatus.notificationsAllowed` reports the state and is
+deliberately not part of any readiness rule or session warning.
+
 ## Architecture
 
 ```text
 com.nown.app
-├── app/                 # MainActivity, Application, AppContainer, NownApp, UI state, coordinators
+├── app/                 # MainActivity, Application, AppContainer (composition root), NownApp, UI state
 ├── core/
 │   ├── ui/              # Theme, tokens, shared Compose components, native/Compose timer view
 │   └── util/            # Intent actions, formatters, permission checks
 ├── feature/             # dashboard, session, onboarding, settings, apppicker
 ├── domain/              # models and pure use cases
 ├── data/                # SharedPreferences-backed repositories
+├── session/             # SessionRuntimeCoordinator and the SessionServiceController port
 ├── blocking/
 │   ├── service/         # Accessibility service, session foreground service
 │   ├── detector/        # Accessibility and UsageStats foreground detection
@@ -46,6 +64,13 @@ com.nown.app
 ```
 
 Dependencies are wired manually in `AppContainer`; there is no DI framework.
+`AppContainer` is the composition root and the only place that knows concrete
+implementations across packages. Lower packages do not import `app`: `core`
+utilities take what they check as parameters (e.g. the accessibility service
+component), the session layer talks to the foreground service through the
+`SessionServiceController` port, and services and the NFC entry open the main
+screen through `mainScreenIntent()`. Android entry points (services, NFC
+activity) still obtain the container from `NownApplication`.
 
 ### Blocking engine
 
@@ -77,16 +102,35 @@ so a blocked app next to it stays blocked.
 ### App layer
 
 - `SessionRepository` is the persisted source of truth for the session.
-  `SessionRuntimeCoordinator` coordinates session lifecycle requests and keeps
-  the foreground service in sync.
+  `activeSession(now)` returns only a running session; `storedSession()` also
+  returns one that expired but is not finished yet and is meant only for
+  finishing and cleanup. `SessionRuntimeCoordinator` (package `session`) is the
+  single owner of session changes: start, finish, expiry and emergency unlock
+  all go through it, from the UI and from both services, and it keeps the
+  foreground service in sync through `SessionServiceController`. Starting a
+  session does not change the default duration in Settings.
 - `NownUiState` owns screen, dialog and onboarding-entry transitions. Screen and
   onboarding entry are saveable; confirmation dialogs are not restored.
+  Onboarding steps are the `OnboardingStep` enum; `OnboardingStep.sequence()`
+  defines their order in one place. On Xiaomi family devices the HyperOS step
+  comes right after the puck, before the permissions it keeps alive; start
+  routing checks the requirements in the same order. Setup entered from a
+  start request skips steps that are already done (`nextPending`).
 - `StartSessionCoordinator` reads the start prerequisites for dashboard and puck
   requests. The final Start confirmation revalidates them.
 - `PuckTapHandler` maps a typed `PuckTapped` input to invalid, start or end
-  requests. NFC dispatch, duplicate suppression and feedback stay in
+  requests (`PendingUiAction.START` / `END_CONFIRM`). Before first-run setup
+  is complete a tap only brings Nown to the front (`OpenSetup`), so it never
+  pulls the user out of the current setup step. The UI re-resolves the
+  start destination when it consumes a start request. NFC dispatch, duplicate suppression and feedback stay in
   `NfcUnlockActivity`. UI requests travel as typed `Intent` extras, never through
   SharedPreferences, so stale commands cannot replay after process death.
+- NFC: `PuckToken` holds the pure token rules (generate, SHA-256 hash, constant-
+  time verification, display ID `NW-XXXX-XXXX`) and is unit-tested.
+  `NfcRepository` reads/writes the tag and stores the pairing; enrollment returns
+  a typed `EnrollResult` that the UI turns into text. `NfcTagDispatchGuard.
+  suppressUntilRemoved()` is the single place that keeps one physical tap (or a
+  long hold) from being handled twice, for both pairing and taps.
 - `NownApp` reads repositories in composition and refreshes on resume through
   `refresh`. Expensive package-manager work (app list with icons, selection
   cleanup) runs on `Dispatchers.IO`. The one-second ticker runs only while a
@@ -94,7 +138,10 @@ so a blocked app next to it stays blocked.
 
 ### HyperOS reliability
 
-Xiaomi / Redmi / POCO devices need both requirements before a session can start:
+Xiaomi / Redmi / POCO devices need both requirements before a session can start.
+Without Background autostart, HyperOS stops Nown's accessibility service when
+the app is swiped away and does not restart it, while Android keeps showing the
+service as on. Onboarding therefore asks for both before Presence Guard:
 
 - Battery optimization is read from Android; onboarding asks for
   **No restrictions**.
@@ -224,14 +271,36 @@ minified release APK and bundle. Artifacts per run:
 - `nown-release-apk`: minified, test-signed (see above), for device smoke tests (30 days)
 - `nown-release-mapping`: R8 mapping (90 days)
 
+A second workflow (`.github/workflows/android-e2e.yml`) runs the instrumented
+end-to-end tests on an API 35 emulator (`connectedDebugAndroidTest`) and uploads
+`nown-e2e-reports`. It is separate so a slow or flaky emulator never hides the
+main results; treat a red E2E run as a finding to investigate.
+
 CI must be green before merging. It does not replace device tests.
 
 ## Testing
 
-- **Unit tests** (`app/src/test`) cover pure logic: start routing, blocking
-  policy, overlay decisions (`OverlayPolicyTest`), protection readiness and
-  session warnings (`ProtectionStatusTest`), emergency
-  countdown, puck taps, UI state, session invariants.
+- **Emulator E2E** (`app/src/androidTest`, `BlockingSmokeTest`): grants
+  Accessibility, Usage Access and notifications via shell, starts a session
+  through the coordinator (emulators have no NFC), checks that the session
+  notification appears within 5 s (well below Android's 10 s deferral, so it
+  also guards the immediate notification), opens a selected app, finds the real
+  block overlay, closes it, ends the session and checks the app is usable again.
+- **Compose UI tests** (`app/src/test/.../feature`, Robolectric) click through
+  onboarding, active session, dashboard and Settings with fake
+  `ProtectionStatus` inputs. They run on the JVM inside `testDebugUnitTest`, no
+  emulator needed. `ComposeUiTest` is the base class.
+- **Unit tests** (`app/src/test`) cover pure logic: start routing and its
+  priority (`StartSessionFlowTest`), onboarding order and step skipping
+  (`OnboardingStepTest`), blocking policy, overlay decisions
+  (`OverlayPolicyTest`), protection readiness and session warnings
+  (`ProtectionStatusTest`), emergency countdown, puck taps including taps during
+  first-run setup (`PuckTapHandlerTest`), puck tokens (`PuckTokenTest`), UI
+  state, session invariants.
+- **Project rules** (`ProjectRulesTest`) read the source tree and fail on
+  package-boundary violations, `SessionRepository` mutations outside
+  `SessionRuntimeCoordinator`, an `INTERNET` permission in any manifest and
+  backup or device-transfer rules that do not exclude every data domain.
 - **Device regression:** [REGRESSION_TESTS.md](REGRESSION_TESTS.md) is the
   checklist. The Xiaomi/HyperOS device is the hardware baseline; run the quick
   smoke test before merging anything that touches session start, NFC, blocking,
@@ -244,8 +313,9 @@ CI must be green before merging. It does not replace device tests.
 
 Work goes through feature branch → pull request → CI → review → device test →
 merge. Repository conventions for contributors and coding agents are in
-[CLAUDE.md](CLAUDE.md). Notable changes per version are in
-[CHANGELOG.md](CHANGELOG.md).
+[CLAUDE.md](CLAUDE.md); new pull requests start from
+[the PR template](.github/pull_request_template.md). Notable changes per version
+are in [CHANGELOG.md](CHANGELOG.md).
 
 Android Studio recreates local SDK configuration. `local.properties`, IDE state
 and build outputs are not tracked.

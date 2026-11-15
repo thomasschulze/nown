@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools">
     <!-- App & Brand -->
     <string name="app_name">Nown</string>
     <string name="app_tagline">Own your now.</string>
@@ -32,7 +32,8 @@
     <string name="focus_presets_title">Choose your time</string>
     <string name="custom_duration_label">Custom time (minutes)</string>
     <string name="blocked_apps_title">APPS THAT CAN WAIT</string>
-    <string name="selected_count_fmt">%1$d selected</string>
+    <!-- "1 selected" and "3 selected" are both correct English, so no plurals. -->
+    <string name="selected_count_fmt" tools:ignore="PluralsCandidate">%1$d selected</string>
     <string name="choose_apps_button">Choose apps</string>
     <string name="start_focus_fmt">Start session</string>
     <string name="app_version_fmt">Version %1$s</string>
@@ -112,10 +113,19 @@
     <string name="onboarding_continue">Continue</string>
     <string name="onboarding_finish_action">Go to Nown</string>
     <string name="onboarding_skip">Skip</string>
+    <string name="onboarding_not_now">Not now</string>
+    <string name="onboarding_notifications_title">Stay informed.</string>
+    <string name="onboarding_notifications_body">Allow notifications so Nown can show the time left and tell you right away if protection stops during a session.</string>
+    <string name="onboarding_notifications_note">Optional. Sessions work without it, but you will not see warnings outside the app.</string>
+    <string name="onboarding_notifications_ready">Notifications are allowed.</string>
+    <string name="onboarding_notifications_action">Allow notifications</string>
 
     <!-- Active Session -->
     <string name="focus_locked_in">This time is yours.</string>
-    <string name="apps_unavailable_desc">%1$d distracting apps are taking a pause</string>
+    <plurals name="apps_unavailable_desc">
+        <item quantity="one">%1$d distracting app is taking a pause</item>
+        <item quantity="other">%1$d distracting apps are taking a pause</item>
+    </plurals>
     <string name="need_stop_early">End this session early?</string>
     <string name="tap_puck_instruction">Tap your paired Nown puck and confirm. Your paused apps will become available again.</string>
     <string name="tap_puck_instruction_with_id">Tap your paired Nown puck (%1$s) and confirm. Your paused apps will become available again.</string>
@@ -149,7 +159,6 @@
     <string name="msg_nfc_not_supported">This tag does not support writable NDEF data.</string>
     <string name="msg_puck_connected_success">Nown %1$s connected successfully.</string>
     <string name="msg_puck_write_failed">Could not write NFC tag: %1$s</string>
-    <string name="nfc_tag_display_id_fmt">NW-%1$02X%2$02X-%3$02X%4$02X</string>
 
     <!-- Session reliability & Devices -->
     <string name="notification_channel_name">Active Nown sessions</string>
@@ -169,7 +178,8 @@
     <string name="notification_profile_hyperos">HyperOS reliability mode</string>
     <string name="notification_profile_standard">reliability mode</string>
     <string name="notification_remaining_hours_fmt">%1$d:%2$02d h remaining</string>
-    <string name="notification_remaining_mins_fmt">%1$d:%2$02d remaining</string>
+    <!-- A clock value ("12:05 remaining"), not a count. -->
+    <string name="notification_remaining_mins_fmt" tools:ignore="PluralsCandidate">%1$d:%2$02d remaining</string>
     <string name="device_reliability_title">Device reliability</string>
     <string name="device_detected_fmt">Detected: %1$s</string>
     <string name="device_standard_supporting">Nown automatically uses the standard Android reliability profile on this device. Presence Guard remains the instant signal, with App Activity Access and an active-session service as independent fallbacks.</string>
@@ -182,6 +192,10 @@
     <string name="open_autostart_settings">Open autostart settings</string>
     <string name="open_battery_settings">Open battery settings</string>
     <string name="device_family_android">Android</string>
+    <string name="notifications_title">Notifications</string>
+    <string name="notifications_body">Optional: shows the time left during a session and warns you right away if protection stops. Sessions work without it.</string>
+    <string name="notifications_status_off">Off</string>
+    <string name="notifications_open_settings">Open notification settings</string>
     <string name="unused_app_title">Keep Nown ready</string>
     <string name="unused_app_body">Optional: turning off “Pause app activity if unused” can help preserve Nown’s permissions after long periods of non-use. Android may prevent changes while Nown is running. You can review this later; it does not prevent sessions.</string>
     <string name="unused_app_checking">Checking Android setting…</string>

@@ -11,6 +11,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -43,6 +44,7 @@ fun NownApp(
     onEnrollTag: () -> Unit,
     onCancelEnrollment: () -> Unit,
     onOpenUnusedAppSettings: () -> Unit,
+    onOpenNotificationSettings: () -> Unit,
     onOpenNfcSettings: () -> Unit,
     onOpenAccessibilitySettings: () -> Unit,
     onOpenUsageAccessSettings: () -> Unit,
@@ -62,7 +64,7 @@ fun NownApp(
     val appRepository = container.appRepository
 
     var selected by remember(refresh) { mutableStateOf(settingsRepository.selectedPackages()) }
-    var durationMinutes by remember(refresh) { mutableStateOf(settingsRepository.defaultDurationMinutes()) }
+    var durationMinutes by remember(refresh) { mutableIntStateOf(settingsRepository.defaultDurationMinutes()) }
     val uiState = rememberSaveable(saver = NownUiState.Saver) {
         NownUiState(
             initialScreen = if (settingsRepository.onboardingCompleted()) {
@@ -118,26 +120,29 @@ fun NownApp(
         }
     }
 
-    val session = sessionRepository.activeSession()
+    // The stored session includes one that expired but is not finished yet, so the
+    // ticker keeps running until the expiry below has finished it.
+    val storedSession = sessionRepository.storedSession()
     // Recompose once per second only while a session exists (countdown, expiry).
     // Without a session the idle dashboard no longer recomposes every second; the
     // clock is still read fresh on every recomposition, so it is never stale.
-    val secondTick by produceState(initialValue = 0, key1 = session != null) {
-        if (session == null) return@produceState
+    val secondTick by produceState(initialValue = 0, key1 = storedSession != null) {
+        if (storedSession == null) return@produceState
         while (true) {
             delay(1.seconds)
             value++
         }
     }
     val now = currentTimeMillis(secondTick)
-    val active = sessionRepository.isActive(now)
+    val activeSession = sessionRepository.activeSession(now)
+    val active = activeSession != null
 
     LaunchedEffect(active) {
         uiState.reconcileDialogWithSession(active)
     }
 
     LaunchedEffect(active, now) {
-        if (!active && sessionRepository.activeSession() != null && sessionRuntimeCoordinator.finishExpired(now)) {
+        if (!active && storedSession != null && sessionRuntimeCoordinator.finishExpired(now)) {
             onRefresh()
         }
     }
@@ -217,7 +222,7 @@ fun NownApp(
 
     if (uiState.screen == NownScreen.ONBOARDING) {
         NownOnboardingScreen(
-            initialScreen = uiState.onboardingStartScreen,
+            initialStep = uiState.onboardingStartStep,
             protection = protection,
             enrolling = enrolling,
             enrollmentMessage = enrollmentMessage,
@@ -232,6 +237,7 @@ fun NownApp(
                 settingsRepository.setHyperOsAutostartConfirmed(true)
                 onRefresh()
             },
+            onNotificationPermissionResult = onRefresh,
             onComplete = {
                 settingsRepository.setOnboardingCompleted(true)
                 uiState.finishOnboarding()
@@ -255,6 +261,7 @@ fun NownApp(
             unusedAppRestrictionsState = unusedAppRestrictionsState,
             onOpenUnusedAppSettings = onOpenUnusedAppSettings,
             onRetryUnusedAppCheck = { container.unusedAppRestrictionsMonitor.refresh() },
+            onOpenNotificationSettings = onOpenNotificationSettings,
             protection = protection,
             tagDisplayId = nfcRepository.displayId(),
             deviceProfile = deviceProfile,
@@ -293,10 +300,10 @@ fun NownApp(
         return
     }
 
-    if (active && session != null) {
+    if (activeSession != null) {
         ActiveSessionScreen(
             remainingMillis = sessionRepository.remainingMillis(now),
-            session = session,
+            session = activeSession,
             selectedCount = settingsRepository.selectedPackages().size,
             tagId = nfcRepository.displayId(),
             protection = protection,

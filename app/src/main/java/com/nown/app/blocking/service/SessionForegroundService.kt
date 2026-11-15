@@ -16,13 +16,16 @@ import androidx.core.app.NotificationCompat
 import androidx.core.app.ServiceCompat
 import androidx.core.content.ContextCompat
 import com.nown.app.R
-import com.nown.app.app.MainActivity
 import com.nown.app.app.NownApplication
 import com.nown.app.blocking.detector.UsageStatsDetector
 import com.nown.app.core.util.NownActions
+import com.nown.app.core.util.mainScreenIntent
 import com.nown.app.data.SessionRepository
 import com.nown.app.device.DeviceProfile
+import com.nown.app.diagnostics.DeviceDiagnostics
 import com.nown.app.device.ProtectionStatusReader
+import com.nown.app.session.SessionRuntimeCoordinator
+import com.nown.app.session.SessionServiceController
 import com.nown.app.domain.model.SessionWarning
 import java.util.concurrent.TimeUnit
 
@@ -34,6 +37,7 @@ class SessionForegroundService : Service() {
     private val handler = Handler(Looper.getMainLooper())
 
     private lateinit var sessionRepository: SessionRepository
+    private lateinit var sessionRuntimeCoordinator: SessionRuntimeCoordinator
     private lateinit var protectionStatusReader: ProtectionStatusReader
     private lateinit var usageDetector: UsageStatsDetector
     private lateinit var deviceProfile: DeviceProfile
@@ -45,7 +49,7 @@ class SessionForegroundService : Service() {
     private val monitor: Runnable = object : Runnable {
         override fun run() {
             if (!sessionRepository.isActive()) {
-                sessionRepository.finishExpired()
+                sessionRuntimeCoordinator.finishExpired()
                 stopSelfSafely()
                 return
             }
@@ -77,6 +81,7 @@ class SessionForegroundService : Service() {
         super.onCreate()
         val container = (application as NownApplication).container
         sessionRepository = container.sessionRepository
+        sessionRuntimeCoordinator = container.sessionRuntimeCoordinator
         protectionStatusReader = container.protectionStatusReader
         deviceProfile = container.deviceProfile
         usageDetector = UsageStatsDetector(this)
@@ -84,8 +89,9 @@ class SessionForegroundService : Service() {
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        DeviceDiagnostics.event("session_service.start_command", "active=${sessionRepository.isActive()}")
         if (!sessionRepository.isActive()) {
-            sessionRepository.finishExpired()
+            sessionRuntimeCoordinator.finishExpired()
             stopSelfSafely()
             return START_NOT_STICKY
         }
@@ -122,9 +128,8 @@ class SessionForegroundService : Service() {
         val pendingIntent = PendingIntent.getActivity(
             this,
             0,
-            Intent(this, MainActivity::class.java).apply {
-                flags = Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP
-            },
+            mainScreenIntent()
+                .addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
 
@@ -176,11 +181,14 @@ class SessionForegroundService : Service() {
             .setSilent(true)
             .setCategory(NotificationCompat.CATEGORY_SERVICE)
             .setPriority(NotificationCompat.PRIORITY_LOW)
+            // Android 12+ may hold back a foreground-service notification for up to
+            // 10 s. Show it at once so a started session is confirmed right away and
+            // "Action needed" warnings are not delayed.
+            .setForegroundServiceBehavior(NotificationCompat.FOREGROUND_SERVICE_IMMEDIATE)
             .build()
     }
 
     private fun createNotificationChannel() {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
         val channel = NotificationChannel(
             CHANNEL_ID,
             getString(R.string.notification_channel_name),
@@ -205,19 +213,32 @@ class SessionForegroundService : Service() {
         private const val USAGE_LOOKBACK_MS = 12_000L
         private const val NOTIFICATION_UPDATE_MS = 1_000L
 
-        fun start(context: Context) {
-            val app = context.applicationContext as? NownApplication ?: return
-            if (!app.container.sessionRepository.isActive()) return
-            runCatching {
-                ContextCompat.startForegroundService(
-                    context,
-                    Intent(context, SessionForegroundService::class.java),
-                )
-            }
-        }
+        /** Starts and stops this service for the session layer. */
+        fun controller(
+            context: Context,
+            isSessionActive: () -> Boolean,
+        ): SessionServiceController = object : SessionServiceController {
+            private val appContext = context.applicationContext
 
-        fun stop(context: Context) {
-            runCatching { context.stopService(Intent(context, SessionForegroundService::class.java)) }
+            override fun start() {
+                // A foreground service must call startForeground promptly; never
+                // start it without a session it could show.
+                if (!isSessionActive()) return
+                runCatching {
+                    ContextCompat.startForegroundService(
+                        appContext,
+                        Intent(appContext, SessionForegroundService::class.java),
+                    )
+                }.onFailure { error ->
+                    // Starting can be refused (e.g. background start limits); make it
+                    // visible in debug diagnostics instead of failing silently.
+                    DeviceDiagnostics.event("session_service.start_failed", "${error.javaClass.simpleName}: ${error.message}")
+                }
+            }
+
+            override fun stop() {
+                runCatching { appContext.stopService(Intent(appContext, SessionForegroundService::class.java)) }
+            }
         }
     }
 }
