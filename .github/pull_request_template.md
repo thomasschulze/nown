@@ -33,4 +33,4 @@ change needs, or "not needed" with the reason (e.g. no app or APK change) -->
       `OverlayPolicyTest` expectations unchanged, or the full device checklist
       is planned (2); session changes only via `SessionRuntimeCoordinator` (6);
       still offline and on the device (8)
-- [ ] No keystores, passwords or model names in code, commits or this description
+- [ ] No keystores, passwords, model names or Claude session links in code, commits or this description

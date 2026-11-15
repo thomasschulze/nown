@@ -27,7 +27,9 @@ Xiaomi / HyperOS is the primary hardware target.
 - Claude Code skills in `.claude/skills`: `/new-screen` for new screens and
   cards, `/device-checklist` for the device-test part of a PR description.
   Keep them in step with this file when conventions change.
-- Do not put model names or IDs into commits, PRs, code or docs.
+- Do not put model names or IDs, or links to Claude sessions (no
+  `Claude-Session:` trailers or `claude.ai/code/session_…` URLs), into commits,
+  PRs, code or docs.
 
 ## Hard rules
 
