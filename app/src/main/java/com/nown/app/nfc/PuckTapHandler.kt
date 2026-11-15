@@ -3,9 +3,7 @@ package com.nown.app.nfc
 import com.nown.app.domain.model.PendingUiAction
 import com.nown.app.domain.usecase.StartSessionDestination
 
-data class PuckTapped(
-    val recognized: Boolean,
-)
+data class PuckTapped(val recognized: Boolean)
 
 sealed interface PuckTapResult {
     data object InvalidPuck : PuckTapResult
@@ -13,10 +11,7 @@ sealed interface PuckTapResult {
     /** Brings Nown to the front without navigating, like tapping the app icon. */
     data object OpenSetup : PuckTapResult
 
-    data class OpenUi(
-        val action: PendingUiAction,
-        val acknowledge: Boolean,
-    ) : PuckTapResult
+    data class OpenUi(val action: PendingUiAction, val acknowledge: Boolean) : PuckTapResult
 }
 
 /**

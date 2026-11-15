@@ -13,21 +13,21 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import com.nown.app.core.ui.NownInk
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.nown.app.R
 import com.nown.app.core.ui.NownBackground
+import com.nown.app.core.ui.NownInk
 import com.nown.app.core.ui.NownMuted
 import com.nown.app.core.ui.NownSpacing
-import com.nown.app.R
 
 @Composable
-fun NownSplash() {
+fun NownSplash(modifier: Modifier = Modifier) {
     Box(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxSize()
             .background(NownBackground),
         contentAlignment = Alignment.Center,

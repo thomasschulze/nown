@@ -63,7 +63,6 @@ import com.nown.app.domain.model.previous
  */
 @Composable
 fun NownOnboardingScreen(
-    initialStep: OnboardingStep = OnboardingStep.INTRO,
     protection: ProtectionStatus,
     enrolling: Boolean,
     enrollmentMessage: String?,
@@ -72,12 +71,14 @@ fun NownOnboardingScreen(
     onOpenNfcSettings: () -> Unit,
     onOpenAccessibilitySettings: () -> Unit,
     onOpenUsageAccessSettings: () -> Unit,
+    onComplete: () -> Unit,
+    onBackAtStart: () -> Unit,
+    modifier: Modifier = Modifier,
+    initialStep: OnboardingStep = OnboardingStep.INTRO,
     onOpenAppSettings: () -> Unit = {},
     onOpenAutostartSettings: () -> Unit = {},
     onConfirmAutostart: () -> Unit = {},
     onNotificationPermissionResult: () -> Unit = {},
-    onComplete: () -> Unit,
-    onBackAtStart: () -> Unit,
 ) {
     // Ask for notifications only during first-run onboarding on Android 13+, and
     // only if they are not allowed yet. Decided once per onboarding entry so the
@@ -148,6 +149,7 @@ fun NownOnboardingScreen(
     }
     val primaryLabel = when (screen) {
         OnboardingStep.INTRO -> R.string.onboarding_intro_action
+
         OnboardingStep.PUCK -> when {
             !protection.nfcAvailable -> continueLabel
             !protection.nfcEnabled -> R.string.onboarding_nfc_action
@@ -155,9 +157,14 @@ fun NownOnboardingScreen(
             enrolling -> R.string.onboarding_puck_waiting
             else -> R.string.onboarding_puck_action
         }
+
         OnboardingStep.GUARD -> if (protection.accessibilityEnabled) continueLabel else R.string.onboarding_guard_action
-        OnboardingStep.ACTIVITY -> if (protection.usageAccessGranted) continueLabel else R.string.onboarding_activity_action
+
+        OnboardingStep.ACTIVITY ->
+            if (protection.usageAccessGranted) continueLabel else R.string.onboarding_activity_action
+
         OnboardingStep.HYPEROS -> continueLabel
+
         OnboardingStep.NOTIFICATIONS ->
             if (protection.notificationsAllowed) continueLabel else R.string.onboarding_notifications_action
     }
@@ -165,23 +172,30 @@ fun NownOnboardingScreen(
     val primaryClick: () -> Unit = {
         when (screen) {
             OnboardingStep.INTRO -> advance()
+
             OnboardingStep.PUCK -> when {
                 !protection.nfcAvailable -> advance()
                 !protection.nfcEnabled -> onOpenNfcSettings()
                 protection.hasPairedPuck -> advance()
                 !enrolling -> onEnrollTag()
             }
+
             OnboardingStep.GUARD -> if (protection.accessibilityEnabled) advance() else onOpenAccessibilitySettings()
+
             OnboardingStep.ACTIVITY -> if (protection.usageAccessGranted) advance() else onOpenUsageAccessSettings()
+
             OnboardingStep.HYPEROS -> {
                 if (hyperOsReady) {
                     advance()
                 }
             }
+
             OnboardingStep.NOTIFICATIONS -> when {
                 protection.notificationsAllowed -> advance()
+
                 Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU ->
                     notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+
                 else -> advance()
             }
         }
@@ -194,7 +208,7 @@ fun NownOnboardingScreen(
         (screen == OnboardingStep.PUCK && enrolling) ||
         (screen == OnboardingStep.NOTIFICATIONS && !protection.notificationsAllowed)
 
-    Scaffold(containerColor = NownBackground) { insets ->
+    Scaffold(modifier = modifier, containerColor = NownBackground) { insets ->
         Column(
             modifier = Modifier
                 .fillMaxSize()
@@ -250,6 +264,7 @@ fun NownOnboardingScreen(
                 when (screen) {
                     // The intro has no supporting content below its text.
                     OnboardingStep.INTRO -> Unit
+
                     OnboardingStep.PUCK -> {
                         Spacer(Modifier.height(22.dp))
                         when {
@@ -268,22 +283,31 @@ fun NownOnboardingScreen(
                             )
                         }
                     }
+
                     OnboardingStep.GUARD -> {
                         Spacer(Modifier.height(22.dp))
                         SupportingNote(
-                            if (protection.accessibilityEnabled) R.string.onboarding_access_ready
-                            else R.string.onboarding_guard_note,
+                            if (protection.accessibilityEnabled) {
+                                R.string.onboarding_access_ready
+                            } else {
+                                R.string.onboarding_guard_note
+                            },
                             good = protection.accessibilityEnabled,
                         )
                     }
+
                     OnboardingStep.ACTIVITY -> {
                         Spacer(Modifier.height(22.dp))
                         SupportingNote(
-                            if (protection.usageAccessGranted) R.string.onboarding_access_ready
-                            else R.string.onboarding_activity_note,
+                            if (protection.usageAccessGranted) {
+                                R.string.onboarding_access_ready
+                            } else {
+                                R.string.onboarding_activity_note
+                            },
                             good = protection.usageAccessGranted,
                         )
                     }
+
                     OnboardingStep.HYPEROS -> {
                         Spacer(Modifier.height(22.dp))
                         HyperOsRequirementCard(
@@ -302,22 +326,32 @@ fun NownOnboardingScreen(
                             readyText = stringResource(R.string.onboarding_hyperos_autostart_confirmed),
                             actionText = stringResource(R.string.onboarding_hyperos_autostart_action),
                             onAction = onOpenAutostartSettings,
-                            confirmText = if (protection.hyperOsAutostartConfirmed) null
-                            else stringResource(R.string.onboarding_hyperos_autostart_confirm_action),
+                            confirmText = if (protection.hyperOsAutostartConfirmed) {
+                                null
+                            } else {
+                                stringResource(R.string.onboarding_hyperos_autostart_confirm_action)
+                            },
                             onConfirm = onConfirmAutostart,
                         )
                         Spacer(Modifier.height(14.dp))
                         SupportingNote(
-                            if (hyperOsReady) R.string.onboarding_hyperos_ready_note
-                            else R.string.onboarding_hyperos_note,
+                            if (hyperOsReady) {
+                                R.string.onboarding_hyperos_ready_note
+                            } else {
+                                R.string.onboarding_hyperos_note
+                            },
                             good = hyperOsReady,
                         )
                     }
+
                     OnboardingStep.NOTIFICATIONS -> {
                         Spacer(Modifier.height(22.dp))
                         SupportingNote(
-                            if (protection.notificationsAllowed) R.string.onboarding_notifications_ready
-                            else R.string.onboarding_notifications_note,
+                            if (protection.notificationsAllowed) {
+                                R.string.onboarding_notifications_ready
+                            } else {
+                                R.string.onboarding_notifications_note
+                            },
                             good = protection.notificationsAllowed,
                         )
                     }

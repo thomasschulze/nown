@@ -26,6 +26,12 @@ jobs:
       - name: Check out repository
         uses: actions/checkout@v7
 
+      # scripts/agent-setup.sh prepares agent and developer machines. Fail
+      # early when its SDK and JDK versions drift from the build and this
+      # workflow, instead of when an agent session cannot build.
+      - name: Check agent setup versions
+        run: bash scripts/agent-setup.sh --check
+
       - name: Set up JDK 17
         uses: actions/setup-java@v6
         with:
@@ -40,10 +46,14 @@ jobs:
       - name: Install Android API 37
         run: sdkmanager --channel=3 --install "platforms;android-37.0" "build-tools;37.0.0"
 
-      - name: Set up Gradle 9.8.1
+      # The Gradle version comes from the wrapper (gradle-wrapper.properties,
+      # pinned with distributionSha256Sum), so CI runs exactly what agents and
+      # developers run locally. setup-gradle checks the wrapper JAR against
+      # Gradle's published checksums.
+      - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v6
         with:
-          gradle-version: "9.8.1"
+          validate-wrappers: true
           # v6 defaults to a proprietary hosted cache; keep the open-source
           # actions/cache-based provider that v4 used.
           cache-provider: basic
@@ -63,10 +73,10 @@ jobs:
             echo "::notice::Test signing secrets are not set; test APKs use a per-run debug key and cannot be installed over each other."
           fi
 
-      - name: Run unit tests, lint, debug build and minified release build
+      - name: Run format check, unit tests, lint, debug build and minified release build
         env:
           NOWN_TEST_KEYSTORE_PASSWORD: ${{ secrets.NOWN_TEST_KEYSTORE_PASSWORD }}
-        run: gradle testDebugUnitTest lintDebug assembleDebug assembleRelease bundleRelease --stacktrace
+        run: ./gradlew spotlessCheck testDebugUnitTest lintDebug assembleDebug assembleRelease bundleRelease --stacktrace
 
       - name: Remove test signing key
         if: always()

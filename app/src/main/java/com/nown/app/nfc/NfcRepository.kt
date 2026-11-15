@@ -16,10 +16,7 @@ import com.nown.app.data.PreferencesDataSource
  * (hashing, verification, display ID) live in [PuckToken]; the UI turns an
  * [EnrollResult] into text.
  */
-class NfcRepository(
-    context: Context,
-    private val dataSource: PreferencesDataSource,
-) {
+class NfcRepository(context: Context, private val dataSource: PreferencesDataSource) {
     private val appContext = context.applicationContext
 
     fun enroll(tag: Tag): EnrollResult {
@@ -64,8 +61,10 @@ class NfcRepository(
                 putString(PreferenceKeys.NFC_TAG_DISPLAY_ID, displayId)
             }
             EnrollResult.Success(displayId)
-        } catch (t: Throwable) {
-            EnrollResult.Failed(t.message ?: t.javaClass.simpleName)
+        } catch (e: Exception) {
+            // Tag I/O fails in many ways (lost tag, format, security, OEM stacks);
+            // all are Exceptions. Errors such as OutOfMemoryError are not swallowed.
+            EnrollResult.Failed(e.message ?: e.javaClass.simpleName)
         }
     }
 

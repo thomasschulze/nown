@@ -75,10 +75,12 @@ class NownAccessibilityService : AccessibilityService() {
             )
         ) {
             OverlayPolicy.ExitConfirmation.Keep -> Unit
+
             is OverlayPolicy.ExitConfirmation.Block -> {
                 rememberForegroundSignal(confirmation.packageName)
                 overlayController.show(confirmation.packageName)
             }
+
             is OverlayPolicy.ExitConfirmation.Hide -> {
                 rememberForegroundSignal(confirmation.packageName)
                 overlayController.hide()
@@ -229,6 +231,7 @@ class NownAccessibilityService : AccessibilityService() {
             )
         ) {
             OverlayPolicy.SignalDecision.Ignore -> Unit
+
             is OverlayPolicy.SignalDecision.Block -> {
                 cancelPendingOverlayExit()
                 rememberForegroundSignal(decision.packageName)
@@ -236,6 +239,7 @@ class NownAccessibilityService : AccessibilityService() {
                     performGlobalAction(GLOBAL_ACTION_HOME)
                 }
             }
+
             is OverlayPolicy.SignalDecision.Leave -> {
                 rememberForegroundSignal(decision.packageName)
                 requestOverlayExit(decision.packageName)
@@ -265,12 +269,14 @@ class NownAccessibilityService : AccessibilityService() {
 
         when (val decision = overlayPolicy.onMonitorTick(candidate, overlayController.isShowing)) {
             OverlayPolicy.TickDecision.None -> Unit
+
             is OverlayPolicy.TickDecision.Block -> {
                 cancelPendingOverlayExit()
                 if (!isBlockingSuppressed() && !overlayController.show(decision.packageName)) {
                     performGlobalAction(GLOBAL_ACTION_HOME)
                 }
             }
+
             is OverlayPolicy.TickDecision.Leave -> requestOverlayExit(decision.packageName)
         }
 
@@ -328,7 +334,9 @@ class NownAccessibilityService : AccessibilityService() {
             )
         ) {
             OverlayPolicy.ExitRequest.Ignore -> Unit
+
             OverlayPolicy.ExitRequest.CancelPending -> cancelPendingOverlayExit()
+
             is OverlayPolicy.ExitRequest.Schedule -> {
                 // Do not tear down the blocker on a single signal; require the new
                 // foreground package to remain valid briefly. This prevents a
@@ -345,8 +353,7 @@ class NownAccessibilityService : AccessibilityService() {
         handler.removeCallbacks(confirmOverlayExit)
     }
 
-    private fun isBlockingSuppressed(): Boolean =
-        SystemClock.elapsedRealtime() < suppressBlockingUntilElapsed
+    private fun isBlockingSuppressed(): Boolean = SystemClock.elapsedRealtime() < suppressBlockingUntilElapsed
 
     private fun returnHome() {
         suppressBlockingUntilElapsed = SystemClock.elapsedRealtime() + HOME_TRANSITION_GRACE_MS

@@ -1,8 +1,6 @@
 package com.nown.app.data
 
-class SettingsRepository(
-    private val dataSource: PreferencesDataSource,
-) {
+class SettingsRepository(private val dataSource: PreferencesDataSource) {
     fun selectedPackages(): Set<String> = dataSource.stringSet(PreferenceKeys.SELECTED_PACKAGES)
 
     fun setSelectedPackages(packages: Set<String>) {
@@ -21,8 +19,7 @@ class SettingsRepository(
         dataSource.putBoolean(PreferenceKeys.ONBOARDING_COMPLETED, completed)
     }
 
-    fun hyperOsAutostartConfirmed(): Boolean =
-        dataSource.boolean(PreferenceKeys.HYPEROS_AUTOSTART_CONFIRMED)
+    fun hyperOsAutostartConfirmed(): Boolean = dataSource.boolean(PreferenceKeys.HYPEROS_AUTOSTART_CONFIRMED)
 
     fun setHyperOsAutostartConfirmed(confirmed: Boolean) {
         dataSource.putBoolean(PreferenceKeys.HYPEROS_AUTOSTART_CONFIRMED, confirmed)

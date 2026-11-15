@@ -1,3 +1,7 @@
+import com.android.build.api.artifact.SingleArtifact
+import javax.xml.parsers.DocumentBuilderFactory
+import org.w3c.dom.Element
+
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.plugin.compose")
@@ -65,11 +69,86 @@ android {
         // Compose UI tests run on the JVM with Robolectric and need the app's
         // resources (strings, drawables, merged manifest).
         unitTests.isIncludeAndroidResources = true
+        // Robolectric loads its native runtime with System.load; newer JDKs warn
+        // about that unless native access is granted to unnamed modules.
+        unitTests.all { it.jvmArgs("--enable-native-access=ALL-UNNAMED") }
+    }
+
+    lint {
+        // Lint is clean; keep it that way. New warnings fail lintDebug and the
+        // release build's lintVital check instead of piling up unnoticed.
+        warningsAsErrors = true
+        abortOnError = true
+        // These checks look up the newest Gradle, AGP and library releases online,
+        // so their result changes whenever something is published, not when the
+        // code changes. They stay in the report but never fail the build;
+        // version bumps are deliberate changes.
+        informational += setOf("AndroidGradlePluginVersion", "GradleDependency", "NewerVersionAvailable")
     }
 
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
+    }
+}
+
+kotlin {
+    compilerOptions {
+        // The build has no Kotlin warnings; new ones fail compilation, in app,
+        // unit-test and instrumented-test code alike.
+        allWarningsAsErrors.set(true)
+    }
+}
+
+// Hard rule 8: Nown stays offline. ProjectRulesTest checks the source manifests;
+// this checks the merged manifest of every variant, so a library that brings in
+// INTERNET through manifest merging fails the build as well.
+abstract class VerifyNoNetworkPermission : DefaultTask() {
+    @get:InputFile
+    @get:PathSensitive(PathSensitivity.NONE)
+    abstract val mergedManifest: RegularFileProperty
+
+    @get:OutputFile
+    abstract val verifiedManifest: RegularFileProperty
+
+    @get:Input
+    abstract val variantName: Property<String>
+
+    @TaskAction
+    fun verify() {
+        val manifest = mergedManifest.get().asFile
+        val document = DocumentBuilderFactory.newInstance().newDocumentBuilder().parse(manifest)
+        val declared = listOf("uses-permission", "uses-permission-sdk-23").flatMap { tag ->
+            val nodes = document.getElementsByTagName(tag)
+            (0 until nodes.length).map { (nodes.item(it) as Element).getAttribute("android:name") }
+        }
+        if (NETWORK_PERMISSION in declared) {
+            val variant = variantName.get()
+            throw GradleException(
+                "The merged manifest of '$variant' requests $NETWORK_PERMISSION, but Nown stays " +
+                    "offline (CLAUDE.md hard rule 8). See " +
+                    "app/build/outputs/logs/manifest-merger-$variant-report.txt for the library that adds it, " +
+                    "and remove it with tools:node=\"remove\" or drop the dependency.",
+            )
+        }
+        manifest.copyTo(verifiedManifest.get().asFile, overwrite = true)
+    }
+
+    private companion object {
+        const val NETWORK_PERMISSION = "android.permission.INTERNET"
+    }
+}
+
+androidComponents {
+    onVariants { variant ->
+        val verify = tasks.register<VerifyNoNetworkPermission>(
+            "verify${variant.name.replaceFirstChar { it.uppercase() }}NoNetworkPermission",
+        ) {
+            variantName.set(variant.name)
+        }
+        variant.artifacts.use(verify)
+            .wiredWithFiles(VerifyNoNetworkPermission::mergedManifest, VerifyNoNetworkPermission::verifiedManifest)
+            .toTransform(SingleArtifact.MERGED_MANIFEST)
     }
 }
 

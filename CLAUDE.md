@@ -16,6 +16,8 @@ Xiaomi / HyperOS is the primary hardware target.
 
 - Never commit to `main`. Use a feature branch (`feature/…`, `fix/…`, `perf/…`,
   `test/…`, `build/…`, `docs/…`), one topic per branch and pull request.
+  For Claude Code, `.claude/settings.json` denies force pushes and pushes to
+  `main`. Other agents find these rules through `AGENTS.md`.
 - Flow: branch → PR → CI green → review → device test on Xiaomi/HyperOS → merge.
   The repository owner merges after the device test unless they explicitly ask
   otherwise.
@@ -62,29 +64,46 @@ Xiaomi / HyperOS is the primary hardware target.
 
 Some of these rules are checked mechanically. `ProjectRulesTest` fails CI on
 package-boundary violations, direct `SessionRepository` mutations (rule 6), an
-`INTERNET` permission and backup or transfer rules that let data out (rule 8). For Claude Code, `.claude/settings.json`
+`INTERNET` permission in a source manifest and backup or transfer rules that let
+data out (rule 8). The build itself fails when a variant's merged manifest, with
+everything libraries contribute, contains `INTERNET`
+(`verify<Variant>NoNetworkPermission` in `app/build.gradle.kts`). For Claude
+Code, `.claude/settings.json`
 runs `.claude/hooks/guard_edits.py` (needs `python3`) before every edit: it
 denies adding `INTERNET` and asks before edits to the code covered by rules 1
 and 2. Extend both when a new rule can be checked mechanically.
 
 ## Build and test
 
-- Android SDK `android-37.0`, Build Tools `37.0.0`, Gradle 9.8.1 (`./gradlew`).
+- Android SDK `android-37.0`, Build Tools `37.0.0`, Gradle 9.9.1 (`./gradlew`).
   Code targets Java 17; the Gradle daemon runs on JDK 25
   (`gradle/gradle-daemon-jvm.properties`) and Gradle downloads it from
   `api.foojay.io` when no local JDK 25 is found.
 - Same checks as CI:
 
   ```sh
-  gradle testDebugUnitTest lintDebug assembleDebug assembleRelease bundleRelease --stacktrace
+  ./gradlew spotlessCheck testDebugUnitTest lintDebug assembleDebug assembleRelease bundleRelease --stacktrace
+  ```
+
+- While iterating, run only the tests a change touches; a filtered run takes
+  seconds. Run the full command above before pushing.
+
+  ```sh
+  ./gradlew testDebugUnitTest --tests "com.nown.app.nfc.PuckTokenTest"    # one class
+  ./gradlew testDebugUnitTest --tests "*OverlayPolicyTest*foreground*"    # matching test names
   ```
 
 - Instrumented E2E tests live in `app/src/androidTest` and run in the separate
-  "Android E2E" workflow on an emulator (`gradle connectedDebugAndroidTest`).
+  "Android E2E" workflow on an emulator (`./gradlew connectedDebugAndroidTest`).
   Keep them few and robust: grant permissions via shell, start sessions through
   the coordinator, assert on Nown's own overlay window.
+- `scripts/agent-setup.sh` installs JDK 25 and the SDK packages above on
+  Debian/Ubuntu (idempotent); cloud agent environments run it as their setup
+  script. When `compileSdk`, the SDK packages in the workflows or the daemon
+  JDK change, update its versions too: CI runs `scripts/agent-setup.sh --check`.
 - Cloud/agent environments need JDK 25 and the Android SDK installed locally
-  (the foojay download is often blocked) and access to Maven Central including
+  (the foojay download is often blocked), access to `downloads.gradle.org` for
+  the wrapper's Gradle distribution, and access to Maven Central including
   `gcp.mirrors.maven.org`, where it redirects Robolectric. Without that host
   `assemble*` still works, but `testDebugUnitTest` and `lintDebug` fail to
   resolve dependencies. Where a check cannot run, rely on CI and say so
@@ -122,6 +141,12 @@ and 2. Extend both when a new rule can be checked mechanically.
   (`resolveStartSessionDestination`) list the requirements in the same order.
   Change both together, with their tests.
 - Comments explain *why* (OEM quirks, ordering, timing), not what.
+- Formatting is ktlint through Spotless, configured in `.editorconfig`
+  (Android Studio style, 120 columns, trailing commas). Run
+  `./gradlew spotlessApply` before committing; CI fails on `spotlessCheck`.
+  Spotless also keeps Markdown, XML, YAML, JSON, Python and properties files
+  free of trailing whitespace and ending in a newline. Kotlin compiler
+  warnings and Android Lint warnings are errors.
 
 ## UI conventions
 
@@ -135,7 +160,11 @@ and 2. Extend both when a new rule can be checked mechanically.
   is Nown orange.
 - Composable API order: required parameters, `modifier: Modifier = Modifier`,
   optional parameters, trailing content lambda. Callers control outer size via
-  `modifier`.
+  `modifier`. Every public composable that emits UI takes a `modifier` and
+  applies it to its root. Callbacks are named in the present tense
+  (`onDurationChange`, not `onDurationChanged`). Effects call callback
+  parameters through `rememberUpdatedState`. ktlint enforces these with
+  Compose Rules (`spotlessCheck`).
 - Every component gets previews next to its implementation with
   `@NownComponentPreviews` and `NownPreviewSurface`, calling the real composable
   for its relevant states (use `PreviewParameterProvider` for enums).

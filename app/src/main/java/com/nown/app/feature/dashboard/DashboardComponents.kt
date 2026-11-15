@@ -51,11 +51,15 @@ fun DashboardStatusRow(
     protection: ProtectionStatus,
     tagDisplayId: String?,
     onOpenSettings: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     val puckGood = protection.puckReady
     val puckStatusValue = when {
         !protection.nfcEnabled -> stringResource(R.string.nfc_disabled)
-        protection.hasPairedPuck -> tagDisplayId?.let { stringResource(R.string.puck_paired_fmt, it) } ?: stringResource(R.string.detection_ready)
+
+        protection.hasPairedPuck -> tagDisplayId?.let { stringResource(R.string.puck_paired_fmt, it) }
+            ?: stringResource(R.string.detection_ready)
+
         else -> stringResource(R.string.puck_not_paired)
     }
 
@@ -67,7 +71,7 @@ fun DashboardStatusRow(
     }
 
     Column(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(0.dp),
     ) {
         HorizontalDivider(color = NownBorder.copy(alpha = 0.75f))
@@ -89,12 +93,7 @@ fun DashboardStatusRow(
 }
 
 @Composable
-private fun MinimalStatusLine(
-    title: String,
-    value: String,
-    good: Boolean,
-    onClick: () -> Unit,
-) {
+private fun MinimalStatusLine(title: String, value: String, good: Boolean, onClick: () -> Unit) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -141,8 +140,8 @@ private fun DashboardSectionLabel(text: String) {
 }
 
 @Composable
-fun StatsStrip(stats: FocusStats) {
-    Column(verticalArrangement = Arrangement.spacedBy(NownSpacing.EyebrowToHeading)) {
+fun StatsStrip(stats: FocusStats, modifier: Modifier = Modifier) {
+    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(NownSpacing.EyebrowToHeading)) {
         DashboardSectionLabel(stringResource(R.string.dashboard_stats_eyebrow))
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -191,9 +190,10 @@ fun MiniStat(label: String, value: String, modifier: Modifier = Modifier) {
 @Composable
 fun FocusSetupCard(
     durationMinutes: Int,
-    onDurationChanged: (Int) -> Unit,
+    onDurationChange: (Int) -> Unit,
     selectedCount: Int,
     onChooseApps: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     var customText by remember(durationMinutes) { mutableStateOf(durationMinutes.toString()) }
     val presets = listOf(
@@ -205,7 +205,7 @@ fun FocusSetupCard(
     )
 
     Column(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(NownSpacing.Section),
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(NownSpacing.EyebrowToHeading)) {
@@ -224,7 +224,7 @@ fun FocusSetupCard(
                     text = title,
                     selected = durationMinutes == minutes,
                     onClick = {
-                        onDurationChanged(minutes)
+                        onDurationChange(minutes)
                         customText = minutes.toString()
                     },
                 )
@@ -235,7 +235,7 @@ fun FocusSetupCard(
             value = customText,
             onValueChange = { input ->
                 customText = input.filter(Char::isDigit).take(5)
-                customText.toIntOrNull()?.coerceIn(1, 10_080)?.let(onDurationChanged)
+                customText.toIntOrNull()?.coerceIn(1, 10_080)?.let(onDurationChange)
             },
             modifier = Modifier.fillMaxWidth(),
             label = { Text(stringResource(R.string.custom_duration_label)) },

@@ -62,10 +62,11 @@ fun ActiveSessionScreen(
     protection: ProtectionStatus,
     onOpenAccessibilitySettings: () -> Unit,
     onOpenUsageAccessSettings: () -> Unit,
+    onEmergencyExit: () -> Unit,
+    modifier: Modifier = Modifier,
     onOpenNfcSettings: () -> Unit = {},
     onOpenAppSettings: () -> Unit = {},
     onOpenAutostartSettings: () -> Unit = {},
-    onEmergencyExit: () -> Unit,
 ) {
     // Saveable so a rotation or other configuration change keeps the dialog open.
     var showEmergencyDialog by rememberSaveable { mutableStateOf(false) }
@@ -81,7 +82,7 @@ fun ActiveSessionScreen(
         )
     }
 
-    Scaffold(containerColor = NownBackground) { padding ->
+    Scaffold(modifier = modifier, containerColor = NownBackground) { padding ->
         Column(
             modifier = Modifier.fillMaxSize().padding(padding)
                 .verticalScroll(rememberScrollState())
@@ -135,15 +136,14 @@ fun ActiveSessionScreen(
 }
 
 @Composable
-private fun SessionWarningCard(
-    warning: SessionWarning,
-    onAction: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
+private fun SessionWarningCard(warning: SessionWarning, onAction: () -> Unit, modifier: Modifier = Modifier) {
     val title = when (warning) {
         SessionWarning.ACCESSIBILITY, SessionWarning.USAGE_ACCESS -> R.string.session_permission_warning_title
+
         SessionWarning.NFC_DISABLED -> R.string.session_permission_warning_nfc_title
-        SessionWarning.HYPEROS_BATTERY, SessionWarning.HYPEROS_AUTOSTART -> R.string.session_permission_warning_hyperos_title
+
+        SessionWarning.HYPEROS_BATTERY, SessionWarning.HYPEROS_AUTOSTART ->
+            R.string.session_permission_warning_hyperos_title
     }
     val body = when (warning) {
         SessionWarning.ACCESSIBILITY -> R.string.session_permission_warning_accessibility
@@ -173,16 +173,15 @@ private fun SessionWarningCard(
 }
 
 @Composable
-private fun EarlyStopCard(
-    tagId: String?,
-    onEmergencyExit: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
+private fun EarlyStopCard(tagId: String?, onEmergencyExit: () -> Unit, modifier: Modifier = Modifier) {
     NownCard(modifier = modifier) {
         Text(stringResource(R.string.need_stop_early), style = MaterialTheme.typography.titleMedium)
         Text(
-            if (tagId != null) stringResource(R.string.tap_puck_instruction_with_id, tagId)
-            else stringResource(R.string.tap_puck_instruction),
+            if (tagId != null) {
+                stringResource(R.string.tap_puck_instruction_with_id, tagId)
+            } else {
+                stringResource(R.string.tap_puck_instruction)
+            },
             color = NownMuted,
             style = MaterialTheme.typography.bodyMedium,
         )
@@ -190,17 +189,18 @@ private fun EarlyStopCard(
             onClick = onEmergencyExit,
             modifier = Modifier.align(Alignment.End),
         ) {
-            Text(stringResource(R.string.emergency_exit_link), color = NownOrange, style = MaterialTheme.typography.labelMedium)
+            Text(
+                stringResource(R.string.emergency_exit_link),
+                color = NownOrange,
+                style = MaterialTheme.typography.labelMedium,
+            )
         }
     }
 }
 
 /** Confirmation that unlocks only after a fixed wait, so leaving a session stays deliberate. */
 @Composable
-private fun EmergencyExitDialog(
-    onConfirm: () -> Unit,
-    onDismiss: () -> Unit,
-) {
+private fun EmergencyExitDialog(onConfirm: () -> Unit, onDismiss: () -> Unit) {
     // The unlock time is saved, not the countdown, so a rotation neither restarts
     // the wait nor loses the time spent recreating the activity.
     val unlockAtElapsed = rememberSaveable { SystemClock.elapsedRealtime() + EMERGENCY_WAIT_MS }
@@ -239,8 +239,11 @@ private fun EmergencyExitDialog(
                     contentAlignment = Alignment.CenterStart,
                 ) {
                     Text(
-                        text = if (unlocked) stringResource(R.string.emergency_unlocked_msg)
-                        else stringResource(R.string.emergency_wait_timer, secondsRemaining),
+                        text = if (unlocked) {
+                            stringResource(R.string.emergency_unlocked_msg)
+                        } else {
+                            stringResource(R.string.emergency_wait_timer, secondsRemaining)
+                        },
                         fontWeight = FontWeight.SemiBold,
                         color = if (unlocked) NownSuccess else NownOrange,
                         style = MaterialTheme.typography.bodyMedium,
@@ -275,9 +278,7 @@ private class SessionWarningPreviewProvider : PreviewParameterProvider<SessionWa
 
 @NownComponentPreviews
 @Composable
-private fun SessionWarningCardPreview(
-    @PreviewParameter(SessionWarningPreviewProvider::class) warning: SessionWarning,
-) {
+private fun SessionWarningCardPreview(@PreviewParameter(SessionWarningPreviewProvider::class) warning: SessionWarning) {
     NownPreviewSurface {
         SessionWarningCard(warning = warning, onAction = {}, modifier = Modifier.fillMaxWidth())
     }

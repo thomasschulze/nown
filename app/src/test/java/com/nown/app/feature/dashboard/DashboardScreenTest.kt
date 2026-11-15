@@ -30,7 +30,7 @@ class DashboardScreenTest : ComposeUiTest() {
                 appVersion = "1.18",
             ),
             onOpenSettings = { openedSettings++ },
-            onDurationChanged = { duration = it },
+            onDurationChange = { duration = it },
             onChooseApps = { choseApps++ },
             onStartFocus = { started++ },
         )

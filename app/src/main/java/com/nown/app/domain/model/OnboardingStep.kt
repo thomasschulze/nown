@@ -14,6 +14,7 @@ enum class OnboardingStep {
 
     /** Optional: asks for the notification permission; never blocks a session. */
     NOTIFICATIONS,
+
     ;
 
     companion object {
@@ -41,12 +42,10 @@ fun List<OnboardingStep>.coerce(step: OnboardingStep): OnboardingStep =
     firstOrNull { it.ordinal >= step.ordinal } ?: last()
 
 /** The step before [step], or null at the start. */
-fun List<OnboardingStep>.previous(step: OnboardingStep): OnboardingStep? =
-    getOrNull(indexOf(step) - 1)
+fun List<OnboardingStep>.previous(step: OnboardingStep): OnboardingStep? = getOrNull(indexOf(step) - 1)
 
 /** The step after [step], or null when [step] is the last one. */
-fun List<OnboardingStep>.next(step: OnboardingStep): OnboardingStep? =
-    getOrNull(indexOf(step) + 1)
+fun List<OnboardingStep>.next(step: OnboardingStep): OnboardingStep? = getOrNull(indexOf(step) + 1)
 
 /**
  * The next step after [step] that still needs the user, or null when every

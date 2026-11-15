@@ -10,6 +10,12 @@
       "Bash(git log *)"
     ],
     "deny": [
+      "Bash(git push --force*)",
+      "Bash(git push -f*)",
+      "Bash(git push * --force*)",
+      "Bash(git push * -f*)",
+      "Bash(git push origin main*)",
+      "Bash(git push origin HEAD:main*)",
       "Read(**/*.jks)",
       "Read(**/*.keystore)",
       "Read(**/keystore.properties)"

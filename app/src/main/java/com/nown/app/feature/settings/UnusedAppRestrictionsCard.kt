@@ -3,6 +3,7 @@ package com.nown.app.feature.settings
 import androidx.compose.material3.Button
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
@@ -24,6 +25,7 @@ fun UnusedAppRestrictionsCard(
     state: UnusedAppRestrictionsState,
     onOpenSettings: () -> Unit,
     onRetry: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     if (state == UnusedAppRestrictionsState.UNAVAILABLE) return
     SetupStatusCard(
@@ -31,12 +33,23 @@ fun UnusedAppRestrictionsCard(
         status = stringResource(unusedAppRestrictionsStatusText(state)),
         good = state == UnusedAppRestrictionsState.DISABLED,
         supporting = stringResource(R.string.unused_app_body),
+        modifier = modifier,
     ) {
         Button(
             onClick = if (state == UnusedAppRestrictionsState.ERROR) onRetry else onOpenSettings,
             enabled = state != UnusedAppRestrictionsState.CHECKING,
         ) {
-            Text(stringResource(if (state == UnusedAppRestrictionsState.ERROR) R.string.unused_app_retry else R.string.unused_app_open_settings))
+            Text(
+                stringResource(
+                    if (state ==
+                        UnusedAppRestrictionsState.ERROR
+                    ) {
+                        R.string.unused_app_retry
+                    } else {
+                        R.string.unused_app_open_settings
+                    },
+                ),
+            )
         }
     }
 }

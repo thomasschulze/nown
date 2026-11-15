@@ -49,23 +49,28 @@ import com.nown.app.core.ui.NownSurfaceHigh
 import com.nown.app.core.ui.NownWarmAmber
 import com.nown.app.domain.model.LaunchableApp
 
-@Composable
 /** [apps] is null while the installed apps are still being loaded. */
+@Composable
 fun AppPickerScreen(
     apps: List<LaunchableApp>?,
     initialSelected: Set<String>,
     onBack: () -> Unit,
-    onSelectionChanged: (Set<String>) -> Unit,
+    onSelectionChange: (Set<String>) -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     var selected by remember(initialSelected) { mutableStateOf(initialSelected) }
     var search by remember { mutableStateOf("") }
     val filtered = remember(apps, search) {
-        if (apps == null || search.isBlank()) apps.orEmpty() else apps.filter {
-            it.label.contains(search, ignoreCase = true) || it.packageName.contains(search, ignoreCase = true)
+        if (apps == null || search.isBlank()) {
+            apps.orEmpty()
+        } else {
+            apps.filter {
+                it.label.contains(search, ignoreCase = true) || it.packageName.contains(search, ignoreCase = true)
+            }
         }
     }
 
-    Scaffold(containerColor = NownBackground) { padding ->
+    Scaffold(modifier = modifier, containerColor = NownBackground) { padding ->
         Column(
             modifier = Modifier
                 .fillMaxSize()
@@ -78,9 +83,21 @@ fun AppPickerScreen(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Column(verticalArrangement = Arrangement.spacedBy(NownSpacing.HeadingToBody)) {
-                    Text(stringResource(R.string.choose_apps_button), style = MaterialTheme.typography.headlineSmall, color = NownInk)
-                    Text(stringResource(R.string.picker_subtitle), color = NownMuted, style = MaterialTheme.typography.bodySmall)
-                    Text(stringResource(R.string.selected_count_fmt, selected.size), color = NownWarmAmber, style = MaterialTheme.typography.labelMedium)
+                    Text(
+                        stringResource(R.string.choose_apps_button),
+                        style = MaterialTheme.typography.headlineSmall,
+                        color = NownInk,
+                    )
+                    Text(
+                        stringResource(R.string.picker_subtitle),
+                        color = NownMuted,
+                        style = MaterialTheme.typography.bodySmall,
+                    )
+                    Text(
+                        stringResource(R.string.selected_count_fmt, selected.size),
+                        color = NownWarmAmber,
+                        style = MaterialTheme.typography.labelMedium,
+                    )
                 }
                 IconButton(onClick = onBack) {
                     Icon(
@@ -119,7 +136,7 @@ fun AppPickerScreen(
                                 } else {
                                     selected + app.packageName
                                 }
-                                onSelectionChanged(selected)
+                                onSelectionChange(selected)
                             },
                         )
                         HorizontalDivider(color = NownBorder.copy(alpha = .7f))
@@ -131,9 +148,9 @@ fun AppPickerScreen(
 }
 
 @Composable
-fun AppPickerRow(app: LaunchableApp, checked: Boolean, onToggle: () -> Unit) {
+fun AppPickerRow(app: LaunchableApp, checked: Boolean, onToggle: () -> Unit, modifier: Modifier = Modifier) {
     Row(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth()
             .clickable(enabled = !app.isEssential, onClick = onToggle)
             .padding(vertical = 12.dp),
@@ -141,7 +158,13 @@ fun AppPickerRow(app: LaunchableApp, checked: Boolean, onToggle: () -> Unit) {
     ) {
         Surface(
             shape = NownShapes.Control,
-            color = if (app.isEssential) NownSuccess.copy(alpha = .12f) else if (checked) NownOrange.copy(alpha = .18f) else NownSurfaceHigh,
+            color = if (app.isEssential) {
+                NownSuccess.copy(alpha = .12f)
+            } else if (checked) {
+                NownOrange.copy(alpha = .18f)
+            } else {
+                NownSurfaceHigh
+            },
             modifier = Modifier.size(42.dp),
         ) {
             Box(contentAlignment = Alignment.Center) {
@@ -155,7 +178,13 @@ fun AppPickerRow(app: LaunchableApp, checked: Boolean, onToggle: () -> Unit) {
                     Text(
                         app.label.take(1).uppercase(),
                         fontWeight = FontWeight.Black,
-                        color = if (app.isEssential) NownSuccess else if (checked) NownWarmAmber else NownInk,
+                        color = if (app.isEssential) {
+                            NownSuccess
+                        } else if (checked) {
+                            NownWarmAmber
+                        } else {
+                            NownInk
+                        },
                     )
                 }
             }
@@ -178,7 +207,11 @@ fun AppPickerRow(app: LaunchableApp, checked: Boolean, onToggle: () -> Unit) {
                 }
             }
             if (app.isEssential) {
-                Text(stringResource(R.string.picker_essential_note), color = NownMuted, style = MaterialTheme.typography.bodySmall)
+                Text(
+                    stringResource(R.string.picker_essential_note),
+                    color = NownMuted,
+                    style = MaterialTheme.typography.bodySmall,
+                )
             }
         }
         if (!app.isEssential) {

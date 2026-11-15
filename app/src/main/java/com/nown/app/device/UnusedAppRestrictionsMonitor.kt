@@ -10,9 +10,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
 /** On-demand Settings recommendation. Never gates sessions or saves an assumed exemption. */
-class UnusedAppRestrictionsMonitor(
-    private val readStatus: ((UnusedAppRestrictionsState) -> Unit) -> Unit,
-) {
+class UnusedAppRestrictionsMonitor(private val readStatus: ((UnusedAppRestrictionsState) -> Unit) -> Unit) {
     constructor(context: Context) : this({ onResult ->
         val appContext = context.applicationContext
         val future = PackageManagerCompat.getUnusedAppRestrictionsStatus(appContext)
@@ -64,12 +62,15 @@ class UnusedAppRestrictionsMonitor(
     companion object {
         fun fromPlatformStatus(status: Int): UnusedAppRestrictionsState = when (status) {
             UnusedAppRestrictionsConstants.DISABLED -> UnusedAppRestrictionsState.DISABLED
+
             UnusedAppRestrictionsConstants.FEATURE_NOT_AVAILABLE -> UnusedAppRestrictionsState.UNAVAILABLE
+
             UnusedAppRestrictionsConstants.API_30_BACKPORT,
             UnusedAppRestrictionsConstants.API_30,
-            UnusedAppRestrictionsConstants.API_31 -> UnusedAppRestrictionsState.ENABLED
+            UnusedAppRestrictionsConstants.API_31,
+            -> UnusedAppRestrictionsState.ENABLED
+
             else -> UnusedAppRestrictionsState.ERROR
         }
     }
 }
-

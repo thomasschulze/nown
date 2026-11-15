@@ -6,14 +6,15 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.produceState
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
@@ -29,10 +30,10 @@ import com.nown.app.feature.dashboard.DashboardUiState
 import com.nown.app.feature.onboarding.NownOnboardingScreen
 import com.nown.app.feature.session.ActiveSessionScreen
 import com.nown.app.feature.settings.SettingsScreen
+import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
-import kotlin.time.Duration.Companion.seconds
 
 @Composable
 fun NownApp(
@@ -40,7 +41,7 @@ fun NownApp(
     enrolling: Boolean,
     enrollmentMessage: String?,
     pendingUiAction: PendingUiAction?,
-    onPendingUiActionConsumed: () -> Unit,
+    onPendingUiActionConsume: () -> Unit,
     onEnrollTag: () -> Unit,
     onCancelEnrollment: () -> Unit,
     onOpenUnusedAppSettings: () -> Unit,
@@ -95,8 +96,7 @@ fun NownApp(
     // confirmation) is followed by a refresh, so one read per refresh suffices.
     val protection = remember(refresh) { container.protectionStatusReader.read() }
 
-    fun currentStartDestination(): StartSessionDestination =
-        startSessionCoordinator.currentDestination()
+    fun currentStartDestination(): StartSessionDestination = startSessionCoordinator.currentDestination()
 
     fun openAutostartSettingsForReview() {
         // HyperOS does not expose a trustworthy read API for this OEM setting.
@@ -107,6 +107,12 @@ fun NownApp(
         onOpenAutostartSettings()
     }
 
+    // Effects below restart only when their keys change. They call the latest
+    // callbacks, not the ones captured when they started.
+    val currentOnPendingUiActionConsume by rememberUpdatedState(onPendingUiActionConsume)
+    val currentOnRefresh by rememberUpdatedState(onRefresh)
+    val currentOnCancelEnrollment by rememberUpdatedState(onCancelEnrollment)
+
     // External entry points (currently NFC) deliver one typed, non-persistent UI request.
     // Keeping this out of SharedPreferences prevents stale commands from replaying after process death.
     LaunchedEffect(refresh, pendingUiAction) {
@@ -116,7 +122,7 @@ fun NownApp(
                 sessionActive = sessionRepository.isActive(),
                 currentStartDestination = ::currentStartDestination,
             )
-            onPendingUiActionConsumed()
+            currentOnPendingUiActionConsume()
         }
     }
 
@@ -143,7 +149,7 @@ fun NownApp(
 
     LaunchedEffect(active, now) {
         if (!active && storedSession != null && sessionRuntimeCoordinator.finishExpired(now)) {
-            onRefresh()
+            currentOnRefresh()
         }
     }
 
@@ -254,7 +260,7 @@ fun NownApp(
         // Enrollment belongs to this screen. Dispose on toolbar/system Back,
         // external navigation, or Activity recreation without clearing the paired puck.
         DisposableEffect(Unit) {
-            onDispose { onCancelEnrollment() }
+            onDispose { currentOnCancelEnrollment() }
         }
         val unusedAppRestrictionsState by container.unusedAppRestrictionsMonitor.state.collectAsState()
         SettingsScreen(
@@ -292,7 +298,7 @@ fun NownApp(
             apps = apps,
             initialSelected = selected,
             onBack = uiState::showDashboard,
-            onSelectionChanged = {
+            onSelectionChange = {
                 selected = it
                 settingsRepository.setSelectedPackages(it)
             },
@@ -334,7 +340,7 @@ fun NownApp(
             },
         ),
         onOpenSettings = uiState::openSettings,
-        onDurationChanged = {
+        onDurationChange = {
             durationMinutes = it
             settingsRepository.setDefaultDurationMinutes(it)
         },

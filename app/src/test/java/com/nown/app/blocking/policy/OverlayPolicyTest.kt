@@ -110,18 +110,27 @@ class OverlayPolicyTest {
 
     @Test
     fun `exit is scheduled for a non-blocked app while the overlay is showing`() {
-        assertEquals(ExitRequest.Schedule(other), policy.onExitRequested(other, overlayShowing = true, pendingPackage = null))
+        assertEquals(
+            ExitRequest.Schedule(other),
+            policy.onExitRequested(other, overlayShowing = true, pendingPackage = null),
+        )
     }
 
     @Test
     fun `a pending exit for another package is rescheduled, the same package keeps its delay`() {
-        assertEquals(ExitRequest.Schedule(other), policy.onExitRequested(other, overlayShowing = true, pendingPackage = launcher))
+        assertEquals(
+            ExitRequest.Schedule(other),
+            policy.onExitRequested(other, overlayShowing = true, pendingPackage = launcher),
+        )
         assertEquals(ExitRequest.Ignore, policy.onExitRequested(other, overlayShowing = true, pendingPackage = other))
     }
 
     @Test
     fun `a blocked app cancels a pending exit`() {
-        assertEquals(ExitRequest.CancelPending, policy.onExitRequested(blocked, overlayShowing = true, pendingPackage = other))
+        assertEquals(
+            ExitRequest.CancelPending,
+            policy.onExitRequested(blocked, overlayShowing = true, pendingPackage = other),
+        )
     }
 
     @Test
@@ -140,7 +149,10 @@ class OverlayPolicyTest {
         var usageQueried = false
         val result = policy.confirmExit(
             windowPackage = { other },
-            usagePackage = { usageQueried = true; blocked },
+            usagePackage = {
+                usageQueried = true
+                blocked
+            },
             expectedPackage = launcher,
         )
         assertEquals(ExitConfirmation.Hide(other), result)

@@ -27,11 +27,7 @@ class OverlayPolicy(
         data class Leave(val packageName: String) : SignalDecision
     }
 
-    fun onForegroundSignal(
-        packageName: String,
-        sessionActive: Boolean,
-        nownUiVisible: Boolean,
-    ): SignalDecision {
+    fun onForegroundSignal(packageName: String, sessionActive: Boolean, nownUiVisible: Boolean): SignalDecision {
         if (!sessionActive) return SignalDecision.Ignore
         if (nownUiVisible) return SignalDecision.Ignore
         if (packageName.isBlank() || packageName == ownPackage) return SignalDecision.Ignore

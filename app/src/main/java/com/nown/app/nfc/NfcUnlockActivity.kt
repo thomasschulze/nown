@@ -63,12 +63,11 @@ class NfcUnlockActivity : Activity() {
     }
 
     @Suppress("DEPRECATION")
-    private fun tagFromIntent(intent: Intent): Tag? =
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            intent.getParcelableExtra(NfcAdapter.EXTRA_TAG, Tag::class.java)
-        } else {
-            intent.getParcelableExtra(NfcAdapter.EXTRA_TAG)
-        }
+    private fun tagFromIntent(intent: Intent): Tag? = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+        intent.getParcelableExtra(NfcAdapter.EXTRA_TAG, Tag::class.java)
+    } else {
+        intent.getParcelableExtra(NfcAdapter.EXTRA_TAG)
+    }
 
     private fun openMainApp(action: PendingUiAction?) {
         val intent = mainScreenIntent()

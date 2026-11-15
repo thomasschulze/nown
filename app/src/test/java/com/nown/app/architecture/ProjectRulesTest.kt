@@ -1,13 +1,13 @@
 package com.nown.app.architecture
 
+import java.io.File
+import javax.xml.parsers.DocumentBuilderFactory
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Assert.fail
 import org.junit.Test
 import org.w3c.dom.Document
 import org.w3c.dom.Element
-import java.io.File
-import javax.xml.parsers.DocumentBuilderFactory
 
 /**
  * Guards hard rules from CLAUDE.md that the compiler cannot see. The checks
@@ -120,21 +120,19 @@ class ProjectRulesTest {
 
     private data class SourceFile(val relativePath: String, val lines: List<String>) {
         /** References to [pkg] itself (e.g. a wildcard import) or anything inside it. */
-        fun referencesTo(pkg: String): List<Violation> =
-            lines.withIndex()
-                .filterNot { (_, line) -> line.startsWith("package ") }
-                .flatMap { (index, line) ->
-                    REFERENCE.findAll(line)
-                        .map { it.value }
-                        .filter { it == pkg || it.startsWith("$pkg.") }
-                        .map { Violation("$relativePath:${index + 1}", it) }
-                        .toList()
-                }
-
-        fun matchesOf(pattern: Regex): List<Violation> =
-            lines.withIndex().flatMap { (index, line) ->
-                pattern.findAll(line).map { Violation("$relativePath:${index + 1}", it.value) }.toList()
+        fun referencesTo(pkg: String): List<Violation> = lines.withIndex()
+            .filterNot { (_, line) -> line.startsWith("package ") }
+            .flatMap { (index, line) ->
+                REFERENCE.findAll(line)
+                    .map { it.value }
+                    .filter { it == pkg || it.startsWith("$pkg.") }
+                    .map { Violation("$relativePath:${index + 1}", it) }
+                    .toList()
             }
+
+        fun matchesOf(pattern: Regex): List<Violation> = lines.withIndex().flatMap { (index, line) ->
+            pattern.findAll(line).map { Violation("$relativePath:${index + 1}", it.value) }.toList()
+        }
     }
 
     private data class Violation(val location: String, val reference: String)

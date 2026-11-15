@@ -19,10 +19,8 @@ import com.nown.app.core.util.formatDuration
  * One timer/progress component shared by the Compose active-session screen and the
  * native Accessibility overlay. Keeping the rendering here prevents visual drift.
  */
-class SessionTimeProgressView @JvmOverloads constructor(
-    context: Context,
-    attrs: AttributeSet? = null,
-) : FrameLayout(context, attrs) {
+class SessionTimeProgressView @JvmOverloads constructor(context: Context, attrs: AttributeSet? = null) :
+    FrameLayout(context, attrs) {
     private val ringView = RingView(context)
     private val timeView = TextView(context).apply {
         gravity = Gravity.CENTER
@@ -48,10 +46,19 @@ class SessionTimeProgressView @JvmOverloads constructor(
             LinearLayout(context).apply {
                 orientation = LinearLayout.VERTICAL
                 gravity = Gravity.CENTER
-                addView(timeView, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT))
+                addView(
+                    timeView,
+                    LinearLayout.LayoutParams(
+                        LinearLayout.LayoutParams.WRAP_CONTENT,
+                        LinearLayout.LayoutParams.WRAP_CONTENT,
+                    ),
+                )
                 addView(
                     labelView,
-                    LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply {
+                    LinearLayout.LayoutParams(
+                        LinearLayout.LayoutParams.WRAP_CONTENT,
+                        LinearLayout.LayoutParams.WRAP_CONTENT,
+                    ).apply {
                         topMargin = dp(3)
                     },
                 )

@@ -147,19 +147,16 @@ class BlockingSmokeTest {
 
     private fun sessionNotificationShown(): Boolean = SESSION_CHANNEL_ID in activeNotificationChannels()
 
-    private fun activeNotificationChannels(): List<String> =
-        context.getSystemService(NotificationManager::class.java)
-            .activeNotifications
-            .map { it.notification.channelId.orEmpty() }
+    private fun activeNotificationChannels(): List<String> = context.getSystemService(NotificationManager::class.java)
+        .activeNotifications
+        .map { it.notification.channelId.orEmpty() }
 
-    private fun windowSummary(): String =
-        uiAutomation.windows.joinToString { "${it.type}:${it.root?.packageName}" }
+    private fun windowSummary(): String = uiAutomation.windows.joinToString { "${it.type}:${it.root?.packageName}" }
 
     /** Nodes with [text] in Nown's accessibility overlay window, which the app beneath cannot fake. */
-    private fun overlayNodes(text: String): List<AccessibilityNodeInfo> =
-        uiAutomation.windows
-            .filter { it.type == AccessibilityWindowInfo.TYPE_ACCESSIBILITY_OVERLAY }
-            .flatMap { window -> window.root?.findAccessibilityNodeInfosByText(text).orEmpty() }
+    private fun overlayNodes(text: String): List<AccessibilityNodeInfo> = uiAutomation.windows
+        .filter { it.type == AccessibilityWindowInfo.TYPE_ACCESSIBILITY_OVERLAY }
+        .flatMap { window -> window.root?.findAccessibilityNodeInfosByText(text).orEmpty() }
 
     private fun shell(command: String): String =
         ParcelFileDescriptor.AutoCloseInputStream(uiAutomation.executeShellCommand(command))

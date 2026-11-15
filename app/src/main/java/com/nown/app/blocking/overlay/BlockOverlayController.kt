@@ -16,11 +16,11 @@ import android.widget.ScrollView
 import android.widget.Space
 import android.widget.TextView
 import com.nown.app.R
-import com.nown.app.diagnostics.DeviceDiagnostics
 import com.nown.app.core.ui.NownPalette
 import com.nown.app.core.ui.view.SessionTimeProgressView
 import com.nown.app.data.SessionRepository
 import com.nown.app.data.StatsRepository
+import com.nown.app.diagnostics.DeviceDiagnostics
 
 class BlockOverlayController(
     private val service: AccessibilityService,

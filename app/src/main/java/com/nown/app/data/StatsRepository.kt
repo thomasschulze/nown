@@ -2,9 +2,7 @@ package com.nown.app.data
 
 import com.nown.app.domain.model.FocusStats
 
-class StatsRepository(
-    private val dataSource: PreferencesDataSource,
-) {
+class StatsRepository(private val dataSource: PreferencesDataSource) {
     fun incrementBlockedAttempt() {
         dataSource.putInt(
             PreferenceKeys.BLOCKED_ATTEMPTS,

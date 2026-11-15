@@ -1,0 +1,19 @@
+# AGENTS.md
+
+Instructions for coding agents live in [CLAUDE.md](CLAUDE.md). They apply to
+every agent and contributor, not only Claude Code: workflow, hard rules, build
+and test commands, and code and UI conventions. Read it before making changes.
+
+Short version:
+
+- Never commit to `main`; one topic per branch and pull request, using
+  [the PR template](.github/pull_request_template.md).
+- Respect the hard rules in CLAUDE.md, in particular: no changes to blocking
+  timings without a reproducible bug, session changes only through
+  `SessionRuntimeCoordinator`, and Nown stays offline (no `INTERNET`).
+- Set up a Debian/Ubuntu machine with `scripts/agent-setup.sh` (JDK 25,
+  Android SDK).
+- Format with `./gradlew spotlessApply` before committing.
+- CI checks: `./gradlew spotlessCheck testDebugUnitTest lintDebug assembleDebug
+  assembleRelease bundleRelease`. Where a check cannot run in your environment,
+  say so; never claim a result you did not see.

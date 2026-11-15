@@ -17,11 +17,7 @@ import androidx.compose.ui.unit.dp
 
 /** Colors of a [NownCard]. Create instances through [NownCardDefaults]. */
 @Immutable
-class NownCardColors internal constructor(
-    val containerColor: Color,
-    val contentColor: Color,
-    val borderColor: Color,
-)
+class NownCardColors internal constructor(val containerColor: Color, val contentColor: Color, val borderColor: Color)
 
 /** Design tokens and color variants for [NownCard]. */
 object NownCardDefaults {

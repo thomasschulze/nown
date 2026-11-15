@@ -1,0 +1,5 @@
+# Formatting-only commits; skipped by `git blame` (git config
+# blame.ignoreRevsFile .git-blame-ignore-revs) and by GitHub's blame view.
+
+# Apply ktlint formatting
+2305ca3cf3df9d7a4eff779ad7acf5899637885e

@@ -13,12 +13,7 @@ import androidx.compose.ui.unit.dp
 /** Single-choice chip, e.g. one of several session duration presets. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun NownChoiceChip(
-    text: String,
-    selected: Boolean,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
+fun NownChoiceChip(text: String, selected: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
     FilterChip(
         selected = selected,
         onClick = onClick,
