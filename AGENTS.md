@@ -11,6 +11,6 @@ Short version:
 - Respect the hard rules in CLAUDE.md, in particular: no changes to blocking
   timings without a reproducible bug, session changes only through
   `SessionRuntimeCoordinator`, and Nown stays offline (no `INTERNET`).
-- CI checks: `testDebugUnitTest lintDebug assembleDebug assembleRelease
-  bundleRelease`. Where a check cannot run in your environment, say so; never
+- CI checks: `./gradlew testDebugUnitTest lintDebug assembleDebug
+  assembleRelease bundleRelease`. Where a check cannot run in your environment, say so; never
   claim a result you did not see.
