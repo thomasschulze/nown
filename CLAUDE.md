@@ -62,7 +62,11 @@ Xiaomi / HyperOS is the primary hardware target.
 
 Some of these rules are checked mechanically. `ProjectRulesTest` fails CI on
 package-boundary violations, direct `SessionRepository` mutations (rule 6), an
-`INTERNET` permission and backup or transfer rules that let data out (rule 8). For Claude Code, `.claude/settings.json`
+`INTERNET` permission in a source manifest and backup or transfer rules that let
+data out (rule 8). The build itself fails when a variant's merged manifest, with
+everything libraries contribute, contains `INTERNET`
+(`verify<Variant>NoNetworkPermission` in `app/build.gradle.kts`). For Claude
+Code, `.claude/settings.json`
 runs `.claude/hooks/guard_edits.py` (needs `python3`) before every edit: it
 denies adding `INTERNET` and asks before edits to the code covered by rules 1
 and 2. Extend both when a new rule can be checked mechanically.

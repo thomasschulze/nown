@@ -1,3 +1,7 @@
+import com.android.build.api.artifact.SingleArtifact
+import javax.xml.parsers.DocumentBuilderFactory
+import org.w3c.dom.Element
+
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.plugin.compose")
@@ -60,6 +64,58 @@ android {
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
+    }
+}
+
+// Hard rule 8: Nown stays offline. ProjectRulesTest checks the source manifests;
+// this checks the merged manifest of every variant, so a library that brings in
+// INTERNET through manifest merging fails the build as well.
+abstract class VerifyNoNetworkPermission : DefaultTask() {
+    @get:InputFile
+    @get:PathSensitive(PathSensitivity.NONE)
+    abstract val mergedManifest: RegularFileProperty
+
+    @get:OutputFile
+    abstract val verifiedManifest: RegularFileProperty
+
+    @get:Input
+    abstract val variantName: Property<String>
+
+    @TaskAction
+    fun verify() {
+        val manifest = mergedManifest.get().asFile
+        val document = DocumentBuilderFactory.newInstance().newDocumentBuilder().parse(manifest)
+        val declared = listOf("uses-permission", "uses-permission-sdk-23").flatMap { tag ->
+            val nodes = document.getElementsByTagName(tag)
+            (0 until nodes.length).map { (nodes.item(it) as Element).getAttribute("android:name") }
+        }
+        if (NETWORK_PERMISSION in declared) {
+            val variant = variantName.get()
+            throw GradleException(
+                "The merged manifest of '$variant' requests $NETWORK_PERMISSION, but Nown stays " +
+                    "offline (CLAUDE.md hard rule 8). See " +
+                    "app/build/outputs/logs/manifest-merger-$variant-report.txt for the library that adds it, " +
+                    "and remove it with tools:node=\"remove\" or drop the dependency.",
+            )
+        }
+        manifest.copyTo(verifiedManifest.get().asFile, overwrite = true)
+    }
+
+    private companion object {
+        const val NETWORK_PERMISSION = "android.permission.INTERNET"
+    }
+}
+
+androidComponents {
+    onVariants { variant ->
+        val verify = tasks.register<VerifyNoNetworkPermission>(
+            "verify${variant.name.replaceFirstChar { it.uppercase() }}NoNetworkPermission",
+        ) {
+            variantName.set(variant.name)
+        }
+        variant.artifacts.use(verify)
+            .wiredWithFiles(VerifyNoNetworkPermission::mergedManifest, VerifyNoNetworkPermission::verifiedManifest)
+            .toTransform(SingleArtifact.MERGED_MANIFEST)
     }
 }
 

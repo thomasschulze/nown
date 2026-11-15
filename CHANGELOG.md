@@ -24,6 +24,7 @@ Changes merged since 1.18; the version number has not been raised yet.
 - `ProtectionStatus` is the single source of readiness rules (#20); typed onboarding steps and UI actions (#21); package boundaries without cycles (#23); NFC pairing consolidated around `PuckToken` and `EnrollResult` (#26).
 - Shared UI components and design tokens in `core/ui` (#11); app loading off the main thread (#17).
 - Release builds are minified with R8 (#16).
+- The build fails if a variant's merged manifest, including library manifests, requests `INTERNET`.
 - Tests: `OverlayPolicy` characterization tests (#18), Robolectric Compose UI tests (#25), and an emulator end-to-end smoke test in its own workflow (#27).
 - `ProjectRulesTest` guards package boundaries, session changes through `SessionRuntimeCoordinator` and the offline manifest. Claude Code settings add an edit hook for hard rules 1, 2 and 8. `gradlew` is executable.
 - Compose UI tests use the v2 test rule (`StandardTestDispatcher`); the remaining Kotlin and Robolectric warnings in the test build are fixed.

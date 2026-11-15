@@ -273,6 +273,9 @@ CI must be green before merging. It does not replace device tests.
   package-boundary violations, `SessionRepository` mutations outside
   `SessionRuntimeCoordinator`, an `INTERNET` permission in any manifest and
   backup or device-transfer rules that do not exclude every data domain.
+- **Offline build check:** every build verifies the merged manifest of its
+  variant, including what libraries add, and fails on `INTERNET`
+  (`verifyDebugNoNetworkPermission`, `verifyReleaseNoNetworkPermission`).
 - **Device regression:** [REGRESSION_TESTS.md](REGRESSION_TESTS.md) is the
   checklist. The Xiaomi/HyperOS device is the hardware baseline; run the quick
   smoke test before merging anything that touches session start, NFC, blocking,
