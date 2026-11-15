@@ -285,7 +285,8 @@ CI must be green before merging. It does not replace device tests.
   (`OnboardingStepTest`), blocking policy, overlay decisions
   (`OverlayPolicyTest`), protection readiness and session warnings
   (`ProtectionStatusTest`), emergency countdown, puck taps including taps during
-  first-run setup (`PuckTapHandlerTest`), puck tokens (`PuckTokenTest`), UI
+  first-run setup (`PuckTapHandlerTest`), puck tokens (`PuckTokenTest`),
+  recognizing the paired puck in NFC intents (`NfcRepositoryTest`), UI
   state, session invariants.
 - **Project rules** (`ProjectRulesTest`) read the source tree and fail on
   package-boundary violations, `SessionRepository` mutations outside

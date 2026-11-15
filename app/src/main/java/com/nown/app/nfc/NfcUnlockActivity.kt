@@ -3,8 +3,6 @@ package com.nown.app.nfc
 import android.app.Activity
 import android.content.Intent
 import android.nfc.NfcAdapter
-import android.nfc.Tag
-import android.os.Build
 import android.os.Bundle
 import android.widget.Toast
 import com.nown.app.R
@@ -27,7 +25,7 @@ class NfcUnlockActivity : Activity() {
     }
 
     private fun handleNfcIntent(intent: Intent) {
-        val tag = tagFromIntent(intent)
+        val tag = intent.nfcTag()
         if (NfcTagDispatchGuard.isSuppressed(tag)) {
             finish()
             return
@@ -60,13 +58,6 @@ class NfcUnlockActivity : Activity() {
         }
 
         finish()
-    }
-
-    @Suppress("DEPRECATION")
-    private fun tagFromIntent(intent: Intent): Tag? = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-        intent.getParcelableExtra(NfcAdapter.EXTRA_TAG, Tag::class.java)
-    } else {
-        intent.getParcelableExtra(NfcAdapter.EXTRA_TAG)
     }
 
     private fun openMainApp(action: PendingUiAction?) {

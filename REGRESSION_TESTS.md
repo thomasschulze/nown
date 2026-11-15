@@ -134,6 +134,9 @@ CI runs the pure regression tests on every pull request. They currently lock dow
 - the blocking-policy invariant that only selected, blockable apps are blocked during an active session,
 - live selection reads so stale package selections are not captured by the blocking rule,
 - basic focus-session duration invariants.
+- recognizing the paired puck in an NFC dispatch intent (`NfcRepositoryTest`):
+  token record among other records, MIME type in any case, foreign tokens and
+  missing pairings rejected.
 - the overlay decisions of the blocking engine (`OverlayPolicyTest`): which
   foreground signal blocks, requests leaving or is ignored, how the monitor picks
   its candidate, when an exit is scheduled or cancelled, and which source wins
