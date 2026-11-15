@@ -16,6 +16,8 @@ Xiaomi / HyperOS is the primary hardware target.
 
 - Never commit to `main`. Use a feature branch (`feature/…`, `fix/…`, `perf/…`,
   `test/…`, `build/…`, `docs/…`), one topic per branch and pull request.
+  For Claude Code, `.claude/settings.json` denies force pushes and pushes to
+  `main`. Other agents find these rules through `AGENTS.md`.
 - Flow: branch → PR → CI green → review → device test on Xiaomi/HyperOS → merge.
   The repository owner merges after the device test unless they explicitly ask
   otherwise.
