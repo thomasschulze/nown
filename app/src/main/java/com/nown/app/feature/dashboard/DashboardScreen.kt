@@ -43,11 +43,12 @@ data class DashboardUiState(
 fun DashboardScreen(
     state: DashboardUiState,
     onOpenSettings: () -> Unit,
-    onDurationChanged: (Int) -> Unit,
+    onDurationChange: (Int) -> Unit,
     onChooseApps: () -> Unit,
     onStartFocus: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
-    Scaffold(containerColor = NownBackground) { padding ->
+    Scaffold(modifier = modifier, containerColor = NownBackground) { padding ->
         LazyColumn(
             modifier = Modifier
                 .fillMaxSize()
@@ -84,7 +85,7 @@ fun DashboardScreen(
             item {
                 FocusSetupCard(
                     durationMinutes = state.durationMinutes,
-                    onDurationChanged = onDurationChanged,
+                    onDurationChange = onDurationChange,
                     selectedCount = state.selectedCount,
                     onChooseApps = onChooseApps,
                 )

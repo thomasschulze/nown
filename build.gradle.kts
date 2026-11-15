@@ -17,7 +17,10 @@ plugins {
 spotless {
     kotlin {
         target("app/src/**/*.kt")
+        // Compose Rules check the Composable conventions from CLAUDE.md
+        // (parameter order, modifier usage, state hoisting, naming).
         ktlint(libs.versions.ktlint.get())
+            .customRuleSets(listOf("io.nlopez.compose.rules:ktlint:${libs.versions.composeRules.get()}"))
     }
     kotlinGradle {
         target("*.gradle.kts", "app/*.gradle.kts")

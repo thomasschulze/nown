@@ -34,6 +34,7 @@ Changes merged since 1.18; the version number has not been raised yet.
 - Standard Gradle 9.8.1 wrapper with a pinned distribution checksum replaces the hand-written `gradlew`; CI runs `./gradlew` and validates the wrapper JAR instead of installing Gradle separately.
 - Kotlin and Gradle scripts are formatted with ktlint through Spotless (`.editorconfig`); CI runs `spotlessCheck`. The one-time reformat leaves the compiled code unchanged apart from line numbers and Compose source positions. Other text files are checked for trailing whitespace and a final newline. Kotlin compiler warnings and Android Lint warnings are errors.
 - `scripts/agent-setup.sh` sets up JDK 25 and the Android SDK packages on Debian/Ubuntu for agents and new machines; CI checks that its versions match `compileSdk`, the workflows and the daemon JDK.
+- ktlint runs Compose Rules: public composables take a `modifier`, callbacks are named in the present tense (`onDurationChange`, `onSelectionChange`, `onPendingUiActionConsume`), and effects call callback parameters through `rememberUpdatedState`.
 
 ## 1.18 HyperOS reliability gating
 

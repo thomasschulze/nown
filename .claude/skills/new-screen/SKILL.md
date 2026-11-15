@@ -34,7 +34,10 @@ becomes a shared component in `core/ui`.
 - **Session changes:** expose a callback. `NownApp` calls
   `SessionRuntimeCoordinator` (hard rule 6).
 - **Parameter order:** required parameters, then `modifier: Modifier = Modifier`,
-  then optional parameters, then a trailing content lambda.
+  then optional parameters, then a trailing content lambda. Apply `modifier` to
+  the root element. Name callbacks in the present tense (`onSelectionChange`).
+  Compose Rules in `spotlessCheck` flag a missing modifier, past-tense
+  callbacks and callbacks used directly inside effects.
 
 ## 3. Navigation (top-level screens only)
 

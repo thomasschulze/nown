@@ -49,8 +49,9 @@ fun SettingsScreen(
     onOpenAutostartSettings: () -> Unit,
     onConfirmAutostart: () -> Unit,
     onBack: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
-    Scaffold(containerColor = NownBackground) { padding ->
+    Scaffold(modifier = modifier, containerColor = NownBackground) { padding ->
         LazyColumn(
             modifier = Modifier
                 .fillMaxSize()
