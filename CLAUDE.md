@@ -82,15 +82,16 @@ and 2. Extend both when a new rule can be checked mechanically.
 - Same checks as CI:
 
   ```sh
-  gradle testDebugUnitTest lintDebug assembleDebug assembleRelease bundleRelease --stacktrace
+  ./gradlew testDebugUnitTest lintDebug assembleDebug assembleRelease bundleRelease --stacktrace
   ```
 
 - Instrumented E2E tests live in `app/src/androidTest` and run in the separate
-  "Android E2E" workflow on an emulator (`gradle connectedDebugAndroidTest`).
+  "Android E2E" workflow on an emulator (`./gradlew connectedDebugAndroidTest`).
   Keep them few and robust: grant permissions via shell, start sessions through
   the coordinator, assert on Nown's own overlay window.
 - Cloud/agent environments need JDK 25 and the Android SDK installed locally
-  (the foojay download is often blocked) and access to Maven Central including
+  (the foojay download is often blocked), access to `downloads.gradle.org` for
+  the wrapper's Gradle distribution, and access to Maven Central including
   `gcp.mirrors.maven.org`, where it redirects Robolectric. Without that host
   `assemble*` still works, but `testDebugUnitTest` and `lintDebug` fail to
   resolve dependencies. Where a check cannot run, rely on CI and say so

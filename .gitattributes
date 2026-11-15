@@ -1,0 +1,5 @@
+# Keep the Gradle wrapper usable on every platform: the shell script needs LF,
+# the batch file CRLF, and the wrapper JAR must never be touched.
+/gradlew        text eol=lf
+*.bat           text eol=crlf
+*.jar           binary

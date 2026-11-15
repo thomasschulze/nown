@@ -31,6 +31,7 @@ Changes merged since 1.18; the version number has not been raised yet.
 - Compose UI test for the emergency exit dialog: the 60-second lock, Cancel, confirm, and the wait across rotation.
 - Lint cleanup: obsolete SDK check and `-v26` resource folder removed, KTX `toUri()`, `mutableIntStateOf`; `commit()` for preferences is kept on purpose and documented.
 - Agent readiness: configuration cache, build cache and parallel builds on; keystores and `keystore.properties` ignored by git; `AGENTS.md` points other coding agents to `CLAUDE.md`; Claude Code settings deny force pushes and pushes to `main`; README build notes match the JDK 25 daemon and the tracked wrapper JAR.
+- Standard Gradle 9.8.1 wrapper with a pinned distribution checksum replaces the hand-written `gradlew`; CI runs `./gradlew` and validates the wrapper JAR instead of installing Gradle separately.
 
 ## 1.18 HyperOS reliability gating
 
