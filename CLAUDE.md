@@ -24,6 +24,9 @@ Xiaomi / HyperOS is the primary hardware target.
   in English, and its checklist. State exactly what CI checked and what still
   needs a device test.
 - Commit messages: imperative English subject (≤ 72 chars), body explains why.
+- Claude Code skills in `.claude/skills`: `/new-screen` for new screens and
+  cards, `/device-checklist` for the device-test part of a PR description.
+  Keep them in step with this file when conventions change.
 - Do not put model names or IDs, or links to Claude sessions (no
   `Claude-Session:` trailers or `claude.ai/code/session_…` URLs), into commits,
   PRs, code or docs.
