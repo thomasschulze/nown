@@ -89,6 +89,10 @@ and 2. Extend both when a new rule can be checked mechanically.
   "Android E2E" workflow on an emulator (`./gradlew connectedDebugAndroidTest`).
   Keep them few and robust: grant permissions via shell, start sessions through
   the coordinator, assert on Nown's own overlay window.
+- `scripts/agent-setup.sh` installs JDK 25 and the SDK packages above on
+  Debian/Ubuntu (idempotent); cloud agent environments run it as their setup
+  script. When `compileSdk`, the SDK packages in the workflows or the daemon
+  JDK change, update its versions too: CI runs `scripts/agent-setup.sh --check`.
 - Cloud/agent environments need JDK 25 and the Android SDK installed locally
   (the foojay download is often blocked), access to `downloads.gradle.org` for
   the wrapper's Gradle distribution, and access to Maven Central including
