@@ -8,8 +8,8 @@ the README for the current architecture.
 Changes merged since 1.18; the version number has not been raised yet.
 
 ### Behaviour
-- Nown's data no longer moves to a new phone on Android 12+ device-to-device transfer. `allowBackup="false"` only blocked cloud backup there; it would also have copied the per-device HyperOS autostart confirmation and a running session. After a migration Nown starts with onboarding and the puck has to be paired again.
-- The active session screen uses the singular for one paused app ("1 distracting app is taking a pause").
+- Nown's data no longer moves to a new phone on Android 12+ device-to-device transfer. `allowBackup="false"` only blocked cloud backup there; it would also have copied the per-device HyperOS autostart confirmation and a running session. After a migration Nown starts with onboarding and the puck has to be paired again (#37).
+- The active session screen uses the singular for one paused app ("1 distracting app is taking a pause") (#36).
 - Xiaomi / HyperOS onboarding asks for Battery "No restrictions" and Background autostart right after the puck, before Presence Guard and App activity. Without autostart HyperOS stopped the accessibility service when Nown was swiped away, so setup showed "Enable app guard" for a service Android listed as on. Start routing uses the same order (#31).
 - Setup opened by a start request continues only with steps that are still missing (#31).
 - A puck tap during first-run setup only brings Nown to the front; it no longer opens the app picker or the start confirmation (#29).
@@ -24,17 +24,17 @@ Changes merged since 1.18; the version number has not been raised yet.
 - `ProtectionStatus` is the single source of readiness rules (#20); typed onboarding steps and UI actions (#21); package boundaries without cycles (#23); NFC pairing consolidated around `PuckToken` and `EnrollResult` (#26).
 - Shared UI components and design tokens in `core/ui` (#11); app loading off the main thread (#17).
 - Release builds are minified with R8 (#16).
-- The build fails if a variant's merged manifest, including library manifests, requests `INTERNET`.
+- The build fails if a variant's merged manifest, including library manifests, requests `INTERNET` (#44).
 - Tests: `OverlayPolicy` characterization tests (#18), Robolectric Compose UI tests (#25), and an emulator end-to-end smoke test in its own workflow (#27).
-- `ProjectRulesTest` guards package boundaries, session changes through `SessionRuntimeCoordinator` and the offline manifest. Claude Code settings add an edit hook for hard rules 1, 2 and 8. `gradlew` is executable.
-- Compose UI tests use the v2 test rule (`StandardTestDispatcher`); the remaining Kotlin and Robolectric warnings in the test build are fixed.
-- Compose UI test for the emergency exit dialog: the 60-second lock, Cancel, confirm, and the wait across rotation.
-- Lint cleanup: obsolete SDK check and `-v26` resource folder removed, KTX `toUri()`, `mutableIntStateOf`; `commit()` for preferences is kept on purpose and documented.
-- Agent readiness: configuration cache, build cache and parallel builds on; keystores and `keystore.properties` ignored by git; `AGENTS.md` points other coding agents to `CLAUDE.md`; Claude Code settings deny force pushes and pushes to `main`; README build notes match the JDK 25 daemon and the tracked wrapper JAR.
-- Standard Gradle 9.8.1 wrapper with a pinned distribution checksum replaces the hand-written `gradlew`; CI runs `./gradlew` and validates the wrapper JAR instead of installing Gradle separately.
-- Kotlin and Gradle scripts are formatted with ktlint through Spotless (`.editorconfig`); CI runs `spotlessCheck`. The one-time reformat leaves the compiled code unchanged apart from line numbers and Compose source positions. Other text files are checked for trailing whitespace and a final newline. Kotlin compiler warnings and Android Lint warnings are errors.
-- `scripts/agent-setup.sh` sets up JDK 25 and the Android SDK packages on Debian/Ubuntu for agents and new machines; CI checks that its versions match `compileSdk`, the workflows and the daemon JDK.
-- ktlint runs Compose Rules: public composables take a `modifier`, callbacks are named in the present tense (`onDurationChange`, `onSelectionChange`, `onPendingUiActionConsume`), and effects call callback parameters through `rememberUpdatedState`.
+- `ProjectRulesTest` guards package boundaries, session changes through `SessionRuntimeCoordinator` and the offline manifest. Claude Code settings add an edit hook for hard rules 1, 2 and 8. `gradlew` is executable (#35).
+- Compose UI tests use the v2 test rule (`StandardTestDispatcher`); the remaining Kotlin and Robolectric warnings in the test build are fixed (#43).
+- Compose UI test for the emergency exit dialog: the 60-second lock, Cancel, confirm, and the wait across rotation (#45).
+- Lint cleanup: obsolete SDK check and `-v26` resource folder removed, KTX `toUri()`, `mutableIntStateOf`; `commit()` for preferences is kept on purpose and documented (#36).
+- Agent readiness: configuration cache, build cache and parallel builds on; keystores and `keystore.properties` ignored by git; `AGENTS.md` points other coding agents to `CLAUDE.md`; Claude Code settings deny force pushes and pushes to `main`; README build notes match the JDK 25 daemon and the tracked wrapper JAR (#46).
+- Standard Gradle 9.8.1 wrapper with a pinned distribution checksum replaces the hand-written `gradlew`; CI runs `./gradlew` and validates the wrapper JAR instead of installing Gradle separately (#47).
+- Kotlin and Gradle scripts are formatted with ktlint through Spotless (`.editorconfig`); CI runs `spotlessCheck`. The one-time reformat leaves the compiled code unchanged apart from line numbers and Compose source positions. Other text files are checked for trailing whitespace and a final newline. Kotlin compiler warnings and Android Lint warnings are errors (#48).
+- `scripts/agent-setup.sh` sets up JDK 25 and the Android SDK packages on Debian/Ubuntu for agents and new machines; CI checks that its versions match `compileSdk`, the workflows and the daemon JDK (#49).
+- ktlint runs Compose Rules: public composables take a `modifier`, callbacks are named in the present tense (`onDurationChange`, `onSelectionChange`, `onPendingUiActionConsume`), and effects call callback parameters through `rememberUpdatedState` (#50).
 
 ## 1.18 HyperOS reliability gating
 
