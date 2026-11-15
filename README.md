@@ -259,7 +259,8 @@ CI must be green before merging. It does not replace device tests.
   also guards the immediate notification), opens a selected app, finds the real
   block overlay, closes it, ends the session and checks the app is usable again.
 - **Compose UI tests** (`app/src/test/.../feature`, Robolectric) click through
-  onboarding, active session, dashboard and Settings with fake
+  onboarding, active session (including the emergency exit dialog's 60-second
+  wait), dashboard and Settings with fake
   `ProtectionStatus` inputs. They run on the JVM inside `testDebugUnitTest`, no
   emulator needed. `ComposeUiTest` is the base class.
 - **Unit tests** (`app/src/test`) cover pure logic: start routing and its
