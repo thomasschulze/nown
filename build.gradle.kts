@@ -23,4 +23,23 @@ spotless {
         target("*.gradle.kts", "app/*.gradle.kts")
         ktlint(libs.versions.ktlint.get())
     }
+    // Everything else that is text: no trailing whitespace, newline at the end.
+    format("misc") {
+        target(
+            "**/*.md",
+            "**/*.xml",
+            "**/*.yml",
+            "**/*.json",
+            "**/*.py",
+            "*.properties",
+            "gradle/*.toml",
+            ".editorconfig",
+            ".gitattributes",
+            ".gitignore",
+            ".git-blame-ignore-revs",
+        )
+        targetExclude("**/build/**", ".gradle/**", "local.properties")
+        trimTrailingWhitespace()
+        endWithNewline()
+    }
 }

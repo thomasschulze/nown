@@ -74,6 +74,14 @@ android {
     }
 }
 
+kotlin {
+    compilerOptions {
+        // The build has no Kotlin warnings; new ones fail compilation, in app,
+        // unit-test and instrumented-test code alike.
+        allWarningsAsErrors.set(true)
+    }
+}
+
 // Hard rule 8: Nown stays offline. ProjectRulesTest checks the source manifests;
 // this checks the merged manifest of every variant, so a library that brings in
 // INTERNET through manifest merging fails the build as well.

@@ -219,8 +219,10 @@ gradle spotlessCheck testDebugUnitTest lintDebug assembleDebug assembleRelease b
 ```
 
 Kotlin code and Gradle scripts are formatted with ktlint through Spotless; the
-rules live in `.editorconfig`. `./gradlew spotlessApply` fixes formatting.
-Android Lint treats warnings as errors.
+rules live in `.editorconfig`. Other text files (Markdown, XML, YAML, JSON,
+Python, properties) are checked for trailing whitespace and a final newline.
+`./gradlew spotlessApply` fixes formatting. Kotlin compiler warnings and
+Android Lint warnings fail the build.
 
 The repository tracks the wrapper scripts, properties and the Gradle 9.4.1
 wrapper launcher JAR (`gradle/wrapper/gradle-wrapper.jar`), which runs the

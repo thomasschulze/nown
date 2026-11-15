@@ -129,7 +129,9 @@ and 2. Extend both when a new rule can be checked mechanically.
 - Formatting is ktlint through Spotless, configured in `.editorconfig`
   (Android Studio style, 120 columns, trailing commas). Run
   `./gradlew spotlessApply` before committing; CI fails on `spotlessCheck`.
-  Android Lint treats warnings as errors.
+  Spotless also keeps Markdown, XML, YAML, JSON, Python and properties files
+  free of trailing whitespace and ending in a newline. Kotlin compiler
+  warnings and Android Lint warnings are errors.
 
 ## UI conventions
 
