@@ -230,8 +230,8 @@ Gradle plugin and the Compose compiler plugin share one version entry.
   retracing with `mapping.txt`.
 - Upload signing is configured through `NOWN_KEYSTORE_FILE`,
   `NOWN_KEYSTORE_PASSWORD`, `NOWN_KEY_ALIAS` and `NOWN_KEY_PASSWORD`. Without
-  them the release is signed with the debug key so it can be installed for device
-  tests; Play rejects such uploads.
+  them the release is signed with the debug key (in CI: the stable test key, see
+  below) so it can be installed for device tests; Play rejects such uploads.
 
 ### Stable test signing
 

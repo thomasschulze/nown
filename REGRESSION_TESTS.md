@@ -6,9 +6,15 @@ Use at least one standard Android device/emulator and the Xiaomi/HyperOS demo de
 ## Release build
 
 CI also builds the minified release (`nown-release-apk`, R8 + resource shrinking,
-debug-signed when no upload keystore is configured). Before a store release, run
+test-signed when no upload keystore is configured). Before a store release, run
 the quick smoke test below on that APK as well: R8 problems usually only show at
 runtime (Accessibility service start, NFC dispatch, overlay, session end).
+
+Stable test signing (once the test key secrets are set, README "Stable test
+signing"): uninstall the current test build once, install `nown-debug-apk` from
+a CI run, pair the puck and select apps. Then install the APK from a later CI run
+over it without uninstalling: the install succeeds, and pairing, permissions,
+selected apps and stats are kept. The same works with `nown-release-apk`.
 
 ## App loading and idle dashboard
 

@@ -30,7 +30,8 @@ android {
             getByName("debug") {
                 storeFile = file(testKeystore)
                 storePassword = providers.environmentVariable("NOWN_TEST_KEYSTORE_PASSWORD").get()
-                keyAlias = providers.environmentVariable("NOWN_TEST_KEY_ALIAS").get()
+                // The README creates the key with this alias; override only if yours differs.
+                keyAlias = providers.environmentVariable("NOWN_TEST_KEY_ALIAS").orElse("nown-test").get()
                 keyPassword = providers.environmentVariable("NOWN_TEST_KEYSTORE_PASSWORD").get()
             }
         }
