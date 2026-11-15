@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools">
     <!-- App & Brand -->
     <string name="app_name">Nown</string>
     <string name="app_tagline">Own your now.</string>
@@ -32,7 +32,8 @@
     <string name="focus_presets_title">Choose your time</string>
     <string name="custom_duration_label">Custom time (minutes)</string>
     <string name="blocked_apps_title">APPS THAT CAN WAIT</string>
-    <string name="selected_count_fmt">%1$d selected</string>
+    <!-- "1 selected" and "3 selected" are both correct English, so no plurals. -->
+    <string name="selected_count_fmt" tools:ignore="PluralsCandidate">%1$d selected</string>
     <string name="choose_apps_button">Choose apps</string>
     <string name="start_focus_fmt">Start session</string>
     <string name="app_version_fmt">Version %1$s</string>
@@ -121,7 +122,10 @@
 
     <!-- Active Session -->
     <string name="focus_locked_in">This time is yours.</string>
-    <string name="apps_unavailable_desc">%1$d distracting apps are taking a pause</string>
+    <plurals name="apps_unavailable_desc">
+        <item quantity="one">%1$d distracting app is taking a pause</item>
+        <item quantity="other">%1$d distracting apps are taking a pause</item>
+    </plurals>
     <string name="need_stop_early">End this session early?</string>
     <string name="tap_puck_instruction">Tap your paired Nown puck and confirm. Your paused apps will become available again.</string>
     <string name="tap_puck_instruction_with_id">Tap your paired Nown puck (%1$s) and confirm. Your paused apps will become available again.</string>
@@ -174,7 +178,8 @@
     <string name="notification_profile_hyperos">HyperOS reliability mode</string>
     <string name="notification_profile_standard">reliability mode</string>
     <string name="notification_remaining_hours_fmt">%1$d:%2$02d h remaining</string>
-    <string name="notification_remaining_mins_fmt">%1$d:%2$02d remaining</string>
+    <!-- A clock value ("12:05 remaining"), not a count. -->
+    <string name="notification_remaining_mins_fmt" tools:ignore="PluralsCandidate">%1$d:%2$02d remaining</string>
     <string name="device_reliability_title">Device reliability</string>
     <string name="device_detected_fmt">Detected: %1$s</string>
     <string name="device_standard_supporting">Nown automatically uses the standard Android reliability profile on this device. Presence Guard remains the instant signal, with App Activity Access and an active-session service as independent fallbacks.</string>

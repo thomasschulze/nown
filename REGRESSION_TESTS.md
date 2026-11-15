@@ -203,6 +203,8 @@ Also verify fresh onboarding still requires and completes puck pairing, and that
 - Test default font size, largest font size, display scaling and landscape.
 - App blocker screen scrolls rather than clipping on small screens/large fonts.
 - Dashboard active-session ring and app blocker ring render identically.
+- Active session with one selected app reads "1 distracting app is taking a pause"; with several apps the plural form.
+- After a fresh install (uninstall first: HyperOS caches launcher icons), the Nown logo, not the default Android icon, appears on the home screen, in the app drawer, in Settings → Apps and in Recents.
 
 ### Shared cards
 

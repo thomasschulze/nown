@@ -11,6 +11,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -63,7 +64,7 @@ fun NownApp(
     val appRepository = container.appRepository
 
     var selected by remember(refresh) { mutableStateOf(settingsRepository.selectedPackages()) }
-    var durationMinutes by remember(refresh) { mutableStateOf(settingsRepository.defaultDurationMinutes()) }
+    var durationMinutes by remember(refresh) { mutableIntStateOf(settingsRepository.defaultDurationMinutes()) }
     val uiState = rememberSaveable(saver = NownUiState.Saver) {
         NownUiState(
             initialScreen = if (settingsRepository.onboardingCompleted()) {

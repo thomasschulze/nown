@@ -1,5 +1,6 @@
 package com.nown.app.data
 
+import android.annotation.SuppressLint
 import android.content.Context
 import android.content.SharedPreferences
 
@@ -17,6 +18,10 @@ class PreferencesDataSource(context: Context) {
     fun boolean(key: String, default: Boolean = false): Boolean = prefs.getBoolean(key, default)
     fun putBoolean(key: String, value: Boolean) = edit { putBoolean(key, value) }
 
+    // commit(), not apply(): session state must be on disk before the call
+    // returns. HyperOS kills Nown's process aggressively; with apply() a session
+    // started just before that could be lost and the blocker would stop.
+    @SuppressLint("ApplySharedPref")
     fun edit(block: SharedPreferences.Editor.() -> Unit) {
         val editor = prefs.edit()
         editor.block()

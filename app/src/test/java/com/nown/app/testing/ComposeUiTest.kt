@@ -1,6 +1,7 @@
 package com.nown.app.testing
 
 import androidx.activity.ComponentActivity
+import androidx.annotation.PluralsRes
 import androidx.annotation.StringRes
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
@@ -23,6 +24,9 @@ abstract class ComposeUiTest {
 
     protected fun str(@StringRes id: Int, vararg args: Any): String =
         compose.activity.getString(id, *args)
+
+    protected fun plural(@PluralsRes id: Int, count: Int): String =
+        compose.activity.resources.getQuantityString(id, count, count)
 
     protected fun setNownContent(content: @Composable () -> Unit) {
         compose.setContent { NownTheme { content() } }

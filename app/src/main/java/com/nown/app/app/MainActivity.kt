@@ -6,12 +6,12 @@ import android.content.Intent
 import android.content.IntentFilter
 import android.content.res.Configuration
 import android.nfc.NfcAdapter
-import android.net.Uri
 import android.os.Bundle
 import android.provider.Settings
 import com.nown.app.device.HyperOsSettingsNavigator
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.content.IntentCompat
+import androidx.core.net.toUri
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.compose.BackHandler
@@ -69,7 +69,7 @@ class MainActivity : ComponentActivity() {
         val target = runCatching {
             IntentCompat.createManageUnusedAppRestrictionsIntent(this, packageName)
         }.getOrElse {
-            Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$packageName"))
+            Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, "package:$packageName".toUri())
         }
         unusedAppSettingsLauncher.launch(target)
     }
