@@ -134,6 +134,10 @@ CI runs the pure regression tests on every pull request. They currently lock dow
 - the blocking-policy invariant that only selected, blockable apps are blocked during an active session,
 - live selection reads so stale package selections are not captured by the blocking rule,
 - basic focus-session duration invariants.
+- the actions behind the main UI (`NownAppControllerTest`): start confirmation
+  with revalidation, end, emergency unlock, expiry, autostart review,
+  onboarding completion and selection cleanup; `NownAppTest` drives the start
+  flow from the dashboard through the confirmation to the session screen.
 - the overlay decisions of the blocking engine (`OverlayPolicyTest`): which
   foreground signal blocks, requests leaving or is ignored, how the monitor picks
   its candidate, when an exit is scheduled or cancelled, and which source wins

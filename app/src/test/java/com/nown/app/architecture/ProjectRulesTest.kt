@@ -36,6 +36,15 @@ class ProjectRulesTest {
     }
 
     @Test
+    fun `composables get their state as parameters, not from the container`() {
+        val violations = allKotlinFiles()
+            .filter { it.relativePath == MAIN_COMPOSABLE || it.relativePath.startsWith("feature/") }
+            .flatMap { it.matchesOf(CONTAINER_LOOKUP) }
+
+        assertNone("Composables read Nown's state through NownAppController parameters", violations)
+    }
+
+    @Test
     fun `only the coordinator changes sessions through the repository`() {
         val violations = allKotlinFiles()
             .filterNot { it.relativePath == SESSION_COORDINATOR }
@@ -169,6 +178,10 @@ class ProjectRulesTest {
             "blocking/service/SessionForegroundService.kt" to "com.nown.app.app.NownApplication",
             "nfc/NfcUnlockActivity.kt" to "com.nown.app.app.NownApplication",
         )
+
+        // MainActivity hands NownApp its controller; screens below get plain values.
+        const val MAIN_COMPOSABLE = "app/NownApp.kt"
+        val CONTAINER_LOOKUP = Regex("""\bNownApplication\b|\bAppContainer\b|\.container\b""")
 
         const val SESSION_COORDINATOR = "session/SessionRuntimeCoordinator.kt"
         val SESSION_MUTATION = Regex("""\b[sS]essionRepository\??\.(start|finish|finishExpired|emergencyUnlock)\(""")
