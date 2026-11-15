@@ -31,6 +31,7 @@ spotless {
             "**/*.yml",
             "**/*.json",
             "**/*.py",
+            "scripts/*.sh",
             "*.properties",
             "gradle/*.toml",
             ".editorconfig",

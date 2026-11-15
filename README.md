@@ -204,6 +204,10 @@ palette regardless of the system theme.
 
 ## Build
 
+On Debian/Ubuntu, `scripts/agent-setup.sh` installs JDK 25 and the SDK packages
+below and points the build at the SDK; it is safe to run again. Cloud agent
+environments use it as their setup script.
+
 Use Android SDK platform `android-37.0` with Build Tools `37.0.0`. The code
 targets Java 17. The Gradle daemon runs on JDK 25
 (`gradle/gradle-daemon-jvm.properties`); when no local JDK 25 is found, Gradle
