@@ -52,6 +52,9 @@ android {
         // Compose UI tests run on the JVM with Robolectric and need the app's
         // resources (strings, drawables, merged manifest).
         unitTests.isIncludeAndroidResources = true
+        // Robolectric loads its native runtime with System.load; newer JDKs warn
+        // about that unless native access is granted to unnamed modules.
+        unitTests.all { it.jvmArgs("--enable-native-access=ALL-UNNAMED") }
     }
 
     compileOptions {
