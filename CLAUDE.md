@@ -24,7 +24,9 @@ Xiaomi / HyperOS is the primary hardware target.
   in English, and its checklist. State exactly what CI checked and what still
   needs a device test.
 - Commit messages: imperative English subject (≤ 72 chars), body explains why.
-- Do not put model names or IDs into commits, PRs, code or docs.
+- Do not put model names or IDs, or links to Claude sessions (no
+  `Claude-Session:` trailers or `claude.ai/code/session_…` URLs), into commits,
+  PRs, code or docs.
 
 ## Hard rules
 
