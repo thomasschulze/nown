@@ -62,10 +62,11 @@ fun ActiveSessionScreen(
     protection: ProtectionStatus,
     onOpenAccessibilitySettings: () -> Unit,
     onOpenUsageAccessSettings: () -> Unit,
+    onEmergencyExit: () -> Unit,
+    modifier: Modifier = Modifier,
     onOpenNfcSettings: () -> Unit = {},
     onOpenAppSettings: () -> Unit = {},
     onOpenAutostartSettings: () -> Unit = {},
-    onEmergencyExit: () -> Unit,
 ) {
     // Saveable so a rotation or other configuration change keeps the dialog open.
     var showEmergencyDialog by rememberSaveable { mutableStateOf(false) }
@@ -81,7 +82,7 @@ fun ActiveSessionScreen(
         )
     }
 
-    Scaffold(containerColor = NownBackground) { padding ->
+    Scaffold(modifier = modifier, containerColor = NownBackground) { padding ->
         Column(
             modifier = Modifier.fillMaxSize().padding(padding)
                 .verticalScroll(rememberScrollState())

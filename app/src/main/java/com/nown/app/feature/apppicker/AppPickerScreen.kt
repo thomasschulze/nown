@@ -55,7 +55,8 @@ fun AppPickerScreen(
     apps: List<LaunchableApp>?,
     initialSelected: Set<String>,
     onBack: () -> Unit,
-    onSelectionChanged: (Set<String>) -> Unit,
+    onSelectionChange: (Set<String>) -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     var selected by remember(initialSelected) { mutableStateOf(initialSelected) }
     var search by remember { mutableStateOf("") }
@@ -69,7 +70,7 @@ fun AppPickerScreen(
         }
     }
 
-    Scaffold(containerColor = NownBackground) { padding ->
+    Scaffold(modifier = modifier, containerColor = NownBackground) { padding ->
         Column(
             modifier = Modifier
                 .fillMaxSize()
@@ -135,7 +136,7 @@ fun AppPickerScreen(
                                 } else {
                                     selected + app.packageName
                                 }
-                                onSelectionChanged(selected)
+                                onSelectionChange(selected)
                             },
                         )
                         HorizontalDivider(color = NownBorder.copy(alpha = .7f))
@@ -147,9 +148,9 @@ fun AppPickerScreen(
 }
 
 @Composable
-fun AppPickerRow(app: LaunchableApp, checked: Boolean, onToggle: () -> Unit) {
+fun AppPickerRow(app: LaunchableApp, checked: Boolean, onToggle: () -> Unit, modifier: Modifier = Modifier) {
     Row(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth()
             .clickable(enabled = !app.isEssential, onClick = onToggle)
             .padding(vertical = 12.dp),

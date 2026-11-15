@@ -25,9 +25,9 @@ import com.nown.app.core.ui.NownMuted
 import com.nown.app.core.ui.NownSpacing
 
 @Composable
-fun NownSplash() {
+fun NownSplash(modifier: Modifier = Modifier) {
     Box(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxSize()
             .background(NownBackground),
         contentAlignment = Alignment.Center,

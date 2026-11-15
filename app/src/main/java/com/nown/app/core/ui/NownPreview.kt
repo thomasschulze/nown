@@ -16,13 +16,15 @@ import androidx.compose.ui.unit.dp
  */
 @Preview(name = "Default", widthDp = 360)
 @Preview(name = "Large text", widthDp = 320, fontScale = 2f)
+// Established name (CLAUDE.md, /new-screen); Compose Rules would want a Preview prefix.
+@Suppress("ktlint:compose:preview-annotation-naming")
 annotation class NownComponentPreviews
 
 /** Theme, paper background and screen gutter for component previews. */
 @Composable
-fun NownPreviewSurface(content: @Composable ColumnScope.() -> Unit) {
+fun NownPreviewSurface(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
     NownTheme {
-        Surface(color = NownBackground) {
+        Surface(modifier = modifier, color = NownBackground) {
             Column(
                 modifier = Modifier.padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(16.dp),

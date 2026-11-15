@@ -63,7 +63,6 @@ import com.nown.app.domain.model.previous
  */
 @Composable
 fun NownOnboardingScreen(
-    initialStep: OnboardingStep = OnboardingStep.INTRO,
     protection: ProtectionStatus,
     enrolling: Boolean,
     enrollmentMessage: String?,
@@ -72,12 +71,14 @@ fun NownOnboardingScreen(
     onOpenNfcSettings: () -> Unit,
     onOpenAccessibilitySettings: () -> Unit,
     onOpenUsageAccessSettings: () -> Unit,
+    onComplete: () -> Unit,
+    onBackAtStart: () -> Unit,
+    modifier: Modifier = Modifier,
+    initialStep: OnboardingStep = OnboardingStep.INTRO,
     onOpenAppSettings: () -> Unit = {},
     onOpenAutostartSettings: () -> Unit = {},
     onConfirmAutostart: () -> Unit = {},
     onNotificationPermissionResult: () -> Unit = {},
-    onComplete: () -> Unit,
-    onBackAtStart: () -> Unit,
 ) {
     // Ask for notifications only during first-run onboarding on Android 13+, and
     // only if they are not allowed yet. Decided once per onboarding entry so the
@@ -207,7 +208,7 @@ fun NownOnboardingScreen(
         (screen == OnboardingStep.PUCK && enrolling) ||
         (screen == OnboardingStep.NOTIFICATIONS && !protection.notificationsAllowed)
 
-    Scaffold(containerColor = NownBackground) { insets ->
+    Scaffold(modifier = modifier, containerColor = NownBackground) { insets ->
         Column(
             modifier = Modifier
                 .fillMaxSize()

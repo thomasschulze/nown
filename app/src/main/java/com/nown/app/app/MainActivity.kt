@@ -114,7 +114,7 @@ class MainActivity : ComponentActivity() {
                         onOpenAccessibilitySettings = { startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) },
                         onOpenUsageAccessSettings = { startActivity(Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS)) },
                         pendingUiAction = pendingUiAction.value,
-                        onPendingUiActionConsumed = { pendingUiAction.value = null },
+                        onPendingUiActionConsume = { pendingUiAction.value = null },
                         onOpenAppSettings = {
                             startActivity(HyperOsSettingsNavigator.batteryIntent(this))
                         },

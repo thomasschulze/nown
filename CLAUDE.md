@@ -146,7 +146,11 @@ and 2. Extend both when a new rule can be checked mechanically.
   is Nown orange.
 - Composable API order: required parameters, `modifier: Modifier = Modifier`,
   optional parameters, trailing content lambda. Callers control outer size via
-  `modifier`.
+  `modifier`. Every public composable that emits UI takes a `modifier` and
+  applies it to its root. Callbacks are named in the present tense
+  (`onDurationChange`, not `onDurationChanged`). Effects call callback
+  parameters through `rememberUpdatedState`. ktlint enforces these with
+  Compose Rules (`spotlessCheck`).
 - Every component gets previews next to its implementation with
   `@NownComponentPreviews` and `NownPreviewSurface`, calling the real composable
   for its relevant states (use `PreviewParameterProvider` for enums).
