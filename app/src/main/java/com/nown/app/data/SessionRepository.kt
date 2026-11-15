@@ -1,7 +1,7 @@
 package com.nown.app.data
 
-import com.nown.app.domain.model.FocusSession
 import com.nown.app.diagnostics.DeviceDiagnostics
+import com.nown.app.domain.model.FocusSession
 import kotlin.math.min
 
 class SessionRepository(

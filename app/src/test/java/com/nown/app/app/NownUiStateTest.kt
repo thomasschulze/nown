@@ -113,7 +113,10 @@ class NownUiStateTest {
             state.consumePendingAction(
                 action = action,
                 sessionActive = false,
-                currentStartDestination = { reads++; destination },
+                currentStartDestination = {
+                    reads++
+                    destination
+                },
             )
 
             assertEquals("$action -> $destination reads current prerequisites", 1, reads)
@@ -122,10 +125,12 @@ class NownUiStateTest {
                     assertEquals(NownScreen.DASHBOARD, state.screen)
                     assertEquals(NownDialog.START_CONFIRM, state.dialog)
                 }
+
                 StartSessionDestination.APP_PICKER -> {
                     assertEquals(NownScreen.APP_PICKER, state.screen)
                     assertNull(state.dialog)
                 }
+
                 else -> {
                     assertEquals(NownScreen.ONBOARDING, state.screen)
                     assertEquals(destination.onboardingStep(), state.onboardingStartStep)

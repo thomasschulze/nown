@@ -32,6 +32,7 @@ Changes merged since 1.18; the version number has not been raised yet.
 - Lint cleanup: obsolete SDK check and `-v26` resource folder removed, KTX `toUri()`, `mutableIntStateOf`; `commit()` for preferences is kept on purpose and documented.
 - Agent readiness: configuration cache, build cache and parallel builds on; keystores and `keystore.properties` ignored by git; `AGENTS.md` points other coding agents to `CLAUDE.md`; Claude Code settings deny force pushes and pushes to `main`; README build notes match the JDK 25 daemon and the tracked wrapper JAR.
 - Standard Gradle 9.8.1 wrapper with a pinned distribution checksum replaces the hand-written `gradlew`; CI runs `./gradlew` and validates the wrapper JAR instead of installing Gradle separately.
+- Kotlin and Gradle scripts are formatted with ktlint through Spotless (`.editorconfig`); CI runs `spotlessCheck`. The one-time reformat leaves the compiled code unchanged apart from line numbers and Compose source positions. Other text files are checked for trailing whitespace and a final newline. Kotlin compiler warnings and Android Lint warnings are errors.
 
 ## 1.18 HyperOS reliability gating
 

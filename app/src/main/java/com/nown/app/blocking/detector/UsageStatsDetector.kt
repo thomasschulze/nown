@@ -3,17 +3,12 @@ package com.nown.app.blocking.detector
 import android.app.usage.UsageEvents
 import android.app.usage.UsageStatsManager
 import android.content.Context
-import com.nown.app.diagnostics.DeviceDiagnostics
 import com.nown.app.core.util.isNownUsageAccessGranted
+import com.nown.app.diagnostics.DeviceDiagnostics
 
-data class DetectedPackage(
-    val packageName: String,
-    val timestamp: Long,
-)
+data class DetectedPackage(val packageName: String, val timestamp: Long)
 
-class UsageStatsDetector(
-    private val context: Context,
-) {
+class UsageStatsDetector(private val context: Context) {
     private val usageStatsManager = context.getSystemService(Context.USAGE_STATS_SERVICE) as UsageStatsManager
 
     fun latestForeground(lookbackMs: Long): DetectedPackage? {

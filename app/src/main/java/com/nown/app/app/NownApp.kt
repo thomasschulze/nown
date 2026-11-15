@@ -6,13 +6,13 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.produceState
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -29,10 +29,10 @@ import com.nown.app.feature.dashboard.DashboardUiState
 import com.nown.app.feature.onboarding.NownOnboardingScreen
 import com.nown.app.feature.session.ActiveSessionScreen
 import com.nown.app.feature.settings.SettingsScreen
+import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
-import kotlin.time.Duration.Companion.seconds
 
 @Composable
 fun NownApp(
@@ -95,8 +95,7 @@ fun NownApp(
     // confirmation) is followed by a refresh, so one read per refresh suffices.
     val protection = remember(refresh) { container.protectionStatusReader.read() }
 
-    fun currentStartDestination(): StartSessionDestination =
-        startSessionCoordinator.currentDestination()
+    fun currentStartDestination(): StartSessionDestination = startSessionCoordinator.currentDestination()
 
     fun openAutostartSettingsForReview() {
         // HyperOS does not expose a trustworthy read API for this OEM setting.

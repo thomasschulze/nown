@@ -5,15 +5,15 @@ import android.content.Context
 import android.content.Intent
 import com.nown.app.blocking.service.NownAccessibilityService
 import com.nown.app.blocking.service.SessionForegroundService
+import com.nown.app.core.util.NownActions
 import com.nown.app.data.AppRepository
 import com.nown.app.data.PreferencesDataSource
 import com.nown.app.data.SessionRepository
 import com.nown.app.data.SettingsRepository
 import com.nown.app.data.StatsRepository
-import com.nown.app.core.util.NownActions
-import com.nown.app.device.UnusedAppRestrictionsMonitor
 import com.nown.app.device.DeviceProfile
 import com.nown.app.device.ProtectionStatusReader
+import com.nown.app.device.UnusedAppRestrictionsMonitor
 import com.nown.app.domain.usecase.ShouldBlockApp
 import com.nown.app.nfc.NfcRepository
 import com.nown.app.nfc.PuckTapHandler

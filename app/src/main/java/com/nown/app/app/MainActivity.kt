@@ -8,13 +8,10 @@ import android.content.res.Configuration
 import android.nfc.NfcAdapter
 import android.os.Bundle
 import android.provider.Settings
-import com.nown.app.device.HyperOsSettingsNavigator
-import androidx.activity.result.contract.ActivityResultContracts
-import androidx.core.content.IntentCompat
-import androidx.core.net.toUri
 import androidx.activity.ComponentActivity
-import androidx.activity.compose.setContent
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.setContent
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -22,18 +19,21 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.core.content.ContextCompat
+import androidx.core.content.IntentCompat
+import androidx.core.net.toUri
 import androidx.core.view.WindowCompat
 import com.nown.app.R
 import com.nown.app.core.ui.NownTheme
 import com.nown.app.core.util.NownActions
+import com.nown.app.device.HyperOsSettingsNavigator
 import com.nown.app.domain.model.PendingUiAction
 import com.nown.app.feature.onboarding.NownSplash
 import com.nown.app.nfc.EnrollResult
 import com.nown.app.nfc.NfcTagDispatchGuard
 import com.nown.app.nfc.vibratePuckSuccess
-import kotlinx.coroutines.delay
 import java.util.concurrent.atomic.AtomicBoolean
 import kotlin.time.Duration.Companion.milliseconds
+import kotlinx.coroutines.delay
 
 class MainActivity : ComponentActivity() {
     private val refreshTick = mutableIntStateOf(0)
@@ -255,5 +255,4 @@ class MainActivity : ComponentActivity() {
     private fun disableNfcReaderMode() {
         runCatching { nfcAdapter?.disableReaderMode(this) }
     }
-
 }

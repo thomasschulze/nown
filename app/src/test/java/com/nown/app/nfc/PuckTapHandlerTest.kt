@@ -60,7 +60,7 @@ class PuckTapHandlerTest {
         StartSessionDestination.entries.forEach { destination ->
             val handler = PuckTapHandler(
                 isSessionActive = { false },
-            isOnboardingCompleted = { true },
+                isOnboardingCompleted = { true },
                 currentStartDestination = { destination },
             )
 

@@ -1,3 +1,7 @@
+// Palette constants are design tokens named like Compose colors (NownPalette.Orange),
+// not SCREAMING_SNAKE_CASE; callers and the native overlay use these names.
+@file:Suppress("ktlint:standard:property-naming")
+
 package com.nown.app.core.ui
 
 import androidx.compose.material3.MaterialTheme
@@ -66,9 +70,24 @@ private val NownLightColors = lightColorScheme(
 )
 
 private val NownTypography = Typography(
-    displayLarge = TextStyle(fontFamily = FontFamily.Serif, fontSize = 52.sp, lineHeight = 57.sp, fontWeight = FontWeight.Normal),
-    displayMedium = TextStyle(fontFamily = FontFamily.Serif, fontSize = 42.sp, lineHeight = 48.sp, fontWeight = FontWeight.Normal),
-    displaySmall = TextStyle(fontFamily = FontFamily.Serif, fontSize = 36.sp, lineHeight = 41.sp, fontWeight = FontWeight.Normal),
+    displayLarge = TextStyle(
+        fontFamily = FontFamily.Serif,
+        fontSize = 52.sp,
+        lineHeight = 57.sp,
+        fontWeight = FontWeight.Normal,
+    ),
+    displayMedium = TextStyle(
+        fontFamily = FontFamily.Serif,
+        fontSize = 42.sp,
+        lineHeight = 48.sp,
+        fontWeight = FontWeight.Normal,
+    ),
+    displaySmall = TextStyle(
+        fontFamily = FontFamily.Serif,
+        fontSize = 36.sp,
+        lineHeight = 41.sp,
+        fontWeight = FontWeight.Normal,
+    ),
     headlineLarge = TextStyle(fontFamily = FontFamily.Serif, fontSize = 34.sp, lineHeight = 39.sp),
     headlineMedium = TextStyle(fontFamily = FontFamily.Serif, fontSize = 30.sp, lineHeight = 35.sp),
     headlineSmall = TextStyle(fontFamily = FontFamily.Serif, fontSize = 27.sp, lineHeight = 32.sp),

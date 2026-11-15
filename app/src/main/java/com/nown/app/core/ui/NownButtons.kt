@@ -19,12 +19,7 @@ import com.nown.app.R
  * Grows with large font scales instead of clipping its label.
  */
 @Composable
-fun NownPrimaryButton(
-    text: String,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-    enabled: Boolean = true,
-) {
+fun NownPrimaryButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true) {
     Button(
         onClick = onClick,
         modifier = modifier.heightIn(min = 56.dp),
@@ -41,11 +36,7 @@ fun NownPrimaryButton(
 
 /** Leading back arrow for screen headers. */
 @Composable
-fun NownBackButton(
-    onClick: () -> Unit,
-    contentDescription: String,
-    modifier: Modifier = Modifier,
-) {
+fun NownBackButton(onClick: () -> Unit, contentDescription: String, modifier: Modifier = Modifier) {
     IconButton(onClick = onClick, modifier = modifier) {
         Icon(
             painter = painterResource(R.drawable.ic_nown_arrow_back),

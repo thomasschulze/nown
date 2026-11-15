@@ -1,3 +1,6 @@
+// Named for the concept, not for its single enum.
+@file:Suppress("ktlint:standard:filename")
+
 package com.nown.app.domain.model
 
 /**

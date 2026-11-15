@@ -16,10 +16,7 @@ import com.nown.app.data.PreferencesDataSource
  * (hashing, verification, display ID) live in [PuckToken]; the UI turns an
  * [EnrollResult] into text.
  */
-class NfcRepository(
-    context: Context,
-    private val dataSource: PreferencesDataSource,
-) {
+class NfcRepository(context: Context, private val dataSource: PreferencesDataSource) {
     private val appContext = context.applicationContext
 
     fun enroll(tag: Tag): EnrollResult {

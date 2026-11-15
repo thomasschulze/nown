@@ -47,15 +47,14 @@ import com.nown.app.domain.model.FocusStats
 import com.nown.app.domain.model.ProtectionStatus
 
 @Composable
-fun DashboardStatusRow(
-    protection: ProtectionStatus,
-    tagDisplayId: String?,
-    onOpenSettings: () -> Unit,
-) {
+fun DashboardStatusRow(protection: ProtectionStatus, tagDisplayId: String?, onOpenSettings: () -> Unit) {
     val puckGood = protection.puckReady
     val puckStatusValue = when {
         !protection.nfcEnabled -> stringResource(R.string.nfc_disabled)
-        protection.hasPairedPuck -> tagDisplayId?.let { stringResource(R.string.puck_paired_fmt, it) } ?: stringResource(R.string.detection_ready)
+
+        protection.hasPairedPuck -> tagDisplayId?.let { stringResource(R.string.puck_paired_fmt, it) }
+            ?: stringResource(R.string.detection_ready)
+
         else -> stringResource(R.string.puck_not_paired)
     }
 
@@ -89,12 +88,7 @@ fun DashboardStatusRow(
 }
 
 @Composable
-private fun MinimalStatusLine(
-    title: String,
-    value: String,
-    good: Boolean,
-    onClick: () -> Unit,
-) {
+private fun MinimalStatusLine(title: String, value: String, good: Boolean, onClick: () -> Unit) {
     Row(
         modifier = Modifier
             .fillMaxWidth()

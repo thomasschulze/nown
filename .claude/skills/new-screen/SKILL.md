@@ -98,7 +98,7 @@ real composable once per relevant state. For an enum state, use a
 ## 8. Verify and report
 
 ```sh
-./gradlew testDebugUnitTest lintDebug assembleDebug
+./gradlew spotlessApply testDebugUnitTest lintDebug assembleDebug
 ```
 
 Report the screen's location, the files changed and the results of these

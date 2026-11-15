@@ -22,11 +22,11 @@ import com.nown.app.core.util.NownActions
 import com.nown.app.core.util.mainScreenIntent
 import com.nown.app.data.SessionRepository
 import com.nown.app.device.DeviceProfile
-import com.nown.app.diagnostics.DeviceDiagnostics
 import com.nown.app.device.ProtectionStatusReader
+import com.nown.app.diagnostics.DeviceDiagnostics
+import com.nown.app.domain.model.SessionWarning
 import com.nown.app.session.SessionRuntimeCoordinator
 import com.nown.app.session.SessionServiceController
-import com.nown.app.domain.model.SessionWarning
 import java.util.concurrent.TimeUnit
 
 /**
@@ -164,10 +164,13 @@ class SessionForegroundService : Service() {
             SessionWarning.ACCESSIBILITY,
             SessionWarning.USAGE_ACCESS,
             -> getString(R.string.notification_session_action_needed_text)
+
             SessionWarning.NFC_DISABLED -> getString(R.string.notification_session_nfc_needed_text)
+
             SessionWarning.HYPEROS_BATTERY,
             SessionWarning.HYPEROS_AUTOSTART,
             -> getString(R.string.notification_session_hyperos_needed_text)
+
             null -> "$remainingText · $profileLabel"
         }
 
@@ -214,31 +217,32 @@ class SessionForegroundService : Service() {
         private const val NOTIFICATION_UPDATE_MS = 1_000L
 
         /** Starts and stops this service for the session layer. */
-        fun controller(
-            context: Context,
-            isSessionActive: () -> Boolean,
-        ): SessionServiceController = object : SessionServiceController {
-            private val appContext = context.applicationContext
+        fun controller(context: Context, isSessionActive: () -> Boolean): SessionServiceController =
+            object : SessionServiceController {
+                private val appContext = context.applicationContext
 
-            override fun start() {
-                // A foreground service must call startForeground promptly; never
-                // start it without a session it could show.
-                if (!isSessionActive()) return
-                runCatching {
-                    ContextCompat.startForegroundService(
-                        appContext,
-                        Intent(appContext, SessionForegroundService::class.java),
-                    )
-                }.onFailure { error ->
-                    // Starting can be refused (e.g. background start limits); make it
-                    // visible in debug diagnostics instead of failing silently.
-                    DeviceDiagnostics.event("session_service.start_failed", "${error.javaClass.simpleName}: ${error.message}")
+                override fun start() {
+                    // A foreground service must call startForeground promptly; never
+                    // start it without a session it could show.
+                    if (!isSessionActive()) return
+                    runCatching {
+                        ContextCompat.startForegroundService(
+                            appContext,
+                            Intent(appContext, SessionForegroundService::class.java),
+                        )
+                    }.onFailure { error ->
+                        // Starting can be refused (e.g. background start limits); make it
+                        // visible in debug diagnostics instead of failing silently.
+                        DeviceDiagnostics.event(
+                            "session_service.start_failed",
+                            "${error.javaClass.simpleName}: ${error.message}",
+                        )
+                    }
+                }
+
+                override fun stop() {
+                    runCatching { appContext.stopService(Intent(appContext, SessionForegroundService::class.java)) }
                 }
             }
-
-            override fun stop() {
-                runCatching { appContext.stopService(Intent(appContext, SessionForegroundService::class.java)) }
-            }
-        }
     }
 }

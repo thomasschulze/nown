@@ -16,11 +16,7 @@ import com.nown.app.core.ui.NownPreviewSurface
  * dialog, while the settings page works on every version and on HyperOS.
  */
 @Composable
-fun NotificationsCard(
-    notificationsAllowed: Boolean,
-    onOpenSettings: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
+fun NotificationsCard(notificationsAllowed: Boolean, onOpenSettings: () -> Unit, modifier: Modifier = Modifier) {
     SetupStatusCard(
         title = stringResource(R.string.notifications_title),
         status = stringResource(

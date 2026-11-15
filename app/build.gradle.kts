@@ -61,9 +61,29 @@ android {
         unitTests.all { it.jvmArgs("--enable-native-access=ALL-UNNAMED") }
     }
 
+    lint {
+        // Lint is clean; keep it that way. New warnings fail lintDebug and the
+        // release build's lintVital check instead of piling up unnoticed.
+        warningsAsErrors = true
+        abortOnError = true
+        // These checks look up the newest Gradle, AGP and library releases online,
+        // so their result changes whenever something is published, not when the
+        // code changes. They stay in the report but never fail the build;
+        // version bumps are deliberate changes.
+        informational += setOf("AndroidGradlePluginVersion", "GradleDependency", "NewerVersionAvailable")
+    }
+
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
+    }
+}
+
+kotlin {
+    compilerOptions {
+        // The build has no Kotlin warnings; new ones fail compilation, in app,
+        // unit-test and instrumented-test code alike.
+        allWarningsAsErrors.set(true)
     }
 }
 

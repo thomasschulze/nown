@@ -8,9 +8,7 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.core.graphics.drawable.toBitmap
 import com.nown.app.domain.model.LaunchableApp
 
-class AppRepository(
-    private val context: Context,
-) {
+class AppRepository(private val context: Context) {
     private val homePackages: Set<String> by lazy {
         val homeIntent = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME)
         val pm = context.packageManager
@@ -35,10 +33,9 @@ class AppRepository(
 
     fun isBlockablePackage(packageName: String): Boolean = packageName !in protectedPackages
 
-    fun loadLaunchablePackageNames(): Set<String> =
-        queryLaunchableActivities()
-            .mapNotNull { it.activityInfo?.packageName }
-            .filterTo(mutableSetOf()) { it != context.packageName }
+    fun loadLaunchablePackageNames(): Set<String> = queryLaunchableActivities()
+        .mapNotNull { it.activityInfo?.packageName }
+        .filterTo(mutableSetOf()) { it != context.packageName }
 
     fun loadLaunchableApps(): List<LaunchableApp> {
         val pm = context.packageManager
