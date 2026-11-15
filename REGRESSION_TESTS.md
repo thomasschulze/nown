@@ -203,6 +203,8 @@ Also verify fresh onboarding still requires and completes puck pairing, and that
 - Test default font size, largest font size, display scaling and landscape.
 - App blocker screen scrolls rather than clipping on small screens/large fonts.
 - Dashboard active-session ring and app blocker ring render identically.
+- Active session with one selected app reads "1 distracting app is taking a pause"; with several apps the plural form.
+- Launcher shows the adaptive icon and the round icon as before (the icon resources moved from `mipmap-anydpi-v26` to `mipmap-anydpi`).
 
 ### Shared cards
 

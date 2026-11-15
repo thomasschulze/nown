@@ -8,6 +8,7 @@ the README for the current architecture.
 Changes merged since 1.18; the version number has not been raised yet.
 
 ### Behaviour
+- The active session screen uses the singular for one paused app ("1 distracting app is taking a pause").
 - Xiaomi / HyperOS onboarding asks for Battery "No restrictions" and Background autostart right after the puck, before Presence Guard and App activity. Without autostart HyperOS stopped the accessibility service when Nown was swiped away, so setup showed "Enable app guard" for a service Android listed as on. Start routing uses the same order (#31).
 - Setup opened by a start request continues only with steps that are still missing (#31).
 - A puck tap during first-run setup only brings Nown to the front; it no longer opens the app picker or the start confirmation (#29).
@@ -24,6 +25,7 @@ Changes merged since 1.18; the version number has not been raised yet.
 - Release builds are minified with R8 (#16).
 - Tests: `OverlayPolicy` characterization tests (#18), Robolectric Compose UI tests (#25), and an emulator end-to-end smoke test in its own workflow (#27).
 - `ProjectRulesTest` guards package boundaries, session changes through `SessionRuntimeCoordinator` and the offline manifest. Claude Code settings add an edit hook for hard rules 1, 2 and 8. `gradlew` is executable.
+- Lint cleanup: obsolete SDK check and `-v26` resource folder removed, KTX `toUri()`, `mutableIntStateOf`; `commit()` for preferences is kept on purpose and documented.
 
 ## 1.18 HyperOS reliability gating
 

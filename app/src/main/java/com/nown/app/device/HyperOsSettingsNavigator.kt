@@ -3,8 +3,8 @@ package com.nown.app.device
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
-import android.net.Uri
 import android.provider.Settings
+import androidx.core.net.toUri
 
 /**
  * Best-effort navigation into HyperOS reliability settings.
@@ -33,6 +33,6 @@ object HyperOsSettingsNavigator {
 
     private fun appDetailsIntent(context: Context): Intent =
         Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
-            data = Uri.parse("package:${context.packageName}")
+            data = "package:${context.packageName}".toUri()
         }
 }
