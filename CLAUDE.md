@@ -19,9 +19,10 @@ Xiaomi / HyperOS is the primary hardware target.
 - Flow: branch → PR → CI green → review → device test on Xiaomi/HyperOS → merge.
   The repository owner merges after the device test unless they explicitly ask
   otherwise.
-- PR descriptions use the sections **Problem**, **Changes**, **Validation**
-  (plus **Not included** where useful), in English. State exactly what CI
-  checked and what still needs a device test.
+- PR descriptions follow `.github/pull_request_template.md`: the sections
+  **Problem**, **Changes**, **Validation** (plus **Not included** where useful),
+  in English, and its checklist. State exactly what CI checked and what still
+  needs a device test.
 - Commit messages: imperative English subject (≤ 72 chars), body explains why.
 - Do not put model names or IDs into commits, PRs, code or docs.
 

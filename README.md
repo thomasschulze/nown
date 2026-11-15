@@ -285,8 +285,9 @@ CI must be green before merging. It does not replace device tests.
 
 Work goes through feature branch → pull request → CI → review → device test →
 merge. Repository conventions for contributors and coding agents are in
-[CLAUDE.md](CLAUDE.md). Notable changes per version are in
-[CHANGELOG.md](CHANGELOG.md).
+[CLAUDE.md](CLAUDE.md); new pull requests start from
+[the PR template](.github/pull_request_template.md). Notable changes per version
+are in [CHANGELOG.md](CHANGELOG.md).
 
 Android Studio recreates local SDK configuration. `local.properties`, IDE state
 and build outputs are not tracked.
