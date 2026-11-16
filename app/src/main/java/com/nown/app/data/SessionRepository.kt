@@ -1,80 +1,42 @@
 package com.nown.app.data
 
-import com.nown.app.diagnostics.DeviceDiagnostics
 import com.nown.app.domain.model.FocusSession
-import kotlin.math.min
+import com.nown.app.session.SessionStore
 
+/**
+ * Persists the one focus session and answers read-only questions about it.
+ *
+ * Changes are written only by `SessionRuntimeCoordinator` through
+ * [SessionStore]; everyone else reads. The rules live in [FocusSession].
+ */
 class SessionRepository(
     private val dataSource: PreferencesDataSource,
     private val settingsRepository: SettingsRepository,
-    private val statsRepository: StatsRepository,
     private val onSessionChanged: () -> Unit,
-) {
-    fun start(durationMinutes: Int, nowMillis: Long = System.currentTimeMillis()): FocusSession {
-        val safeMinutes = durationMinutes.coerceIn(1, SettingsRepository.MAX_MINUTES)
-        val session = FocusSession(
-            startMillis = nowMillis,
-            endMillis = nowMillis + safeMinutes * 60_000L,
-        )
-        dataSource.edit {
-            putLong(PreferenceKeys.LOCK_START_MILLIS, session.startMillis)
-            putLong(PreferenceKeys.LOCK_END_MILLIS, session.endMillis)
-            putLong(PreferenceKeys.SESSION_ID, nowMillis)
-        }
-        DeviceDiagnostics.event("session.start", "start=${session.startMillis} end=${session.endMillis}")
-        onSessionChanged()
-        return session
-    }
-
+) : SessionStore {
     /**
      * The persisted session, even if its end time has passed and it has not been
      * finished yet. Use it only to finish or clean up a session; for "is a
      * session running" use [activeSession] or [isActive].
      */
-    fun storedSession(): FocusSession? {
-        val end = dataSource.long(PreferenceKeys.LOCK_END_MILLIS)
-        if (end <= 0L) return null
-        var start = dataSource.long(PreferenceKeys.LOCK_START_MILLIS)
-        if (start !in 1..<end) {
-            start = end - settingsRepository.defaultDurationMinutes().coerceAtLeast(1) * 60_000L
+    override fun storedSession(): FocusSession? = FocusSession.restore(
+        startMillis = dataSource.long(PreferenceKeys.LOCK_START_MILLIS),
+        endMillis = dataSource.long(PreferenceKeys.LOCK_END_MILLIS),
+        fallbackDurationMinutes = settingsRepository.defaultDurationMinutes(),
+    )
+
+    override fun storedSessionId(): Long = dataSource.long(PreferenceKeys.SESSION_ID)
+
+    override fun save(session: FocusSession) {
+        dataSource.edit {
+            putLong(PreferenceKeys.LOCK_START_MILLIS, session.startMillis)
+            putLong(PreferenceKeys.LOCK_END_MILLIS, session.endMillis)
+            putLong(PreferenceKeys.SESSION_ID, session.startMillis)
         }
-        return FocusSession(start, end)
+        onSessionChanged()
     }
 
-    /** The running session, or null when none is stored or its end time has passed. */
-    fun activeSession(nowMillis: Long = System.currentTimeMillis()): FocusSession? =
-        storedSession()?.takeIf { nowMillis < it.endMillis }
-
-    fun isActive(nowMillis: Long = System.currentTimeMillis()): Boolean =
-        dataSource.long(PreferenceKeys.LOCK_END_MILLIS) > nowMillis
-
-    fun remainingMillis(nowMillis: Long = System.currentTimeMillis()): Long =
-        (dataSource.long(PreferenceKeys.LOCK_END_MILLIS) - nowMillis).coerceAtLeast(0L)
-
-    fun finish(nowMillis: Long = System.currentTimeMillis()): Long {
-        val session = storedSession() ?: return 0L
-        val sessionId = dataSource.long(PreferenceKeys.SESSION_ID)
-        val focusedMillis = (min(nowMillis, session.endMillis) - session.startMillis).coerceAtLeast(0L)
-        statsRepository.recordSession(sessionId, focusedMillis)
-        clearActiveSession()
-        DeviceDiagnostics.event("session.end", "focusedMillis=$focusedMillis")
-        return focusedMillis
-    }
-
-    fun finishExpired(nowMillis: Long = System.currentTimeMillis()): Boolean {
-        val session = storedSession() ?: return false
-        if (nowMillis < session.endMillis) return false
-        finish(session.endMillis)
-        return true
-    }
-
-    fun emergencyUnlock(): Boolean {
-        if (!isActive()) return false
-        finish()
-        return true
-    }
-
-    private fun clearActiveSession() {
+    override fun clear() {
         dataSource.edit {
             putLong(PreferenceKeys.LOCK_START_MILLIS, 0L)
             putLong(PreferenceKeys.LOCK_END_MILLIS, 0L)
@@ -82,4 +44,13 @@ class SessionRepository(
         }
         onSessionChanged()
     }
+
+    /** The running session, or null when none is stored or its end time has passed. */
+    fun activeSession(nowMillis: Long = System.currentTimeMillis()): FocusSession? =
+        storedSession()?.takeIf { it.isActiveAt(nowMillis) }
+
+    fun isActive(nowMillis: Long = System.currentTimeMillis()): Boolean = activeSession(nowMillis) != null
+
+    fun remainingMillis(nowMillis: Long = System.currentTimeMillis()): Long =
+        storedSession()?.remainingMillisAt(nowMillis) ?: 0L
 }
