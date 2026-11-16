@@ -78,8 +78,10 @@ denies adding `INTERNET` and asks before edits to the code covered by rules 1
 and 2. `.claude/hooks/guard_attribution.py` denies commits and PR texts with
 model names or IDs or links to Claude sessions, and reminds the agent to remove
 the footer the GitHub tool appends after creating a PR. The "Attribution"
-workflow checks the same for every PR's title, description and commits
-(`scripts/check_attribution.py`, tests in `scripts/test_attribution.py`).
+workflow removes that footer from every PR description and checks the PR's
+title, description and commits (`scripts/check_attribution.py`, tests in
+`scripts/test_attribution.py`). Branch protection is not enforced on this
+private repository, so a red check is a finding for the owner, not a block.
 Extend both when a new rule can be checked mechanically.
 
 ## Build and test

@@ -4,6 +4,11 @@ name: Attribution
 # and PRs. Agent tools add them by default (commit trailers, PR footers), and
 # the Claude Code hook only sees what Claude Code itself writes, so this checks
 # the PR title, description and commits of every pull request.
+#
+# Branch protection is not enforced on this private repository, so a red check
+# cannot block a merge. The most common case, the footer with a session link
+# that the GitHub tool appends to new PR descriptions, is therefore removed
+# here instead of only being reported.
 
 on:
   pull_request:
@@ -24,6 +29,10 @@ jobs:
     name: No model names or session links
     runs-on: ubuntu-latest
     timeout-minutes: 5
+    permissions:
+      contents: read
+      # To remove the session footer from the PR description.
+      pull-requests: write
 
     steps:
       - name: Check out repository
@@ -35,12 +44,36 @@ jobs:
         run: python3 -m unittest discover -s scripts -p 'test_*.py'
 
       # Title and body go through the environment, never into the script text,
-      # so PR text cannot inject shell commands.
+      # so PR text cannot inject shell commands. An edit made with GITHUB_TOKEN
+      # starts no new workflow run, so the cleaned description is checked in
+      # this run. Fork PRs get a read-only token: their description is checked
+      # as it is.
+      - name: Remove session footer from the PR description
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          PR_BODY: ${{ github.event.pull_request.body }}
+          IS_FORK: ${{ github.event.pull_request.head.repo.full_name != github.repository }}
+          BODY_FILE: ${{ runner.temp }}/pr-body.md
+        run: |
+          printf '%s' "$PR_BODY" > "$BODY_FILE.orig"
+          python3 scripts/check_attribution.py --strip-footer-env PR_BODY > "$BODY_FILE"
+          if cmp -s "$BODY_FILE.orig" "$BODY_FILE"; then
+            echo "No session footer in the PR description."
+          elif [ "$IS_FORK" = "true" ]; then
+            echo "::warning::Fork PR: cannot edit the description; checking it unchanged."
+            cp "$BODY_FILE.orig" "$BODY_FILE"
+          else
+            gh api -X PATCH "repos/$REPO/pulls/$PR_NUMBER" -F "body=@$BODY_FILE" > /dev/null
+            echo "::notice::Removed the Claude session footer from the PR description."
+          fi
+
       - name: Check PR title and description
         env:
           PR_TITLE: ${{ github.event.pull_request.title }}
-          PR_BODY: ${{ github.event.pull_request.body }}
-        run: python3 scripts/check_attribution.py --text-env PR_TITLE --text-env PR_BODY
+          BODY_FILE: ${{ runner.temp }}/pr-body.md
+        run: python3 scripts/check_attribution.py --text-env PR_TITLE --text-file "$BODY_FILE"
 
       - name: Check commit messages
         env:
