@@ -37,7 +37,7 @@ Changes merged since 1.18; the version number has not been raised yet.
 - `scripts/agent-setup.sh` sets up JDK 25 and the Android SDK packages on Debian/Ubuntu for agents and new machines; CI checks that its versions match `compileSdk`, the workflows and the daemon JDK (#49).
 - ktlint runs Compose Rules: public composables take a `modifier`, callbacks are named in the present tense (`onDurationChange`, `onSelectionChange`, `onPendingUiActionConsume`), and effects call callback parameters through `rememberUpdatedState` (#50).
 - Puck display IDs are formatted with `Locale.ROOT`, independent of the device language (unchanged output, now covered by a test); puck pairing catches `Exception` instead of `Throwable`, so JVM errors are no longer swallowed.
-- Claude Code subagent `blocker-guard` reviews a diff against hard rules 1 and 2, including indirect effects on the blocker that the path-based edit hook misses (#62).
+- Claude Code subagent `blocker-guard` reviews a diff against hard rules 1 and 2, including indirect effects on the blocker that the path-based edit hook misses (#62). The "Blocker guard" workflow runs it on pull requests that touch app code, Gradle files or ProGuard rules and comments its verdict.
 
 ## 1.18 HyperOS reliability gating
 

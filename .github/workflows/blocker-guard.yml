@@ -1,0 +1,96 @@
+name: Blocker guard
+
+# Runs the read-only blocker-guard subagent (.claude/agents/blocker-guard.md)
+# on pull requests that can reach the blocker, so changes from other agents and
+# manual commits get the same hard rule 1 and 2 review as Claude Code sessions.
+# Advisory only: it posts one PR comment and never fails the build. The owner
+# decides on the device test.
+
+on:
+  pull_request:
+    branches:
+      - main
+    types: [opened, synchronize, reopened, ready_for_review]
+    # Same scope as the CLAUDE.md rule for running the agent locally.
+    paths:
+      - "app/src/main/**"
+      - "app/proguard-rules.pro"
+      - "**/*.gradle.kts"
+      - "gradle/**"
+  workflow_dispatch:
+    inputs:
+      pr_number:
+        description: Pull request number to review
+        required: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: blocker-guard-${{ github.event.pull_request.number || inputs.pr_number }}
+  cancel-in-progress: true
+
+jobs:
+  review:
+    name: Blocker guard review
+    # Fork PRs get no secrets; drafts are reviewed once they are ready.
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.pull_request.head.repo.full_name == github.repository &&
+      !github.event.pull_request.draft)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      pull-requests: write
+      # The action exchanges a GitHub OIDC token for a Claude GitHub App token
+      # to post the comment.
+      id-token: write
+    env:
+      PR_NUMBER: ${{ github.event.pull_request.number || inputs.pr_number }}
+      HAS_API_KEY: ${{ secrets.ANTHROPIC_API_KEY != '' }}
+
+    steps:
+      - name: Skip without API key
+        if: env.HAS_API_KEY != 'true'
+        run: echo "::notice::ANTHROPIC_API_KEY is not set; blocker guard skipped."
+
+      # Full history so the agent can diff against origin/main with a real
+      # merge base, as it does in a Claude Code session.
+      - name: Check out repository
+        if: env.HAS_API_KEY == 'true'
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          # A manual run reviews the given PR, not the branch it was started on.
+          ref: ${{ github.event_name == 'workflow_dispatch' && format('refs/pull/{0}/merge', inputs.pr_number) || '' }}
+
+      - name: Run blocker guard
+        if: env.HAS_API_KEY == 'true'
+        uses: anthropics/claude-code-action@v1
+        with:
+          anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
+          use_sticky_comment: true
+          prompt: |
+            REPO: ${{ github.repository }}
+            PR NUMBER: ${{ env.PR_NUMBER }}
+
+            Review this pull request with the blocker-guard subagent defined in
+            .claude/agents/blocker-guard.md. If that subagent is not available,
+            read the file and follow its instructions yourself. Do not edit,
+            commit or push anything.
+
+            The PR is checked out in the working directory and origin/main is
+            fetched with full history. Get the change with
+            `git diff origin/main...HEAD`, or `gh pr diff ${{ env.PR_NUMBER }}`,
+            and read the PR description with `gh pr view ${{ env.PR_NUMBER }}`
+            to see whether it names a reproducible bug.
+
+            Write the agent's output unchanged to /tmp/blocker-guard-comment.md
+            and post it as a single top-level comment with
+            `gh pr comment ${{ env.PR_NUMBER }} --edit-last --create-if-none --body-file /tmp/blocker-guard-comment.md`,
+            so a new push updates the comment instead of adding one. Post
+            nothing else.
+          claude_args: |
+            --max-turns 40
+            --allowedTools "Read,Grep,Glob,Write(//tmp/blocker-guard-comment.md),Bash(git diff:*),Bash(git log:*),Bash(git show:*),Bash(git merge-base:*),Bash(git rev-list:*),Bash(gh pr diff:*),Bash(gh pr view:*),Bash(gh pr comment:*)"

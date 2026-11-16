@@ -31,7 +31,8 @@ Xiaomi / HyperOS is the primary hardware target.
   The read-only subagent `blocker-guard` (`.claude/agents`) checks a diff
   against hard rules 1 and 2, including indirect effects on the blocker; run
   it before opening a PR that touches `app/src/main`, Gradle files or ProGuard
-  rules. Keep skills and agents in step with this file when conventions
+  rules. The "Blocker guard" workflow runs it on such PRs and comments its
+  verdict. Keep skills and agents in step with this file when conventions
   change.
 - Do not put model names or IDs, or links to Claude sessions (no
   `Claude-Session:` trailers or `claude.ai/code/session_…` URLs), into commits,

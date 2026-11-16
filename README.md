@@ -265,6 +265,15 @@ end-to-end tests on an API 35 emulator (`connectedDebugAndroidTest`) and uploads
 `nown-e2e-reports`. It is separate so a slow or flaky emulator never hides the
 main results; treat a red E2E run as a finding to investigate.
 
+A third workflow (`.github/workflows/blocker-guard.yml`) runs the read-only
+`blocker-guard` Claude Code subagent on pull requests to `main` that touch
+`app/src/main`, Gradle files or ProGuard rules. It posts one comment with its
+verdict on hard rules 1 and 2 and updates it on new pushes; it never fails the
+build. It needs the `ANTHROPIC_API_KEY` repository secret and the Claude GitHub
+App, skips fork and draft pull requests, and sends the diff to the Anthropic
+API (the app itself stays offline). Start it by hand for any pull request with
+*Run workflow* and the PR number.
+
 CI must be green before merging. It does not replace device tests.
 
 ## Testing
