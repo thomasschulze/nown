@@ -139,7 +139,10 @@ so a blocked app next to it stays blocked.
   `NfcRepository` reads/writes the tag; `PuckPairingRepository` (package
   `data`) stores the pairing, i.e. the token hash and display ID, under the keys
   earlier versions used. Enrollment returns a typed `EnrollResult` that the UI
-  turns into text. `NfcTagDispatchGuard.
+  turns into text. `PuckEnrollment` holds the pairing decisions (whether reader
+  mode listens, one tag per attempt, cancel when NFC is switched off) as a typed
+  `EnrollmentStatus`; `MainActivity` only drives the adapter and reader mode,
+  and `NownApp` turns the status into text. `NfcTagDispatchGuard.
   suppressUntilRemoved()` is the single place that keeps one physical tap (or a
   long hold) from being handled twice, for both pairing and taps.
 - `NownAppController` holds the application actions behind the main UI: every
