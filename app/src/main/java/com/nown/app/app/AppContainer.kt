@@ -50,7 +50,7 @@ class AppContainer(context: Context) {
         context = appContext,
         accessibilityService = ComponentName(appContext, NownAccessibilityService::class.java),
         settingsRepository = settingsRepository,
-        nfcRepository = nfcRepository,
+        hasPairedPuck = nfcRepository::hasPairedPuck,
         deviceProfile = deviceProfile,
     )
     val startSessionCoordinator = StartSessionCoordinator(
