@@ -32,8 +32,10 @@ Xiaomi / HyperOS is the primary hardware target.
   against hard rules 1 and 2, including indirect effects on the blocker; run
   it before opening a PR that touches `app/src/main`, Gradle files or ProGuard
   rules. The "Blocker rules" workflow checks the mechanical part of these rules
-  on every PR without an LLM; the agent covers indirect effects. Keep skills
-  and agents in step with this file when conventions change.
+  on every PR without an LLM; the agent covers indirect effects. The agent's
+  verdict is never weaker than the workflow's (`BLOCKER AREA` means at least
+  `INDIRECT`): it may raise the requirement, not lower it. Keep skills and
+  agents in step with this file when conventions change.
 - Do not put model names or IDs, or links to Claude sessions (no
   `Claude-Session:` trailers or `claude.ai/code/session_…` URLs), into commits,
   PRs, code or docs.
