@@ -77,6 +77,10 @@ button and puck, active-session warning card, session notification):
 - Pick 45 min, start, end the session, then change the preset on the dashboard:
   the dashboard keeps the selected duration, and starting a session no longer
   rewrites it.
+- Note the dashboard's session count and focus total. End one session early
+  with the puck after a few minutes, let a second one (1 min) expire, and end a
+  third with the emergency exit: each adds one session, and the focus total
+  grows by the minutes actually focused (the full minute for the expired one).
 
 ## Notifications (optional)
 
@@ -133,7 +137,10 @@ CI runs the pure regression tests on every pull request. They currently lock dow
 - deterministic start-routing priority and destination/action mappings,
 - the blocking-policy invariant that only selected, blockable apps are blocked during an active session,
 - live selection reads so stale package selections are not captured by the blocking rule,
-- basic focus-session duration invariants.
+- the focus-session rules (duration limits, active window, remaining and
+  focused time, restoring a stored session) and the session lifecycle through
+  `SessionRuntimeCoordinator`: start, finish, expiry, emergency unlock,
+  statistics and the foreground-service anchor,
 - the overlay decisions of the blocking engine (`OverlayPolicyTest`): which
   foreground signal blocks, requests leaving or is ignored, how the monitor picks
   its candidate, when an exit is scheduled or cancelled, and which source wins
