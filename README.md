@@ -143,7 +143,8 @@ so a blocked app next to it stays blocked.
   results such as `StartConfirmation`; navigation stays in `NownUiState`.
   `NownApp` renders, navigates and refreshes on resume through `refresh`. Expensive package-manager work (app list with icons, selection
   cleanup) runs on `Dispatchers.IO`. The one-second ticker runs only while a
-  session exists.
+  session exists and ticks where the remaining whole seconds change
+  (`FocusSession.millisUntilNextSecondAt`).
 
 ### HyperOS reliability
 

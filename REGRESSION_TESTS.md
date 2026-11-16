@@ -21,6 +21,10 @@ runtime (Accessibility service start, NFC dispatch, overlay, session end).
   count without a visible delay on resume.
 - During a session the countdown still updates every second and an expired
   session ends on its own, also after returning from the background.
+- During a session, pull down the notification shade over Nown and compare the
+  in-app countdown with the session notification for half a minute: the app is
+  never behind; it shows the same second or one less. The notification updates
+  on its own one-second timer and may trail by up to a second.
 
 ## Protection status
 
