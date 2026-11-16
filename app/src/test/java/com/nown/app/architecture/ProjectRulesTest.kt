@@ -57,6 +57,15 @@ class ProjectRulesTest {
     }
 
     @Test
+    fun `screens use only core and domain`() {
+        val violations = kotlinFilesIn(listOf("feature")).flatMap { file ->
+            FEATURE_FORBIDDEN.flatMap { file.referencesTo(it) }
+        }
+
+        assertNone("Screens get plain values and callbacks; NownApp maps the rest (see CLAUDE.md)", violations)
+    }
+
+    @Test
     fun `only the coordinator changes sessions through the repository`() {
         val violations = allKotlinFiles()
             .filterNot { it.relativePath == SESSION_COORDINATOR }
@@ -196,6 +205,8 @@ class ProjectRulesTest {
         // MainActivity hands NownApp its controller; screens below get plain values.
         const val MAIN_COMPOSABLE = "app/NownApp.kt"
         val CONTAINER_LOOKUP = Regex("""\bNownApplication\b|\bAppContainer\b|\.container\b""")
+
+        val FEATURE_FORBIDDEN = listOf("app", "data", "device", "session", "blocking", "nfc").map { "com.nown.app.$it" }
 
         const val SESSION_COORDINATOR = "session/SessionRuntimeCoordinator.kt"
         val SESSION_MUTATION = Regex("""\b[sS]ession(?:Repository|Store)\??\.(save|clear)\(""")

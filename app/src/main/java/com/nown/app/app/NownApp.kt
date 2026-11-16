@@ -254,7 +254,7 @@ fun NownApp(
             onOpenNotificationSettings = onOpenNotificationSettings,
             protection = protection,
             tagDisplayId = controller.pairedPuckId(),
-            deviceProfile = controller.deviceProfile,
+            deviceName = controller.deviceName,
             enrolling = enrolling,
             enrollmentMessage = enrollmentMessage,
             onEnrollTag = onEnrollTag,
