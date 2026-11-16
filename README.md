@@ -268,6 +268,26 @@ main results; treat a red E2E run as a finding to investigate.
 
 CI must be green before merging. It does not replace device tests.
 
+The "Blocker rules" workflow (`.github/workflows/blocker-rules.yml`) checks
+CLAUDE.md hard rules 1 and 2 mechanically on every pull request to `main`:
+changed, added, removed or moved timing values (`*_MS` / `*_MILLIS` constants,
+`ReliabilityProfile` intervals), numeric literals in the detector and service
+code, accessibility config attributes and removed or changed
+`OverlayPolicyTest` assertions. Formatting-only changes do not count. It posts
+one comment with the verdict (`BLOCKER AREA`, `RULE 1`, `RULE 2`) and what the PR
+must then contain, updates it on new pushes, and never fails the build. It runs
+only inside GitHub Actions; indirect effects are left to the `blocker-guard`
+subagent and the device test. Script: `scripts/check_blocker_rules.py`.
+
+The "Attribution" workflow (`.github/workflows/attribution.yml`) removes the
+footer with a Claude session link that the GitHub tool appends to new PR
+descriptions, then fails a pull request whose title, description or commits
+still contain model names or IDs or links to Claude sessions (CLAUDE.md
+workflow rules). It re-runs when the description is edited. Branch protection
+is not enforced on this private repository, so check it before merging. The check lives in `scripts/check_attribution.py`, shared with the
+Claude Code hook `.claude/hooks/guard_attribution.py`. Run the tests of both
+scripts with `python3 -m unittest discover -s scripts -p 'test_*.py'`.
+
 ## Testing
 
 - **Emulator E2E** (`app/src/androidTest`, `BlockingSmokeTest`): grants
