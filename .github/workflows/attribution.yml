@@ -1,0 +1,49 @@
+name: Attribution
+
+# CLAUDE.md forbids model names or IDs and links to Claude sessions in commits
+# and PRs. Agent tools add them by default (commit trailers, PR footers), and
+# the Claude Code hook only sees what Claude Code itself writes, so this checks
+# the PR title, description and commits of every pull request.
+
+on:
+  pull_request:
+    branches:
+      - main
+    # "edited" re-runs the check after the description has been fixed.
+    types: [opened, edited, synchronize, reopened]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: attribution-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    name: No model names or session links
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Test the attribution check and the Claude Code hook
+        run: python3 -m unittest discover -s scripts -p 'test_*.py'
+
+      # Title and body go through the environment, never into the script text,
+      # so PR text cannot inject shell commands.
+      - name: Check PR title and description
+        env:
+          PR_TITLE: ${{ github.event.pull_request.title }}
+          PR_BODY: ${{ github.event.pull_request.body }}
+        run: python3 scripts/check_attribution.py --text-env PR_TITLE --text-env PR_BODY
+
+      - name: Check commit messages
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: python3 scripts/check_attribution.py --commits "$BASE_SHA" "$HEAD_SHA"

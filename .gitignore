@@ -13,3 +13,6 @@ app/build/
 *.keystore
 *.p12
 keystore.properties
+
+# Python bytecode from the hook and script tests
+__pycache__/
