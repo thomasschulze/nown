@@ -60,6 +60,8 @@ Xiaomi / HyperOS is the primary hardware target.
    status through `ProtectionStatusReader` and pass it to screens.
 6. Session changes (start, finish, expiry, emergency unlock) go only through
    `SessionRuntimeCoordinator`, never through `SessionRepository` directly.
+   The rules behind them (durations, focused time, expiry) live in
+   `FocusSession`; the repository only persists.
 7. UI requests from NFC travel as typed `Intent` extras, never via
    SharedPreferences. Before first-run setup is complete a puck tap only brings
    Nown to the front (`PuckTapResult.OpenSetup`).

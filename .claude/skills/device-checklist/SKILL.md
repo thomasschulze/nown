@@ -43,7 +43,7 @@ been renamed, so match by content when a name is missing.
 | `blocking/**` (detector, service, overlay, policy) | Blocking, Runtime resilience, **Quick smoke test (all steps)** |
 | `blocking/detector/**`, poll or delay constants, `device/DeviceProfile.kt` | as above. Hard rule 1: the PR must name the reproducible bug |
 | `OverlayPolicy` or `OverlayPolicyTest` expectations | the **whole checklist** (hard rule 2) |
-| `session/**`, `data/SessionRepository.kt` | Session start, Package boundaries and session ownership, Quick smoke test 1–4 |
+| `session/**`, `data/SessionRepository.kt`, `domain/model/FocusSession.kt` | Session start, Package boundaries and session ownership, Quick smoke test 1–4 |
 | `nfc/**`, `PuckToken`, `PuckTapHandler` | NFC pairing and taps, Puck (and its subsections), Quick smoke test 4 |
 | `device/**` (HyperOS, protection reader), `domain/model/ProtectionStatus*` | Protection status, HyperOS mandatory reliability setup, Quick smoke test 5 |
 | onboarding (`OnboardingStep`, `feature/onboarding`), `StartSessionFlow` | Onboarding steps and start requests, Session start |
