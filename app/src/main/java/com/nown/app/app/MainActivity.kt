@@ -98,6 +98,7 @@ class MainActivity : ComponentActivity() {
                 } else {
                     nfcAdapter = NfcAdapter.getDefaultAdapter(this)
                     NownApp(
+                        controller = container.nownAppController,
                         refresh = refreshTick.intValue,
                         enrolling = enrollingUi.value,
                         enrollmentMessage = enrollmentMessage.value,
