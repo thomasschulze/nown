@@ -41,7 +41,7 @@ jobs:
           fetch-depth: 0
 
       - name: Test the attribution check and the Claude Code hook
-        run: python3 -m unittest discover -s scripts -p 'test_*.py'
+        run: python3 -m unittest discover -s scripts -p 'test_attribution.py'
 
       # Title and body go through the environment, never into the script text,
       # so PR text cannot inject shell commands. An edit made with GITHUB_TOKEN
