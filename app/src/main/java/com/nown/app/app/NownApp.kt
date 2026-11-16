@@ -18,9 +18,10 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import com.nown.app.R
-import com.nown.app.core.util.formatMinutes
+import com.nown.app.core.ui.minutesText
 import com.nown.app.domain.model.LaunchableApp
 import com.nown.app.domain.model.PendingUiAction
 import com.nown.app.feature.apppicker.AppPickerScreen
@@ -184,7 +185,7 @@ fun NownApp(
                     Text(
                         stringResource(
                             R.string.start_presence_confirm,
-                            formatMinutes(controller.defaultDurationMinutes()),
+                            LocalResources.current.minutesText(controller.defaultDurationMinutes()),
                         ),
                     )
                 },
