@@ -55,6 +55,25 @@ class ProtectionStatusTest {
     }
 
     @Test
+    fun `a recognized puck tap proves the puck and nothing else`() {
+        val stale = status(
+            accessibilityEnabled = false,
+            nfcAvailable = false,
+            nfcEnabled = false,
+            hasPairedPuck = false,
+            requiresHyperOsSetup = true,
+            batteryUnrestricted = false,
+        )
+
+        val tapped = stale.afterPuckTap()
+
+        assertTrue(tapped.puckReady)
+        assertFalse(tapped.accessibilityEnabled)
+        assertFalse(tapped.hyperOsReady)
+        assertEquals(stale.copy(nfcAvailable = true, nfcEnabled = true, hasPairedPuck = true), tapped)
+    }
+
+    @Test
     fun `permissions combine detection and hyperos but not the puck`() {
         assertTrue(status(nfcEnabled = false, hasPairedPuck = false).permissionsReady)
         assertFalse(status(usageAccessGranted = false).permissionsReady)
