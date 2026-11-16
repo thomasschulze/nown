@@ -281,7 +281,8 @@ code, accessibility config attributes and removed or changed
 one comment with the verdict (`BLOCKER AREA`, `RULE 1`, `RULE 2`) and what the PR
 must then contain, updates it on new pushes, and never fails the build. It runs
 only inside GitHub Actions; indirect effects are left to the `blocker-guard`
-subagent and the device test. Script: `scripts/check_blocker_rules.py`.
+subagent, which runs the same script first and never rates a change lower than
+it, and to the device test. Script: `scripts/check_blocker_rules.py`.
 
 The "Attribution" workflow (`.github/workflows/attribution.yml`) removes the
 footer with a Claude session link that the GitHub tool appends to new PR
