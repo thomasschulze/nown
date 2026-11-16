@@ -117,7 +117,10 @@ so a blocked app next to it stays blocked.
   routing checks the requirements in the same order. Setup entered from a
   start request skips steps that are already done (`nextPending`).
 - `StartSessionCoordinator` reads the start prerequisites for dashboard and puck
-  requests. The final Start confirmation revalidates them.
+  requests and passes one `ProtectionStatus` to `resolveStartSessionDestination`.
+  A recognized puck tap counts as a ready puck for that request
+  (`ProtectionStatus.afterPuckTap()`). The final Start confirmation revalidates
+  them.
 - `PuckTapHandler` maps a typed `PuckTapped` input to invalid, start or end
   requests (`PendingUiAction.START` / `END_CONFIRM`). Before first-run setup
   is complete a tap only brings Nown to the front (`OpenSetup`), so it never

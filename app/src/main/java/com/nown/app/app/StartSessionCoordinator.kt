@@ -19,10 +19,7 @@ class StartSessionCoordinator(
         val protection = protectionStatusReader.read()
         return resolveStartSessionDestination(
             hasSelectedApps = settingsRepository.selectedPackages().isNotEmpty(),
-            accessibilityEnabled = protection.accessibilityEnabled,
-            usageAccessGranted = protection.usageAccessGranted,
-            nfcReady = puckJustTapped || protection.puckReady,
-            hyperosReady = protection.hyperOsReady,
+            protection = if (puckJustTapped) protection.afterPuckTap() else protection,
         )
     }
 }
