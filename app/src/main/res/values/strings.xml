@@ -25,6 +25,16 @@
     <string name="blocked_stat_label">DISTRACTIONS</string>
     <string name="remaining_label">remaining</string>
     <string name="remaining_time_accessibility_fmt">%1$s remaining</string>
+    <!-- Durations and clocks. Unit symbols ("min", "h", "m", "d"), not words, so no plurals. -->
+    <string name="duration_minutes_fmt" tools:ignore="PluralsCandidate">%1$d min</string>
+    <string name="duration_hours_fmt">%1$d h</string>
+    <string name="duration_hours_minutes_fmt">%1$dh %2$dm</string>
+    <string name="focus_total_minutes_fmt">%1$dm</string>
+    <string name="focus_total_tenths_fmt">%1$.1fh</string>
+    <string name="focus_total_hours_fmt">%1$dh</string>
+    <string name="clock_days_fmt">%1$dd %2$02d:%3$02d:%4$02d</string>
+    <string name="clock_hours_fmt">%1$02d:%2$02d:%3$02d</string>
+    <string name="clock_minutes_fmt">%1$02d:%2$02d</string>
     <string name="puck_paired_fmt">Connected · %1$s</string>
     <string name="puck_not_paired">Not connected</string>
     <string name="puck_ready">READY</string>
