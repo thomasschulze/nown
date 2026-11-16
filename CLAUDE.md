@@ -28,7 +28,11 @@ Xiaomi / HyperOS is the primary hardware target.
 - Commit messages: imperative English subject (≤ 72 chars), body explains why.
 - Claude Code skills in `.claude/skills`: `/new-screen` for new screens and
   cards, `/device-checklist` for the device-test part of a PR description.
-  Keep them in step with this file when conventions change.
+  The read-only subagent `blocker-guard` (`.claude/agents`) checks a diff
+  against hard rules 1 and 2, including indirect effects on the blocker; run
+  it before opening a PR that touches `app/src/main`, Gradle files or ProGuard
+  rules. Keep skills and agents in step with this file when conventions
+  change.
 - Do not put model names or IDs, or links to Claude sessions (no
   `Claude-Session:` trailers or `claude.ai/code/session_…` URLs), into commits,
   PRs, code or docs.
