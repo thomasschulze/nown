@@ -36,6 +36,15 @@ class ProjectRulesTest {
     }
 
     @Test
+    fun `composables get their state as parameters, not from the container`() {
+        val violations = allKotlinFiles()
+            .filter { it.relativePath == MAIN_COMPOSABLE || it.relativePath.startsWith("feature/") }
+            .flatMap { it.matchesOf(CONTAINER_LOOKUP) }
+
+        assertNone("Composables read Nown's state through NownAppController parameters", violations)
+    }
+
+    @Test
     fun `device does not reference feature, NFC, blocking or session code`() {
         val violations = kotlinFilesIn(listOf("device")).flatMap { file ->
             DEVICE_FORBIDDEN.flatMap { file.referencesTo(it) }
@@ -183,6 +192,10 @@ class ProjectRulesTest {
         )
 
         val DEVICE_FORBIDDEN = listOf("feature", "nfc", "blocking", "session").map { "com.nown.app.$it" }
+
+        // MainActivity hands NownApp its controller; screens below get plain values.
+        const val MAIN_COMPOSABLE = "app/NownApp.kt"
+        val CONTAINER_LOOKUP = Regex("""\bNownApplication\b|\bAppContainer\b|\.container\b""")
 
         const val SESSION_COORDINATOR = "session/SessionRuntimeCoordinator.kt"
         val SESSION_MUTATION = Regex("""\b[sS]ession(?:Repository|Store)\??\.(save|clear)\(""")

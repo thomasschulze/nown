@@ -27,12 +27,13 @@ becomes a shared component in `core/ui`.
   and cards in `<Name>Card.kt` in the same package.
 - **Stateless:** data in, callbacks out (`onOpenX: () -> Unit`). No repository,
   `AppContainer` or `Context` lookups inside the composable. `app/NownApp.kt`
-  wires data and callbacks.
+  wires data and callbacks from `NownAppController`; add new reads or actions
+  there, with a case in `NownAppControllerTest`.
 - **Readiness:** take a `ProtectionStatus` (read through
-  `ProtectionStatusReader` in `NownApp`). Never pass or recombine raw permission
+  `NownAppController.protection()` in `NownApp`). Never pass or recombine raw permission
   flags (hard rule 5).
-- **Session changes:** expose a callback. `NownApp` calls
-  `SessionRuntimeCoordinator` (hard rule 6).
+- **Session changes:** expose a callback. `NownApp` calls the controller, which
+  goes through `SessionRuntimeCoordinator` (hard rule 6).
 - **Parameter order:** required parameters, then `modifier: Modifier = Modifier`,
   then optional parameters, then a trailing content lambda. Apply `modifier` to
   the root element. Name callbacks in the present tense (`onSelectionChange`).

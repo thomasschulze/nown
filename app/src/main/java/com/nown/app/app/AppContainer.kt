@@ -64,6 +64,20 @@ class AppContainer(context: Context) {
             startSessionCoordinator.currentDestination(puckJustTapped = true)
         },
     )
+    val nownAppController = NownAppController(
+        settingsRepository = settingsRepository,
+        sessionRepository = sessionRepository,
+        statsRepository = statsRepository,
+        sessionRuntimeCoordinator = sessionRuntimeCoordinator,
+        readProtection = protectionStatusReader::read,
+        readStartDestination = { startSessionCoordinator.currentDestination() },
+        pairedPuckDisplayId = nfcRepository::displayId,
+        launchablePackageNames = appRepository::loadLaunchablePackageNames,
+        launchableApps = appRepository::loadLaunchableApps,
+        isBlockablePackage = appRepository::isBlockablePackage,
+        unusedAppRestrictionsMonitor = unusedAppRestrictionsMonitor,
+        deviceProfile = deviceProfile,
+    )
     val shouldBlockApp = ShouldBlockApp(
         isSessionActive = sessionRepository::isActive,
         selectedPackages = settingsRepository::selectedPackages,
