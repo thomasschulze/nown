@@ -8,11 +8,14 @@ import com.nown.app.data.StatsRepository
 import com.nown.app.device.DeviceProfile
 import com.nown.app.device.ReliabilityProfile
 import com.nown.app.device.UnusedAppRestrictionsMonitor
+import com.nown.app.domain.model.LaunchableApp
 import com.nown.app.domain.model.ProtectionStatus
 import com.nown.app.domain.model.UnusedAppRestrictionsState
 import com.nown.app.domain.usecase.StartSessionDestination
 import com.nown.app.session.SessionRuntimeCoordinator
 import com.nown.app.session.SessionServiceController
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
 import org.robolectric.RuntimeEnvironment
 
 /**
@@ -38,6 +41,12 @@ class NownAppHarness {
     var startDestination = StartSessionDestination.CONFIRM
     var installedPackages = emptySet<String>()
     var protectedPackages = emptySet<String>()
+    var apps = emptyList<LaunchableApp>()
+
+    /** While set, loading the app list waits for it, so a test can look at the UI mid-load. */
+    var appLoadGate: CountDownLatch? = null
+    var appLoads = 0
+        private set
     var unusedAppChecks = 0
         private set
 
@@ -62,7 +71,11 @@ class NownAppHarness {
         readStartDestination = { startDestination },
         pairedPuckDisplayId = { PUCK_ID },
         launchablePackageNames = { installedPackages },
-        launchableApps = { emptyList() },
+        launchableApps = {
+            appLoads++
+            appLoadGate?.await(5, TimeUnit.SECONDS)
+            apps
+        },
         isBlockablePackage = { it !in protectedPackages },
         unusedAppRestrictionsMonitor = UnusedAppRestrictionsMonitor { onResult ->
             unusedAppChecks++

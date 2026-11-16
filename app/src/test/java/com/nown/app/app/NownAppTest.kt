@@ -4,12 +4,16 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isDialog
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import com.nown.app.R
+import com.nown.app.domain.model.LaunchableApp
 import com.nown.app.domain.usecase.StartSessionDestination
 import com.nown.app.testing.ComposeUiTest
 import com.nown.app.testing.NownAppHarness
+import java.util.concurrent.CountDownLatch
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -70,6 +74,23 @@ class NownAppTest : ComposeUiTest() {
         compose.onNodeWithText(str(R.string.onboarding_guard_title)).assertExists()
         assertFalse(harness.controller.isSessionActive())
         assertEquals(0, enrollmentCancels)
+    }
+
+    @Test
+    fun `the app list stays visible when the picker is opened again`() {
+        harness.apps = listOf(LaunchableApp(label = "Chat", packageName = "com.example.chat"))
+        compose.onNodeWithText(str(R.string.choose_apps_button)).performClick()
+        compose.waitUntil(5_000) { compose.onAllNodesWithText("Chat").fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithContentDescription(str(R.string.done_button)).performClick()
+
+        // Hold the reload back: the list must already be there, not a spinner.
+        val gate = CountDownLatch(1)
+        harness.appLoadGate = gate
+        compose.onNodeWithText(str(R.string.choose_apps_button)).performClick()
+
+        compose.onNodeWithText("Chat").assertExists()
+        gate.countDown()
+        compose.waitUntil(5_000) { harness.appLoads == 2 }
     }
 
     private fun confirmStart() {

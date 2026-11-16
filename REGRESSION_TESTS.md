@@ -14,7 +14,9 @@ runtime (Accessibility service start, NFC dispatch, overlay, session end).
 
 - Open "Choose apps": a short spinner may appear on first open, then the list.
   Selection, search and the selected count behave as before. Leave and return
-  (e.g. via Home): the list stays visible while it reloads.
+  (e.g. via Home): the list stays visible while it reloads. Go back to the
+  dashboard and open "Choose apps" again: the list appears at once, without a
+  spinner.
 - Uninstall a selected app, return to Nown: it disappears from the selection
   count without a visible delay on resume.
 - During a session the countdown still updates every second and an expired

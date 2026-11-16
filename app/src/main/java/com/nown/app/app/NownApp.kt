@@ -74,6 +74,12 @@ fun NownApp(
         }
     }
 
+    // The app list lives here, above the picker branch, so it survives leaving the
+    // picker and coming back; the picker shows it at once and reloads quietly. It is
+    // held by the Activity's composition, not the process-wide container, so the
+    // icons are not kept in memory while a session runs in the background.
+    var launchableApps by remember { mutableStateOf<List<LaunchableApp>?>(null) }
+
     // Every change to these inputs (permissions, NFC, puck pairing, HyperOS
     // confirmation) is followed by a refresh, so one read per refresh suffices.
     val protection = remember(refresh) { controller.protection() }
@@ -263,12 +269,13 @@ fun NownApp(
 
     if (uiState.screen == NownScreen.APP_PICKER) {
         // Loading labels and icons is expensive: do it off the main thread and only
-        // while the picker is visible. A reload on resume keeps showing the previous list.
-        val apps by produceState<List<LaunchableApp>?>(initialValue = null, key1 = refresh) {
-            value = withContext(Dispatchers.IO) { controller.loadLaunchableApps() }
+        // while the picker is visible. Opening the picker and resuming both reload,
+        // while the previous list stays visible.
+        LaunchedEffect(refresh) {
+            launchableApps = withContext(Dispatchers.IO) { controller.loadLaunchableApps() }
         }
         AppPickerScreen(
-            apps = apps,
+            apps = launchableApps,
             initialSelected = selected,
             onBack = uiState::showDashboard,
             onSelectionChange = {
