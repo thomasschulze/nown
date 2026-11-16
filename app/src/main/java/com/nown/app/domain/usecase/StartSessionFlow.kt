@@ -4,6 +4,7 @@
 package com.nown.app.domain.usecase
 
 import com.nown.app.domain.model.OnboardingStep
+import com.nown.app.domain.model.ProtectionStatus
 
 enum class StartSessionDestination {
     APP_PICKER,
@@ -14,27 +15,27 @@ enum class StartSessionDestination {
     CONFIRM,
 }
 
-fun resolveStartSessionDestination(
-    hasSelectedApps: Boolean,
-    accessibilityEnabled: Boolean,
-    usageAccessGranted: Boolean,
-    nfcReady: Boolean,
-    hyperosReady: Boolean = true,
-): StartSessionDestination = when {
-    !hasSelectedApps -> StartSessionDestination.APP_PICKER
+/**
+ * Where a start request goes: the first missing requirement, in onboarding
+ * order, or the confirmation. Readiness comes from [protection] only
+ * (CLAUDE.md hard rule 5); for a puck tap pass [ProtectionStatus.afterPuckTap].
+ */
+fun resolveStartSessionDestination(hasSelectedApps: Boolean, protection: ProtectionStatus): StartSessionDestination =
+    when {
+        !hasSelectedApps -> StartSessionDestination.APP_PICKER
 
-    !nfcReady -> StartSessionDestination.ONBOARDING_PUCK
+        !protection.puckReady -> StartSessionDestination.ONBOARDING_PUCK
 
-    // Same order as the onboarding steps: HyperOS reliability comes before the
-    // permissions it keeps alive.
-    !hyperosReady -> StartSessionDestination.ONBOARDING_HYPEROS
+        // Same order as the onboarding steps: HyperOS reliability comes before the
+        // permissions it keeps alive.
+        !protection.hyperOsReady -> StartSessionDestination.ONBOARDING_HYPEROS
 
-    !accessibilityEnabled -> StartSessionDestination.ONBOARDING_GUARD
+        !protection.accessibilityEnabled -> StartSessionDestination.ONBOARDING_GUARD
 
-    !usageAccessGranted -> StartSessionDestination.ONBOARDING_ACTIVITY
+        !protection.usageAccessGranted -> StartSessionDestination.ONBOARDING_ACTIVITY
 
-    else -> StartSessionDestination.CONFIRM
-}
+        else -> StartSessionDestination.CONFIRM
+    }
 
 /** The onboarding step a start request is routed to, or null outside onboarding. */
 fun StartSessionDestination.onboardingStep(): OnboardingStep? = when (this) {
