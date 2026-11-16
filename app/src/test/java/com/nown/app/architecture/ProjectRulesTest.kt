@@ -73,6 +73,15 @@ class ProjectRulesTest {
     }
 
     @Test
+    fun `storage keys and the preferences source stay in data`() {
+        val violations = allKotlinFiles()
+            .filterNot { it.relativePath.startsWith("data/") || it.relativePath == CONTAINER_FILE }
+            .flatMap { file -> STORAGE_INTERNALS.flatMap { file.referencesTo(it) } }
+
+        assertNone("Other packages store through a data repository, not PreferenceKeys or the data source", violations)
+    }
+
+    @Test
     fun `only the coordinator changes sessions through the repository`() {
         val violations = allKotlinFiles()
             .filterNot { it.relativePath == SESSION_COORDINATOR }
@@ -217,6 +226,10 @@ class ProjectRulesTest {
 
         // referencesTo only knows Nown's own packages, so library references need their own pattern.
         val COMPOSE_REFERENCE = Regex("""\bandroidx\.compose\.""")
+
+        // AppContainer builds the data source; every other package goes through a repository.
+        const val CONTAINER_FILE = "app/AppContainer.kt"
+        val STORAGE_INTERNALS = listOf("com.nown.app.data.PreferenceKeys", "com.nown.app.data.PreferencesDataSource")
 
         const val SESSION_COORDINATOR = "session/SessionRuntimeCoordinator.kt"
         val SESSION_MUTATION = Regex("""\b[sS]ession(?:Repository|Store)\??\.(save|clear)\(""")

@@ -8,6 +8,7 @@ import com.nown.app.blocking.service.SessionForegroundService
 import com.nown.app.core.util.NownActions
 import com.nown.app.data.AppRepository
 import com.nown.app.data.PreferencesDataSource
+import com.nown.app.data.PuckPairingRepository
 import com.nown.app.data.SessionRepository
 import com.nown.app.data.SettingsRepository
 import com.nown.app.data.StatsRepository
@@ -43,14 +44,15 @@ class AppContainer(context: Context) {
         recordFocusedSession = statsRepository::recordSession,
     )
     val appRepository = AppRepository(appContext)
-    val nfcRepository = NfcRepository(appContext, preferencesDataSource)
+    val puckPairingRepository = PuckPairingRepository(preferencesDataSource)
+    val nfcRepository = NfcRepository(appContext, puckPairingRepository)
     val deviceProfile: DeviceProfile = DeviceProfile.current()
     val unusedAppRestrictionsMonitor = UnusedAppRestrictionsMonitor(appContext)
     val protectionStatusReader = ProtectionStatusReader(
         context = appContext,
         accessibilityService = ComponentName(appContext, NownAccessibilityService::class.java),
         settingsRepository = settingsRepository,
-        hasPairedPuck = nfcRepository::hasPairedPuck,
+        hasPairedPuck = puckPairingRepository::hasPairedPuck,
         deviceProfile = deviceProfile,
     )
     val startSessionCoordinator = StartSessionCoordinator(
@@ -71,7 +73,7 @@ class AppContainer(context: Context) {
         sessionRuntimeCoordinator = sessionRuntimeCoordinator,
         readProtection = protectionStatusReader::read,
         readStartDestination = { startSessionCoordinator.currentDestination() },
-        pairedPuckDisplayId = nfcRepository::displayId,
+        pairedPuckDisplayId = puckPairingRepository::displayId,
         launchablePackageNames = appRepository::loadLaunchablePackageNames,
         launchableApps = appRepository::loadLaunchableApps,
         isBlockablePackage = appRepository::isBlockablePackage,
