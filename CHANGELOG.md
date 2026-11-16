@@ -28,7 +28,7 @@ Changes merged since 1.18; the version number has not been raised yet.
 - Tests: `OverlayPolicy` characterization tests (#18), Robolectric Compose UI tests (#25), and an emulator end-to-end smoke test in its own workflow (#27).
 - `ProjectRulesTest` guards package boundaries, session changes through `SessionRuntimeCoordinator` and the offline manifest. Claude Code settings add an edit hook for hard rules 1, 2 and 8. `gradlew` is executable (#35).
 - The "Attribution" workflow and a Claude Code hook reject model names, model IDs and Claude session links in commits and PR texts; agent tools add them by default. The workflow removes the session footer from PR descriptions by itself.
-- The "Blocker rules" workflow comments on pull requests that change timing values, poll intervals, the accessibility config or `OverlayPolicyTest` expectations (hard rules 1 and 2), without an LLM and without sending code out of GitHub Actions.
+- The "Blocker rules" workflow comments on pull requests that change timing values, poll intervals, the accessibility config or `OverlayPolicyTest` expectations (hard rules 1 and 2), without an LLM and without sending code out of GitHub Actions. The `blocker-guard` subagent runs the same check first and treats its verdict as the minimum, so the two never disagree downward.
 - Compose UI tests use the v2 test rule (`StandardTestDispatcher`); the remaining Kotlin and Robolectric warnings in the test build are fixed (#43).
 - The session notification's content (remaining time, profile, which warning to show) is decided in `SessionNotificationContent` and unit-tested; the foreground service only turns it into text.
 - Compose UI test for the emergency exit dialog: the 60-second lock, Cancel, confirm, and the wait across rotation (#45).
