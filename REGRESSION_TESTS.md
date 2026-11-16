@@ -155,6 +155,9 @@ CI runs the pure regression tests on every pull request. They currently lock dow
   with revalidation, end, emergency unlock, expiry, autostart review,
   onboarding completion and selection cleanup; `NownAppTest` drives the start
   flow from the dashboard through the confirmation to the session screen.
+- recognizing the paired puck in an NFC dispatch intent (`NfcRepositoryTest`):
+  token record among other records, MIME type in any case, foreign tokens and
+  missing pairings rejected.
 - the session notification content (`SessionNotificationContentTest`): time
   format below and above one hour, profile, and which warning shows which text.
 - the overlay decisions of the blocking engine (`OverlayPolicyTest`): which

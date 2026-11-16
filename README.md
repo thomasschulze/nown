@@ -320,7 +320,8 @@ scripts with `python3 -m unittest discover -s scripts -p 'test_*.py'`.
   (`OnboardingStepTest`), blocking policy, overlay decisions
   (`OverlayPolicyTest`), protection readiness and session warnings
   (`ProtectionStatusTest`), emergency countdown, puck taps including taps during
-  first-run setup (`PuckTapHandlerTest`), puck tokens (`PuckTokenTest`), UI
+  first-run setup (`PuckTapHandlerTest`), puck tokens (`PuckTokenTest`),
+  recognizing the paired puck in NFC intents (`NfcRepositoryTest`), UI
   state, session rules (`FocusSessionTest`) and the session lifecycle against
   in-memory ports (`SessionRuntimeCoordinatorTest`) and on real
   SharedPreferences (`SessionLifecycleTest`), session notification content

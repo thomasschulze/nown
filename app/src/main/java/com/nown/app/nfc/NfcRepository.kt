@@ -87,30 +87,22 @@ class NfcRepository(context: Context, private val dataSource: PreferencesDataSou
         messages
             .asSequence()
             .flatMap { it.records.asSequence() }
-            .firstOrNull { record ->
-                record.tnf == NdefRecord.TNF_MIME_MEDIA &&
-                    record.type.toString(Charsets.US_ASCII).equals(MIME_TYPE, ignoreCase = true)
-            }
+            .firstOrNull { it.isNownToken() }
             ?.payload
             ?.let { return it }
 
-        @Suppress("DEPRECATION")
-        val tag = if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU) {
-            intent.getParcelableExtra(NfcAdapter.EXTRA_TAG, Tag::class.java)
-        } else {
-            intent.getParcelableExtra(NfcAdapter.EXTRA_TAG)
-        } ?: return null
-
-        return runCatching {
-            val ndef = Ndef.get(tag) ?: return null
+        // Without parsed messages in the intent, read the tag itself.
+        val tag = intent.nfcTag() ?: return null
+        val ndef = runCatching { Ndef.get(tag) }.getOrNull() ?: return null
+        return try {
             ndef.connect()
-            val msg = ndef.ndefMessage
+            ndef.ndefMessage?.records?.firstOrNull { it.isNownToken() }?.payload
+        } catch (e: Exception) {
+            // Lost tag, I/O or format errors: treat as an unreadable puck.
+            null
+        } finally {
             runCatching { ndef.close() }
-            msg?.records?.firstOrNull { record ->
-                record.tnf == NdefRecord.TNF_MIME_MEDIA &&
-                    record.type.toString(Charsets.US_ASCII).equals(MIME_TYPE, ignoreCase = true)
-            }?.payload
-        }.getOrNull()
+        }
     }
 
     companion object {
