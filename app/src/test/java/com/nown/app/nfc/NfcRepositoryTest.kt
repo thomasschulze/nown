@@ -5,8 +5,8 @@ import android.nfc.NdefMessage
 import android.nfc.NdefRecord
 import android.nfc.NfcAdapter
 import android.os.Parcelable
-import com.nown.app.data.PreferenceKeys
 import com.nown.app.data.PreferencesDataSource
+import com.nown.app.data.PuckPairingRepository
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -19,7 +19,8 @@ import org.robolectric.RuntimeEnvironment
 class NfcRepositoryTest {
     private val context = RuntimeEnvironment.getApplication()
     private val dataSource = PreferencesDataSource(context)
-    private val repository = NfcRepository(context, dataSource)
+    private val pairing = PuckPairingRepository(dataSource)
+    private val repository = NfcRepository(context, pairing)
     private val token = PuckToken.generate()
 
     @Test
@@ -71,7 +72,7 @@ class NfcRepositoryTest {
 
     @Test
     fun `nothing matches without a paired puck`() {
-        assertFalse(repository.hasPairedPuck())
+        assertFalse(pairing.hasPairedPuck())
         assertFalse(repository.intentContainsValidToken(dispatch(tokenRecord(token))))
     }
 
@@ -83,12 +84,30 @@ class NfcRepositoryTest {
     }
 
     @Test
+    fun `a puck paired by an earlier version is still recognized`() {
+        // Literal key name on purpose: existing installs keep their pairing.
+        dataSource.edit { putString("nfc_token_hash", PuckToken.encodeHash(PuckToken.hash(token))) }
+
+        assertTrue(repository.intentContainsValidToken(dispatch(tokenRecord(token))))
+    }
+
+    @Test
+    fun `a blank stored hash recognizes nothing`() {
+        dataSource.edit { putString("nfc_token_hash", "   ") }
+
+        assertFalse(repository.intentContainsValidToken(dispatch(tokenRecord(token))))
+    }
+
+    @Test
     fun `no tag is read from an intent without one`() {
         assertTrue(Intent(NfcAdapter.ACTION_NDEF_DISCOVERED).nfcTag() == null)
     }
 
     private fun pair(token: ByteArray) {
-        dataSource.edit { putString(PreferenceKeys.NFC_TOKEN_HASH, PuckToken.encodeHash(PuckToken.hash(token))) }
+        pairing.save(
+            tokenHash = PuckToken.encodeHash(PuckToken.hash(token)),
+            displayId = PuckToken.displayId(PuckToken.hash(token)),
+        )
     }
 
     private fun tokenRecord(token: ByteArray) = NdefRecord.createMime(NfcRepository.MIME_TYPE, token)

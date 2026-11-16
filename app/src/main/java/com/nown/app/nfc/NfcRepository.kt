@@ -8,15 +8,14 @@ import android.nfc.NfcAdapter
 import android.nfc.Tag
 import android.nfc.tech.Ndef
 import android.nfc.tech.NdefFormatable
-import com.nown.app.data.PreferenceKeys
-import com.nown.app.data.PreferencesDataSource
+import com.nown.app.data.PuckPairingRepository
 
 /**
- * Reads and writes the puck's NFC tag and stores the pairing. Token rules
- * (hashing, verification, display ID) live in [PuckToken]; the UI turns an
- * [EnrollResult] into text.
+ * Reads and writes the puck's NFC tag. The pairing it creates is stored by
+ * [PuckPairingRepository]; token rules (hashing, verification, display ID) live
+ * in [PuckToken]; the UI turns an [EnrollResult] into text.
  */
-class NfcRepository(context: Context, private val dataSource: PreferencesDataSource) {
+class NfcRepository(context: Context, private val pairing: PuckPairingRepository) {
     private val appContext = context.applicationContext
 
     fun enroll(tag: Tag): EnrollResult {
@@ -56,10 +55,7 @@ class NfcRepository(context: Context, private val dataSource: PreferencesDataSou
 
             val hash = PuckToken.hash(token)
             val displayId = PuckToken.displayId(hash)
-            dataSource.edit {
-                putString(PreferenceKeys.NFC_TOKEN_HASH, PuckToken.encodeHash(hash))
-                putString(PreferenceKeys.NFC_TAG_DISPLAY_ID, displayId)
-            }
+            pairing.save(tokenHash = PuckToken.encodeHash(hash), displayId = displayId)
             EnrollResult.Success(displayId)
         } catch (e: Exception) {
             // Tag I/O fails in many ways (lost tag, format, security, OEM stacks);
@@ -68,17 +64,11 @@ class NfcRepository(context: Context, private val dataSource: PreferencesDataSou
         }
     }
 
-    fun hasPairedPuck(): Boolean = !tokenHash().isNullOrBlank()
-
-    fun displayId(): String? = dataSource.string(PreferenceKeys.NFC_TAG_DISPLAY_ID)
-
     fun intentContainsValidToken(intent: Intent): Boolean {
         // Without a paired puck nothing can match; skip reading the tag.
-        val storedHash = tokenHash() ?: return false
+        val storedHash = pairing.tokenHash() ?: return false
         return PuckToken.matches(storedHash, extractToken(intent))
     }
-
-    private fun tokenHash(): String? = dataSource.string(PreferenceKeys.NFC_TOKEN_HASH)
 
     private fun extractToken(intent: Intent): ByteArray? {
         @Suppress("DEPRECATION")
