@@ -1,12 +1,12 @@
 package com.nown.app.app
 
+import com.nown.app.data.InstalledApp
 import com.nown.app.data.SessionRepository
 import com.nown.app.data.SettingsRepository
 import com.nown.app.data.StatsRepository
 import com.nown.app.device.UnusedAppRestrictionsMonitor
 import com.nown.app.domain.model.FocusSession
 import com.nown.app.domain.model.FocusStats
-import com.nown.app.domain.model.LaunchableApp
 import com.nown.app.domain.model.ProtectionStatus
 import com.nown.app.domain.model.UnusedAppRestrictionsState
 import com.nown.app.domain.usecase.StartSessionDestination
@@ -38,7 +38,7 @@ class NownAppController(
     private val readStartDestination: () -> StartSessionDestination,
     private val pairedPuckDisplayId: () -> String?,
     private val launchablePackageNames: () -> Set<String>,
-    private val launchableApps: () -> List<LaunchableApp>,
+    private val launchableApps: () -> List<InstalledApp>,
     private val isBlockablePackage: (String) -> Boolean,
     private val unusedAppRestrictionsMonitor: UnusedAppRestrictionsMonitor,
     /** The phone's name for Settings, e.g. "Redmi Note 13". */
@@ -100,7 +100,7 @@ class NownAppController(
     }
 
     /** Loads labels and icons: call it off the main thread. */
-    fun loadLaunchableApps(): List<LaunchableApp> = launchableApps()
+    fun loadLaunchableApps(): List<InstalledApp> = launchableApps()
 
     fun defaultDurationMinutes(): Int = settingsRepository.defaultDurationMinutes()
 

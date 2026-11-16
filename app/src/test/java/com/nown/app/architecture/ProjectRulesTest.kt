@@ -66,6 +66,13 @@ class ProjectRulesTest {
     }
 
     @Test
+    fun `domain and data do not reference Compose`() {
+        val violations = kotlinFilesIn(listOf("domain", "data")).flatMap { it.matchesOf(COMPOSE_REFERENCE) }
+
+        assertNone("domain and data stay free of UI types; screens own their UI models (see CLAUDE.md)", violations)
+    }
+
+    @Test
     fun `storage keys and the preferences source stay in data`() {
         val violations = allKotlinFiles()
             .filterNot { it.relativePath.startsWith("data/") || it.relativePath == CONTAINER_FILE }
@@ -216,6 +223,9 @@ class ProjectRulesTest {
         val CONTAINER_LOOKUP = Regex("""\bNownApplication\b|\bAppContainer\b|\.container\b""")
 
         val FEATURE_FORBIDDEN = listOf("app", "data", "device", "session", "blocking", "nfc").map { "com.nown.app.$it" }
+
+        // referencesTo only knows Nown's own packages, so library references need their own pattern.
+        val COMPOSE_REFERENCE = Regex("""\bandroidx\.compose\.""")
 
         // AppContainer builds the data source; every other package goes through a repository.
         const val CONTAINER_FILE = "app/AppContainer.kt"

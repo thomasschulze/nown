@@ -3,10 +3,13 @@ package com.nown.app.data
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.graphics.Bitmap
 import android.os.Build
-import androidx.compose.ui.graphics.asImageBitmap
 import androidx.core.graphics.drawable.toBitmap
 import com.nown.app.domain.model.LaunchableApp
+
+/** A launchable app with its icon as loaded from the package manager. */
+data class InstalledApp(val app: LaunchableApp, val icon: Bitmap?)
 
 class AppRepository(private val context: Context) {
     private val homePackages: Set<String> by lazy {
@@ -37,7 +40,7 @@ class AppRepository(private val context: Context) {
         .mapNotNull { it.activityInfo?.packageName }
         .filterTo(mutableSetOf()) { it != context.packageName }
 
-    fun loadLaunchableApps(): List<LaunchableApp> {
+    fun loadLaunchableApps(): List<InstalledApp> {
         val pm = context.packageManager
         return queryLaunchableActivities()
             .asSequence()
@@ -47,13 +50,11 @@ class AppRepository(private val context: Context) {
                 val label = info.loadLabel(pm).toString().trim().ifBlank { packageName }
                 val essential = isEssentialApp(packageName, label)
                 val iconDrawable = runCatching { pm.getApplicationIcon(packageName) }.getOrNull()
-                val iconBitmap = runCatching {
-                    iconDrawable?.toBitmap(width = 96, height = 96)?.asImageBitmap()
-                }.getOrNull()
-                LaunchableApp(label, packageName, essential, iconBitmap)
+                val icon = runCatching { iconDrawable?.toBitmap(width = 96, height = 96) }.getOrNull()
+                InstalledApp(LaunchableApp(label, packageName, essential), icon)
             }
-            .distinctBy { it.packageName }
-            .sortedBy { it.label.lowercase() }
+            .distinctBy { it.app.packageName }
+            .sortedBy { it.app.label.lowercase() }
             .toList()
     }
 

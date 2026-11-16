@@ -47,12 +47,11 @@ import com.nown.app.core.ui.NownSpacing
 import com.nown.app.core.ui.NownSuccess
 import com.nown.app.core.ui.NownSurfaceHigh
 import com.nown.app.core.ui.NownWarmAmber
-import com.nown.app.domain.model.LaunchableApp
 
 /** [apps] is null while the installed apps are still being loaded. */
 @Composable
 fun AppPickerScreen(
-    apps: List<LaunchableApp>?,
+    apps: List<AppPickerItem>?,
     initialSelected: Set<String>,
     onBack: () -> Unit,
     onSelectionChange: (Set<String>) -> Unit,
@@ -65,7 +64,8 @@ fun AppPickerScreen(
             apps.orEmpty()
         } else {
             apps.filter {
-                it.label.contains(search, ignoreCase = true) || it.packageName.contains(search, ignoreCase = true)
+                it.app.label.contains(search, ignoreCase = true) ||
+                    it.app.packageName.contains(search, ignoreCase = true)
             }
         }
     }
@@ -126,9 +126,10 @@ fun AppPickerScreen(
                 }
             } else {
                 LazyColumn(modifier = Modifier.fillMaxSize()) {
-                    items(filtered, key = { it.packageName }) { app ->
+                    items(filtered, key = { it.app.packageName }) { item ->
+                        val app = item.app
                         AppPickerRow(
-                            app = app,
+                            item = item,
                             checked = selected.contains(app.packageName),
                             onToggle = {
                                 selected = if (selected.contains(app.packageName)) {
@@ -148,7 +149,9 @@ fun AppPickerScreen(
 }
 
 @Composable
-fun AppPickerRow(app: LaunchableApp, checked: Boolean, onToggle: () -> Unit, modifier: Modifier = Modifier) {
+fun AppPickerRow(item: AppPickerItem, checked: Boolean, onToggle: () -> Unit, modifier: Modifier = Modifier) {
+    val app = item.app
+    val icon = item.icon
     Row(
         modifier = modifier
             .fillMaxWidth()
@@ -168,9 +171,9 @@ fun AppPickerRow(app: LaunchableApp, checked: Boolean, onToggle: () -> Unit, mod
             modifier = Modifier.size(42.dp),
         ) {
             Box(contentAlignment = Alignment.Center) {
-                if (app.iconBitmap != null) {
+                if (icon != null) {
                     Image(
-                        bitmap = app.iconBitmap,
+                        bitmap = icon,
                         contentDescription = app.label,
                         modifier = Modifier.size(28.dp),
                     )
