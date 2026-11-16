@@ -29,8 +29,6 @@ jobs:
       contents: read
       # To post and update the report comment.
       pull-requests: write
-    env:
-      REPORT: ${{ runner.temp }}/blocker-rules.md
 
     steps:
       # Full history: the check diffs against the merge base with main.
@@ -47,9 +45,11 @@ jobs:
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        # The runner context is not available in job-level env, so the report
+        # path is built from RUNNER_TEMP in each step.
         run: |
-          python3 scripts/check_blocker_rules.py "$BASE_SHA" "$HEAD_SHA" > "$REPORT"
-          cat "$REPORT" >> "$GITHUB_STEP_SUMMARY"
+          python3 scripts/check_blocker_rules.py "$BASE_SHA" "$HEAD_SHA" > "$RUNNER_TEMP/blocker-rules.md"
+          cat "$RUNNER_TEMP/blocker-rules.md" >> "$GITHUB_STEP_SUMMARY"
 
       - name: Annotate the run
         if: steps.check.outputs.verdict != 'NOT AFFECTED'
@@ -69,13 +69,14 @@ jobs:
           PR_NUMBER: ${{ github.event.pull_request.number }}
           VERDICT: ${{ steps.check.outputs.verdict }}
         run: |
+          report="$RUNNER_TEMP/blocker-rules.md"
           comment_id=$(gh api "repos/$REPO/issues/$PR_NUMBER/comments" --paginate \
             --jq '.[] | select(.body | startswith("<!-- blocker-rules-check -->")) | .id' | head -n 1)
           if [ -n "$comment_id" ]; then
-            gh api -X PATCH "repos/$REPO/issues/comments/$comment_id" -F "body=@$REPORT" > /dev/null
+            gh api -X PATCH "repos/$REPO/issues/comments/$comment_id" -F "body=@$report" > /dev/null
             echo "Updated comment $comment_id."
           elif [ "$VERDICT" != "NOT AFFECTED" ]; then
-            gh api -X POST "repos/$REPO/issues/$PR_NUMBER/comments" -F "body=@$REPORT" > /dev/null
+            gh api -X POST "repos/$REPO/issues/$PR_NUMBER/comments" -F "body=@$report" > /dev/null
             echo "Posted a new comment."
           else
             echo "Blocker not touched; no comment."
