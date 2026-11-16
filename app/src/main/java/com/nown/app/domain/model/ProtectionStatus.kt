@@ -42,6 +42,13 @@ data class ProtectionStatus(
     val permissionsReady: Boolean get() = detectionReady && hyperOsReady
 
     /**
+     * This status for a start request that a recognized puck tap triggered.
+     * Reading the paired puck proves NFC is on and the pairing exists for that
+     * one request, even if the status was read before Android reported NFC on.
+     */
+    fun afterPuckTap(): ProtectionStatus = copy(nfcAvailable = true, nfcEnabled = true, hasPairedPuck = true)
+
+    /**
      * The single most important reason why protection is degraded during a
      * session, or null. Ordered by priority: detection permissions first, then
      * NFC, then HyperOS background restrictions. A device without NFC hardware
