@@ -27,6 +27,8 @@ Changes merged since 1.18; the version number has not been raised yet.
 - The build fails if a variant's merged manifest, including library manifests, requests `INTERNET` (#44).
 - Tests: `OverlayPolicy` characterization tests (#18), Robolectric Compose UI tests (#25), and an emulator end-to-end smoke test in its own workflow (#27).
 - `ProjectRulesTest` guards package boundaries, session changes through `SessionRuntimeCoordinator` and the offline manifest. Claude Code settings add an edit hook for hard rules 1, 2 and 8. `gradlew` is executable (#35).
+- The "Attribution" workflow and a Claude Code hook reject model names, model IDs and Claude session links in commits and PR texts; agent tools add them by default. The workflow removes the session footer from PR descriptions by itself.
+- The "Blocker rules" workflow comments on pull requests that change timing values, poll intervals, the accessibility config or `OverlayPolicyTest` expectations (hard rules 1 and 2), without an LLM and without sending code out of GitHub Actions.
 - Compose UI tests use the v2 test rule (`StandardTestDispatcher`); the remaining Kotlin and Robolectric warnings in the test build are fixed (#43).
 - Session rules (duration limits, focused time, expiry, restoring a stored session) live in `FocusSession`; `SessionRuntimeCoordinator` owns the lifecycle and writes through a `SessionStore` port, so `SessionRepository` only persists. New unit and Robolectric tests pin the session lifecycle.
 - Compose UI test for the emergency exit dialog: the 60-second lock, Cancel, confirm, and the wait across rotation (#45).
@@ -38,6 +40,7 @@ Changes merged since 1.18; the version number has not been raised yet.
 - `scripts/agent-setup.sh` sets up JDK 25 and the Android SDK packages on Debian/Ubuntu for agents and new machines; CI checks that its versions match `compileSdk`, the workflows and the daemon JDK (#49).
 - ktlint runs Compose Rules: public composables take a `modifier`, callbacks are named in the present tense (`onDurationChange`, `onSelectionChange`, `onPendingUiActionConsume`), and effects call callback parameters through `rememberUpdatedState` (#50).
 - Puck display IDs are formatted with `Locale.ROOT`, independent of the device language (unchanged output, now covered by a test); puck pairing catches `Exception` instead of `Throwable`, so JVM errors are no longer swallowed.
+- Claude Code subagent `blocker-guard` reviews a diff against hard rules 1 and 2, including indirect effects on the blocker that the path-based edit hook misses (#62).
 
 ## 1.18 HyperOS reliability gating
 
