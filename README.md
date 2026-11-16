@@ -70,7 +70,8 @@ utilities take what they check as parameters (e.g. the accessibility service
 component), the session layer talks to the foreground service through the
 `SessionServiceController` port, and services and the NFC entry open the main
 screen through `mainScreenIntent()`. Android entry points (services, NFC
-activity) still obtain the container from `NownApplication`.
+activity, `MainActivity`) still obtain the container from `NownApplication`;
+composables never do: `MainActivity` passes `NownApp` its `NownAppController`.
 
 ### Blocking engine
 
@@ -135,8 +136,12 @@ so a blocked app next to it stays blocked.
   a typed `EnrollResult` that the UI turns into text. `NfcTagDispatchGuard.
   suppressUntilRemoved()` is the single place that keeps one physical tap (or a
   long hold) from being handled twice, for both pairing and taps.
-- `NownApp` reads repositories in composition and refreshes on resume through
-  `refresh`. Expensive package-manager work (app list with icons, selection
+- `NownAppController` holds the application actions behind the main UI: every
+  read of Nown's state and every change `NownApp` requests (start
+  confirmation with revalidation, end, emergency unlock, expiry, autostart
+  review, onboarding completion, selection cleanup). Methods return typed
+  results such as `StartConfirmation`; navigation stays in `NownUiState`.
+  `NownApp` renders, navigates and refreshes on resume through `refresh`. Expensive package-manager work (app list with icons, selection
   cleanup) runs on `Dispatchers.IO`. The one-second ticker runs only while a
   session exists and ticks where the remaining whole seconds change
   (`FocusSession.millisUntilNextSecondAt`).

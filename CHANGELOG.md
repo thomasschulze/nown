@@ -8,6 +8,7 @@ the README for the current architecture.
 Changes merged since 1.18; the version number has not been raised yet.
 
 ### Behaviour
+- Reopening "Choose apps" shows the app list at once instead of a spinner; it reloads in the background.
 - The in-app session countdown changes exactly when a second has passed instead of on its own one-second phase, so it no longer trails the session notification by up to a second; an expired session also ends on time.
 - Nown's data no longer moves to a new phone on Android 12+ device-to-device transfer. `allowBackup="false"` only blocked cloud backup there; it would also have copied the per-device HyperOS autostart confirmation and a running session. After a migration Nown starts with onboarding and the puck has to be paired again (#37).
 - The active session screen uses the singular for one paused app ("1 distracting app is taking a pause") (#36).
@@ -32,6 +33,7 @@ Changes merged since 1.18; the version number has not been raised yet.
 - The "Blocker rules" workflow comments on pull requests that change timing values, poll intervals, the accessibility config or `OverlayPolicyTest` expectations (hard rules 1 and 2), without an LLM and without sending code out of GitHub Actions. The `blocker-guard` subagent runs the same check first and treats its verdict as the minimum, so the two never disagree downward.
 - Compose UI tests use the v2 test rule (`StandardTestDispatcher`); the remaining Kotlin and Robolectric warnings in the test build are fixed (#43).
 - Session rules (duration limits, focused time, expiry, restoring a stored session) live in `FocusSession`; `SessionRuntimeCoordinator` owns the lifecycle and writes through a `SessionStore` port, so `SessionRepository` only persists. New unit and Robolectric tests pin the session lifecycle.
+- `NownAppController` holds the actions behind the main UI (start confirmation, end, expiry, autostart review, onboarding, selection cleanup); `NownApp` only renders and navigates and no longer looks up the container. `ProjectRulesTest` keeps composables away from the container.
 - Compose UI test for the emergency exit dialog: the 60-second lock, Cancel, confirm, and the wait across rotation (#45).
 - Lint cleanup: obsolete SDK check and `-v26` resource folder removed, KTX `toUri()`, `mutableIntStateOf`; `commit()` for preferences is kept on purpose and documented (#36).
 - Agent readiness: configuration cache, build cache and parallel builds on; keystores and `keystore.properties` ignored by git; `AGENTS.md` points other coding agents to `CLAUDE.md`; Claude Code settings deny force pushes and pushes to `main`; README build notes match the JDK 25 daemon and the tracked wrapper JAR (#46).

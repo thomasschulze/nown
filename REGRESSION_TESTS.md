@@ -14,7 +14,9 @@ runtime (Accessibility service start, NFC dispatch, overlay, session end).
 
 - Open "Choose apps": a short spinner may appear on first open, then the list.
   Selection, search and the selected count behave as before. Leave and return
-  (e.g. via Home): the list stays visible while it reloads.
+  (e.g. via Home): the list stays visible while it reloads. Go back to the
+  dashboard and open "Choose apps" again: the list appears at once, without a
+  spinner.
 - Uninstall a selected app, return to Nown: it disappears from the selection
   count without a visible delay on resume.
 - During a session the countdown still updates every second and an expired
@@ -145,6 +147,10 @@ CI runs the pure regression tests on every pull request. They currently lock dow
   focused time, restoring a stored session) and the session lifecycle through
   `SessionRuntimeCoordinator`: start, finish, expiry, emergency unlock,
   statistics and the foreground-service anchor,
+- the actions behind the main UI (`NownAppControllerTest`): start confirmation
+  with revalidation, end, emergency unlock, expiry, autostart review,
+  onboarding completion and selection cleanup; `NownAppTest` drives the start
+  flow from the dashboard through the confirmation to the session screen.
 - the overlay decisions of the blocking engine (`OverlayPolicyTest`): which
   foreground signal blocks, requests leaving or is ignored, how the monitor picks
   its candidate, when an exit is scheduled or cancelled, and which source wins

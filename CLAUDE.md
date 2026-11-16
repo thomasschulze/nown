@@ -155,8 +155,10 @@ Extend both when a new rule can be checked mechanically.
   (`core`, `data`, `domain`, `session`, `device`, `blocking`, `nfc`) must not
   import `app`, and `core` must not import feature or blocking code. Pass
   concrete details in as parameters or ports instead. The one exception:
-  Android entry points (services, `NfcUnlockActivity`) read the container from
-  `NownApplication`.
+  Android entry points (services, `NfcUnlockActivity`, `MainActivity`) read the
+  container from `NownApplication`. Composables never do: `NownApp` gets
+  `NownAppController`, which holds the actions behind the main UI, and screens
+  get plain values and callbacks.
 - Onboarding order (`OnboardingStep` / `sequence()`) and start routing
   (`resolveStartSessionDestination`) list the requirements in the same order.
   Change both together, with their tests.
