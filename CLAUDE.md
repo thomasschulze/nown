@@ -28,7 +28,12 @@ Xiaomi / HyperOS is the primary hardware target.
 - Commit messages: imperative English subject (≤ 72 chars), body explains why.
 - Claude Code skills in `.claude/skills`: `/new-screen` for new screens and
   cards, `/device-checklist` for the device-test part of a PR description.
-  Keep them in step with this file when conventions change.
+  The read-only subagent `blocker-guard` (`.claude/agents`) checks a diff
+  against hard rules 1 and 2, including indirect effects on the blocker; run
+  it before opening a PR that touches `app/src/main`, Gradle files or ProGuard
+  rules. The "Blocker rules" workflow checks the mechanical part of these rules
+  on every PR without an LLM; the agent covers indirect effects. Keep skills
+  and agents in step with this file when conventions change.
 - Do not put model names or IDs, or links to Claude sessions (no
   `Claude-Session:` trailers or `claude.ai/code/session_…` URLs), into commits,
   PRs, code or docs.
@@ -71,7 +76,20 @@ everything libraries contribute, contains `INTERNET`
 Code, `.claude/settings.json`
 runs `.claude/hooks/guard_edits.py` (needs `python3`) before every edit: it
 denies adding `INTERNET` and asks before edits to the code covered by rules 1
-and 2. Extend both when a new rule can be checked mechanically.
+and 2. `.claude/hooks/guard_attribution.py` denies commits and PR texts with
+model names or IDs or links to Claude sessions, and reminds the agent to remove
+the footer the GitHub tool appends after creating a PR. The "Attribution"
+workflow removes that footer from every PR description and checks the PR's
+title, description and commits (`scripts/check_attribution.py`, tests in
+`scripts/test_attribution.py`). Branch protection is not enforced on this
+private repository, so a red check is a finding for the owner, not a block.
+The "Blocker rules" workflow (`scripts/check_blocker_rules.py`, tests in
+`scripts/test_blocker_rules.py`) comments on PRs that change timing values
+(`*_MS` / `*_MILLIS` constants, `ReliabilityProfile` intervals, also when moved),
+numeric literals in rule 1 files, accessibility config attributes or
+`OverlayPolicyTest` expectations; formatting-only changes do not count. When the
+rule 1 or 2 paths change, update it together with `guard_edits.py`.
+Extend both when a new rule can be checked mechanically.
 
 ## Build and test
 
