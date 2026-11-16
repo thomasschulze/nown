@@ -180,6 +180,8 @@
     <string name="notification_remaining_hours_fmt">%1$d:%2$02d h remaining</string>
     <!-- A clock value ("12:05 remaining"), not a count. -->
     <string name="notification_remaining_mins_fmt" tools:ignore="PluralsCandidate">%1$d:%2$02d remaining</string>
+    <!-- Remaining time, then the reliability profile: "12:05 remaining · HyperOS reliability mode". -->
+    <string name="notification_running_fmt">%1$s · %2$s</string>
     <string name="device_reliability_title">Device reliability</string>
     <string name="device_detected_fmt">Detected: %1$s</string>
     <string name="device_standard_supporting">Nown automatically uses the standard Android reliability profile on this device. Presence Guard remains the instant signal, with App Activity Access and an active-session service as independent fallbacks.</string>

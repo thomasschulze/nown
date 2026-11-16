@@ -90,6 +90,10 @@ button and puck, active-session warning card, session notification):
   left; tapping it opens the session screen. Same for a puck start.
   Turn Presence Guard off during the session: the notification switches to
   "Action needed".
+- Start a 90-minute session on the Xiaomi device: the notification reads
+  "1:29 h remaining · HyperOS reliability mode" (hours and minutes). Start a
+  5-minute one: it counts down as "4:59 remaining · HyperOS reliability mode".
+  On a non-Xiaomi device the suffix is "reliability mode".
 - Decline notifications: sessions still start and block normally. Settings
   shows Notifications as "Off"; its button opens Android's notification
   settings for Nown, and the card shows "Enabled" after turning them on.
@@ -134,6 +138,8 @@ CI runs the pure regression tests on every pull request. They currently lock dow
 - the blocking-policy invariant that only selected, blockable apps are blocked during an active session,
 - live selection reads so stale package selections are not captured by the blocking rule,
 - basic focus-session duration invariants.
+- the session notification content (`SessionNotificationContentTest`): time
+  format below and above one hour, profile, and which warning shows which text.
 - the overlay decisions of the blocking engine (`OverlayPolicyTest`): which
   foreground signal blocks, requests leaving or is ignored, how the monitor picks
   its candidate, when an exit is scheduled or cancelled, and which source wins

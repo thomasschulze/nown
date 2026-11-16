@@ -286,7 +286,8 @@ CI must be green before merging. It does not replace device tests.
   (`OverlayPolicyTest`), protection readiness and session warnings
   (`ProtectionStatusTest`), emergency countdown, puck taps including taps during
   first-run setup (`PuckTapHandlerTest`), puck tokens (`PuckTokenTest`), UI
-  state, session invariants.
+  state, session invariants, session notification content
+  (`SessionNotificationContentTest`).
 - **Project rules** (`ProjectRulesTest`) read the source tree and fail on
   package-boundary violations, `SessionRepository` mutations outside
   `SessionRuntimeCoordinator`, an `INTERNET` permission in any manifest and

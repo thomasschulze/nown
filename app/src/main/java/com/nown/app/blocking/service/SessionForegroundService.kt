@@ -24,10 +24,9 @@ import com.nown.app.data.SessionRepository
 import com.nown.app.device.DeviceProfile
 import com.nown.app.device.ProtectionStatusReader
 import com.nown.app.diagnostics.DeviceDiagnostics
-import com.nown.app.domain.model.SessionWarning
+import com.nown.app.session.SessionNotificationContent
 import com.nown.app.session.SessionRuntimeCoordinator
 import com.nown.app.session.SessionServiceController
-import java.util.concurrent.TimeUnit
 
 /**
  * Active-session process anchor and independent UsageEvents signal source.
@@ -133,45 +132,39 @@ class SessionForegroundService : Service() {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
 
-        val remaining = sessionRepository.remainingMillis()
-        val minutes = TimeUnit.MILLISECONDS.toMinutes(remaining)
-        val seconds = TimeUnit.MILLISECONDS.toSeconds(remaining) % 60
-        val remainingText = if (minutes >= 60) {
-            val hours = minutes / 60
-            val minutePart = minutes % 60
-            getString(R.string.notification_remaining_hours_fmt, hours, minutePart)
-        } else {
-            getString(R.string.notification_remaining_mins_fmt, minutes, seconds)
+        val content = SessionNotificationContent.of(
+            remainingMillis = sessionRepository.remainingMillis(),
+            warning = protectionStatusReader.read().sessionWarning,
+            hyperOsProfile = deviceProfile.isXiaomiFamily,
+        )
+        val notificationTitle = when (content) {
+            is SessionNotificationContent.Running -> getString(R.string.notification_session_title)
+            is SessionNotificationContent.ActionNeeded -> getString(R.string.notification_session_action_needed_title)
         }
+        val notificationText = when (content) {
+            is SessionNotificationContent.Running -> getString(
+                R.string.notification_running_fmt,
+                remainingText(content.remaining),
+                getString(
+                    if (content.hyperOsProfile) {
+                        R.string.notification_profile_hyperos
+                    } else {
+                        R.string.notification_profile_standard
+                    },
+                ),
+            )
 
-        val profileLabel = if (deviceProfile.isXiaomiFamily) {
-            getString(R.string.notification_profile_hyperos)
-        } else {
-            getString(R.string.notification_profile_standard)
-        }
+            is SessionNotificationContent.ActionNeeded -> when (content.reason) {
+                SessionNotificationContent.Reason.DETECTION -> getString(
+                    R.string.notification_session_action_needed_text,
+                )
 
-        // Same priority as the in-app session warning; the notification only
-        // merges the two detection permissions into one text.
-        val warning = protectionStatusReader.read().sessionWarning
+                SessionNotificationContent.Reason.NFC -> getString(R.string.notification_session_nfc_needed_text)
 
-        val notificationTitle = if (warning != null) {
-            getString(R.string.notification_session_action_needed_title)
-        } else {
-            getString(R.string.notification_session_title)
-        }
-
-        val notificationText = when (warning) {
-            SessionWarning.ACCESSIBILITY,
-            SessionWarning.USAGE_ACCESS,
-            -> getString(R.string.notification_session_action_needed_text)
-
-            SessionWarning.NFC_DISABLED -> getString(R.string.notification_session_nfc_needed_text)
-
-            SessionWarning.HYPEROS_BATTERY,
-            SessionWarning.HYPEROS_AUTOSTART,
-            -> getString(R.string.notification_session_hyperos_needed_text)
-
-            null -> "$remainingText · $profileLabel"
+                SessionNotificationContent.Reason.HYPEROS -> getString(
+                    R.string.notification_session_hyperos_needed_text,
+                )
+            }
         }
 
         return NotificationCompat.Builder(this, CHANNEL_ID)
@@ -189,6 +182,14 @@ class SessionForegroundService : Service() {
             // "Action needed" warnings are not delayed.
             .setForegroundServiceBehavior(NotificationCompat.FOREGROUND_SERVICE_IMMEDIATE)
             .build()
+    }
+
+    private fun remainingText(remaining: SessionNotificationContent.RemainingTime): String = when (remaining) {
+        is SessionNotificationContent.RemainingTime.Hours ->
+            getString(R.string.notification_remaining_hours_fmt, remaining.hours, remaining.minutes)
+
+        is SessionNotificationContent.RemainingTime.Minutes ->
+            getString(R.string.notification_remaining_mins_fmt, remaining.minutes, remaining.seconds)
     }
 
     private fun createNotificationChannel() {
