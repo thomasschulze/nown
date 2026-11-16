@@ -57,6 +57,15 @@ class ProjectRulesTest {
     }
 
     @Test
+    fun `screens use only core and domain`() {
+        val violations = kotlinFilesIn(listOf("feature")).flatMap { file ->
+            FEATURE_FORBIDDEN.flatMap { file.referencesTo(it) }
+        }
+
+        assertNone("Screens get plain values and callbacks; NownApp maps the rest (see CLAUDE.md)", violations)
+    }
+
+    @Test
     fun `domain and data do not reference Compose`() {
         val violations = kotlinFilesIn(listOf("domain", "data")).flatMap { it.matchesOf(COMPOSE_REFERENCE) }
 
@@ -203,6 +212,8 @@ class ProjectRulesTest {
         // MainActivity hands NownApp its controller; screens below get plain values.
         const val MAIN_COMPOSABLE = "app/NownApp.kt"
         val CONTAINER_LOOKUP = Regex("""\bNownApplication\b|\bAppContainer\b|\.container\b""")
+
+        val FEATURE_FORBIDDEN = listOf("app", "data", "device", "session", "blocking", "nfc").map { "com.nown.app.$it" }
 
         // referencesTo only knows Nown's own packages, so library references need their own pattern.
         val COMPOSE_REFERENCE = Regex("""\bandroidx\.compose\.""")

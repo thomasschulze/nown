@@ -6,8 +6,6 @@ import com.nown.app.data.PreferencesDataSource
 import com.nown.app.data.SessionRepository
 import com.nown.app.data.SettingsRepository
 import com.nown.app.data.StatsRepository
-import com.nown.app.device.DeviceProfile
-import com.nown.app.device.ReliabilityProfile
 import com.nown.app.device.UnusedAppRestrictionsMonitor
 import com.nown.app.domain.model.LaunchableApp
 import com.nown.app.domain.model.ProtectionStatus
@@ -82,10 +80,11 @@ class NownAppHarness {
             unusedAppChecks++
             onResult(UnusedAppRestrictionsState.DISABLED)
         },
-        deviceProfile = DeviceProfile("Xiaomi", "Redmi", "Note", ReliabilityProfile.HYPER_OS),
+        deviceName = DEVICE_NAME,
     )
 
     companion object {
         const val PUCK_ID = "NW-0001-0002"
+        const val DEVICE_NAME = "Redmi Note 13"
     }
 }

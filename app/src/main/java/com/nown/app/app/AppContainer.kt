@@ -76,7 +76,7 @@ class AppContainer(context: Context) {
         launchableApps = appRepository::loadLaunchableApps,
         isBlockablePackage = appRepository::isBlockablePackage,
         unusedAppRestrictionsMonitor = unusedAppRestrictionsMonitor,
-        deviceProfile = deviceProfile,
+        deviceName = deviceProfile.displayName,
     )
     val shouldBlockApp = ShouldBlockApp(
         isSessionActive = sessionRepository::isActive,

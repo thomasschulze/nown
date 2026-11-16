@@ -4,7 +4,6 @@ import com.nown.app.data.InstalledApp
 import com.nown.app.data.SessionRepository
 import com.nown.app.data.SettingsRepository
 import com.nown.app.data.StatsRepository
-import com.nown.app.device.DeviceProfile
 import com.nown.app.device.UnusedAppRestrictionsMonitor
 import com.nown.app.domain.model.FocusSession
 import com.nown.app.domain.model.FocusStats
@@ -42,7 +41,8 @@ class NownAppController(
     private val launchableApps: () -> List<InstalledApp>,
     private val isBlockablePackage: (String) -> Boolean,
     private val unusedAppRestrictionsMonitor: UnusedAppRestrictionsMonitor,
-    val deviceProfile: DeviceProfile,
+    /** The phone's name for Settings, e.g. "Redmi Note 13". */
+    val deviceName: String,
 ) {
     /** Optional Settings recommendation; never gates a session (CLAUDE.md hard rule 3). */
     val unusedAppRestrictions: StateFlow<UnusedAppRestrictionsState> get() = unusedAppRestrictionsMonitor.state
