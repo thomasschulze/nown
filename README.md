@@ -136,10 +136,8 @@ so a blocked app next to it stays blocked.
   SharedPreferences, so stale commands cannot replay after process death.
 - NFC: `PuckToken` holds the pure token rules (generate, SHA-256 hash, constant-
   time verification, display ID `NW-XXXX-XXXX`) and is unit-tested.
-  `NfcRepository` reads/writes the tag; `PuckPairingRepository` (package
-  `data`) stores the pairing, i.e. the token hash and display ID, under the keys
-  earlier versions used. Enrollment returns a typed `EnrollResult` that the UI
-  turns into text. `NfcTagDispatchGuard.
+  `NfcRepository` reads/writes the tag and stores the pairing; enrollment returns
+  a typed `EnrollResult` that the UI turns into text. `NfcTagDispatchGuard.
   suppressUntilRemoved()` is the single place that keeps one physical tap (or a
   long hold) from being handled twice, for both pairing and taps.
 - `NownAppController` holds the application actions behind the main UI: every
@@ -329,8 +327,9 @@ scripts with `python3 -m unittest discover -s scripts -p 'test_*.py'`.
   SharedPreferences (`SessionLifecycleTest`), session notification content
   (`SessionNotificationContentTest`).
 - **Project rules** (`ProjectRulesTest`) read the source tree and fail on
-  package-boundary violations, `PreferenceKeys` or `PreferencesDataSource`
-  outside `data` and `AppContainer`, session writes (`save`, `clear`) outside
+  package-boundary violations (screens in `feature` see only `core` and
+  `domain`), `PreferenceKeys` or `PreferencesDataSource` outside `data` and
+  `AppContainer`, session writes (`save`, `clear`) outside
   `SessionRuntimeCoordinator`, an `INTERNET` permission in any manifest and
   backup or device-transfer rules that do not exclude every data domain.
 - **Offline build check:** every build verifies the merged manifest of its

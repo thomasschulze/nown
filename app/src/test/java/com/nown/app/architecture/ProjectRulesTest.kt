@@ -57,6 +57,15 @@ class ProjectRulesTest {
     }
 
     @Test
+    fun `screens use only core and domain`() {
+        val violations = kotlinFilesIn(listOf("feature")).flatMap { file ->
+            FEATURE_FORBIDDEN.flatMap { file.referencesTo(it) }
+        }
+
+        assertNone("Screens get plain values and callbacks; NownApp maps the rest (see CLAUDE.md)", violations)
+    }
+
+    @Test
     fun `storage keys and the preferences source stay in data`() {
         val violations = allKotlinFiles()
             .filterNot { it.relativePath.startsWith("data/") || it.relativePath == CONTAINER_FILE }
@@ -205,6 +214,8 @@ class ProjectRulesTest {
         // MainActivity hands NownApp its controller; screens below get plain values.
         const val MAIN_COMPOSABLE = "app/NownApp.kt"
         val CONTAINER_LOOKUP = Regex("""\bNownApplication\b|\bAppContainer\b|\.container\b""")
+
+        val FEATURE_FORBIDDEN = listOf("app", "data", "device", "session", "blocking", "nfc").map { "com.nown.app.$it" }
 
         // AppContainer builds the data source; every other package goes through a repository.
         const val CONTAINER_FILE = "app/AppContainer.kt"

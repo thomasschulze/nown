@@ -5,8 +5,6 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import com.nown.app.R
-import com.nown.app.device.DeviceProfile
-import com.nown.app.device.ReliabilityProfile
 import com.nown.app.domain.model.ProtectionStatus
 import com.nown.app.domain.model.UnusedAppRestrictionsState
 import com.nown.app.testing.ComposeUiTest
@@ -21,8 +19,6 @@ class SettingsScreenTest : ComposeUiTest() {
     private var wentBack = 0
     private var openedNotifications = 0
 
-    private val pixel = DeviceProfile("Google", "google", "Pixel 9", ReliabilityProfile.STANDARD)
-
     private fun showSettings(protection: ProtectionStatus = protectionStatus()) = setNownContent {
         SettingsScreen(
             unusedAppRestrictionsState = UnusedAppRestrictionsState.DISABLED,
@@ -31,7 +27,7 @@ class SettingsScreenTest : ComposeUiTest() {
             onOpenNotificationSettings = { openedNotifications++ },
             protection = protection,
             tagDisplayId = "A1B2",
-            deviceProfile = pixel,
+            deviceName = "Pixel 9",
             enrolling = false,
             enrollmentMessage = null,
             onEnrollTag = { enrolled++ },
@@ -43,6 +39,13 @@ class SettingsScreenTest : ComposeUiTest() {
             onConfirmAutostart = {},
             onBack = { wentBack++ },
         )
+    }
+
+    @Test
+    fun `the detected device is named`() {
+        showSettings()
+
+        compose.onNodeWithText(str(R.string.device_detected_fmt, "Pixel 9")).assertExists()
     }
 
     @Test
