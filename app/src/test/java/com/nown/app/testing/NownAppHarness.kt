@@ -1,6 +1,7 @@
 package com.nown.app.testing
 
 import com.nown.app.app.NownAppController
+import com.nown.app.data.InstalledApp
 import com.nown.app.data.PreferencesDataSource
 import com.nown.app.data.SessionRepository
 import com.nown.app.data.SettingsRepository
@@ -74,7 +75,7 @@ class NownAppHarness {
         launchableApps = {
             appLoads++
             appLoadGate?.await(5, TimeUnit.SECONDS)
-            apps
+            apps.map { InstalledApp(it, icon = null) }
         },
         isBlockablePackage = { it !in protectedPackages },
         unusedAppRestrictionsMonitor = UnusedAppRestrictionsMonitor { onResult ->

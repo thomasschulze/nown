@@ -17,12 +17,13 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import com.nown.app.R
 import com.nown.app.core.util.formatMinutes
-import com.nown.app.domain.model.LaunchableApp
 import com.nown.app.domain.model.PendingUiAction
+import com.nown.app.feature.apppicker.AppPickerItem
 import com.nown.app.feature.apppicker.AppPickerScreen
 import com.nown.app.feature.dashboard.DashboardScreen
 import com.nown.app.feature.dashboard.DashboardUiState
@@ -77,7 +78,7 @@ fun NownApp(
     // picker and coming back; the picker shows it at once and reloads quietly. It is
     // held by the Activity's composition, not the process-wide container, so the
     // icons are not kept in memory while a session runs in the background.
-    var launchableApps by remember { mutableStateOf<List<LaunchableApp>?>(null) }
+    var launchableApps by remember { mutableStateOf<List<AppPickerItem>?>(null) }
 
     // Every change to these inputs (permissions, NFC, puck pairing, HyperOS
     // confirmation) is followed by a refresh, so one read per refresh suffices.
@@ -273,7 +274,9 @@ fun NownApp(
         // while the picker is visible. Opening the picker and resuming both reload,
         // while the previous list stays visible.
         LaunchedEffect(refresh) {
-            launchableApps = withContext(Dispatchers.IO) { controller.loadLaunchableApps() }
+            launchableApps = withContext(Dispatchers.IO) {
+                controller.loadLaunchableApps().map { AppPickerItem(it.app, it.icon?.asImageBitmap()) }
+            }
         }
         AppPickerScreen(
             apps = launchableApps,

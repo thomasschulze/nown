@@ -327,8 +327,9 @@ scripts with `python3 -m unittest discover -s scripts -p 'test_*.py'`.
   SharedPreferences (`SessionLifecycleTest`), session notification content
   (`SessionNotificationContentTest`).
 - **Project rules** (`ProjectRulesTest`) read the source tree and fail on
-  package-boundary violations, session writes (`save`, `clear`) outside
-  `SessionRuntimeCoordinator`, an `INTERNET` permission in any manifest and
+  package-boundary violations, Compose types in `domain` or `data`, session
+  writes (`save`, `clear`) outside `SessionRuntimeCoordinator`, an `INTERNET`
+  permission in any manifest and
   backup or device-transfer rules that do not exclude every data domain.
 - **Offline build check:** every build verifies the merged manifest of its
   variant, including what libraries add, and fails on `INTERNET`
