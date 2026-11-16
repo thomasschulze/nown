@@ -66,6 +66,13 @@ class ProjectRulesTest {
     }
 
     @Test
+    fun `domain and data do not reference Compose`() {
+        val violations = kotlinFilesIn(listOf("domain", "data")).flatMap { it.matchesOf(COMPOSE_REFERENCE) }
+
+        assertNone("domain and data stay free of UI types; screens own their UI models (see CLAUDE.md)", violations)
+    }
+
+    @Test
     fun `only the coordinator changes sessions through the repository`() {
         val violations = allKotlinFiles()
             .filterNot { it.relativePath == SESSION_COORDINATOR }
@@ -207,6 +214,9 @@ class ProjectRulesTest {
         val CONTAINER_LOOKUP = Regex("""\bNownApplication\b|\bAppContainer\b|\.container\b""")
 
         val FEATURE_FORBIDDEN = listOf("app", "data", "device", "session", "blocking", "nfc").map { "com.nown.app.$it" }
+
+        // referencesTo only knows Nown's own packages, so library references need their own pattern.
+        val COMPOSE_REFERENCE = Regex("""\bandroidx\.compose\.""")
 
         const val SESSION_COORDINATOR = "session/SessionRuntimeCoordinator.kt"
         val SESSION_MUTATION = Regex("""\b[sS]ession(?:Repository|Store)\??\.(save|clear)\(""")
