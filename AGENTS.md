@@ -13,6 +13,8 @@ Short version:
   `SessionRuntimeCoordinator`, and Nown stays offline (no `INTERNET`).
 - Set up a Debian/Ubuntu machine with `scripts/agent-setup.sh` (JDK 25,
   Android SDK).
+- No model names or IDs and no links to agent sessions in commits or PR
+  descriptions; the "Attribution" workflow fails the PR otherwise.
 - Format with `./gradlew spotlessApply` before committing.
 - CI checks: `./gradlew spotlessCheck testDebugUnitTest lintDebug assembleDebug
   assembleRelease bundleRelease`. Where a check cannot run in your environment,

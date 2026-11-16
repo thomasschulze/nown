@@ -267,6 +267,15 @@ main results; treat a red E2E run as a finding to investigate.
 
 CI must be green before merging. It does not replace device tests.
 
+The "Attribution" workflow (`.github/workflows/attribution.yml`) removes the
+footer with a Claude session link that the GitHub tool appends to new PR
+descriptions, then fails a pull request whose title, description or commits
+still contain model names or IDs or links to Claude sessions (CLAUDE.md
+workflow rules). It re-runs when the description is edited. Branch protection
+is not enforced on this private repository, so check it before merging. The check lives in `scripts/check_attribution.py`, shared with the
+Claude Code hook `.claude/hooks/guard_attribution.py`; run its tests with
+`python3 -m unittest discover -s scripts -p 'test_*.py'`.
+
 ## Testing
 
 - **Emulator E2E** (`app/src/androidTest`, `BlockingSmokeTest`): grants
