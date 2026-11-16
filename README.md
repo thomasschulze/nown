@@ -67,7 +67,8 @@ Dependencies are wired manually in `AppContainer`; there is no DI framework.
 `AppContainer` is the composition root and the only place that knows concrete
 implementations across packages. Lower packages do not import `app`: `core`
 utilities take what they check as parameters (e.g. the accessibility service
-component), the session layer talks to the foreground service through the
+component), `ProtectionStatusReader` gets the pairing state as a function
+instead of the NFC repository, the session layer talks to the foreground service through the
 `SessionServiceController` port, and services and the NFC entry open the main
 screen through `mainScreenIntent()`. Android entry points (services, NFC
 activity) still obtain the container from `NownApplication`.

@@ -36,6 +36,18 @@ class ProjectRulesTest {
     }
 
     @Test
+    fun `device does not reference feature, NFC, blocking or session code`() {
+        val violations = kotlinFilesIn(listOf("device")).flatMap { file ->
+            DEVICE_FORBIDDEN.flatMap { file.referencesTo(it) }
+        }
+
+        assertNone(
+            "device reads the platform; features pass their details in (see CLAUDE.md, code conventions)",
+            violations,
+        )
+    }
+
+    @Test
     fun `only the coordinator changes sessions through the repository`() {
         val violations = allKotlinFiles()
             .filterNot { it.relativePath == SESSION_COORDINATOR }
@@ -169,6 +181,8 @@ class ProjectRulesTest {
             "blocking/service/SessionForegroundService.kt" to "com.nown.app.app.NownApplication",
             "nfc/NfcUnlockActivity.kt" to "com.nown.app.app.NownApplication",
         )
+
+        val DEVICE_FORBIDDEN = listOf("feature", "nfc", "blocking", "session").map { "com.nown.app.$it" }
 
         const val SESSION_COORDINATOR = "session/SessionRuntimeCoordinator.kt"
         val SESSION_MUTATION = Regex("""\b[sS]essionRepository\??\.(start|finish|finishExpired|emergencyUnlock)\(""")
