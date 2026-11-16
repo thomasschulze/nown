@@ -26,7 +26,6 @@ import com.nown.app.core.ui.NownBackground
 import com.nown.app.core.ui.NownMuted
 import com.nown.app.core.ui.NownOrange
 import com.nown.app.core.ui.NownWarmAmber
-import com.nown.app.device.DeviceProfile
 import com.nown.app.domain.model.ProtectionStatus
 import com.nown.app.domain.model.UnusedAppRestrictionsState
 
@@ -38,7 +37,7 @@ fun SettingsScreen(
     onOpenNotificationSettings: () -> Unit,
     protection: ProtectionStatus,
     tagDisplayId: String?,
-    deviceProfile: DeviceProfile,
+    deviceName: String,
     enrolling: Boolean,
     enrollmentMessage: String?,
     onEnrollTag: () -> Unit,
@@ -197,7 +196,7 @@ fun SettingsScreen(
                     },
                 ) {
                     Text(
-                        stringResource(R.string.device_detected_fmt, deviceProfile.displayName),
+                        stringResource(R.string.device_detected_fmt, deviceName),
                         color = NownMuted,
                         style = MaterialTheme.typography.bodySmall,
                     )
