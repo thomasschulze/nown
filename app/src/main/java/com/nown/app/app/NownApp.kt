@@ -29,7 +29,6 @@ import com.nown.app.feature.dashboard.DashboardUiState
 import com.nown.app.feature.onboarding.NownOnboardingScreen
 import com.nown.app.feature.session.ActiveSessionScreen
 import com.nown.app.feature.settings.SettingsScreen
-import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
@@ -125,10 +124,12 @@ fun NownApp(
     // Recompose once per second only while a session exists (countdown, expiry).
     // Without a session the idle dashboard no longer recomposes every second; the
     // clock is still read fresh on every recomposition, so it is never stale.
-    val secondTick by produceState(initialValue = 0, key1 = storedSession != null) {
-        if (storedSession == null) return@produceState
+    // Each tick lands where the remaining whole seconds change, so the shown value
+    // is never up to a second behind and expiry is handled on time.
+    val secondTick by produceState(initialValue = 0, key1 = storedSession) {
+        val session = storedSession ?: return@produceState
         while (true) {
-            delay(1.seconds)
+            delay(session.millisUntilNextSecondAt(System.currentTimeMillis()))
             value++
         }
     }
