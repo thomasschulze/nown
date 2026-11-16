@@ -72,6 +72,39 @@ class FocusSessionTest {
     }
 
     @Test
+    fun `the countdown ticks exactly when the remaining whole seconds change`() {
+        val session = FocusSession(NOW, NOW + 10 * MINUTE)
+
+        // Exactly 10:00.000 left: rounded down it shows 9:59 one millisecond later.
+        assertEquals(1L, session.millisUntilNextSecondAt(NOW))
+        // 9:59.250 left: it shows 9:59 for another 251 ms, then 9:58.
+        assertEquals(251L, session.millisUntilNextSecondAt(NOW + 750))
+        // 0:00.001 left: the next tick is already past the end.
+        assertEquals(2L, session.millisUntilNextSecondAt(session.endMillis - 1))
+    }
+
+    @Test
+    fun `after the end the countdown ticks once per second`() {
+        val session = FocusSession(NOW, NOW + 10 * MINUTE)
+
+        assertEquals(1_000L, session.millisUntilNextSecondAt(session.endMillis))
+        assertEquals(1_000L, session.millisUntilNextSecondAt(session.endMillis + 1_234))
+    }
+
+    @Test
+    fun `waiting the returned time always changes the shown seconds`() {
+        val session = FocusSession(NOW, NOW + 3 * MINUTE)
+        var now = NOW + 17
+        repeat(5) {
+            val shownBefore = session.remainingMillisAt(now) / 1_000
+            val wait = session.millisUntilNextSecondAt(now)
+            assertEquals(shownBefore - 1, session.remainingMillisAt(now + wait) / 1_000)
+            assertEquals(shownBefore, session.remainingMillisAt(now + wait - 1) / 1_000)
+            now += wait
+        }
+    }
+
+    @Test
     fun `restore keeps a consistent stored session`() {
         assertEquals(
             FocusSession(NOW, NOW + 10 * MINUTE),
