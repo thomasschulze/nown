@@ -269,9 +269,11 @@ A third workflow (`.github/workflows/blocker-guard.yml`) runs the read-only
 `blocker-guard` Claude Code subagent on pull requests to `main` that touch
 `app/src/main`, Gradle files or ProGuard rules. It posts one comment with its
 verdict on hard rules 1 and 2 and updates it on new pushes; it never fails the
-build. It needs the `ANTHROPIC_API_KEY` repository secret and the Claude GitHub
-App, skips fork and draft pull requests, and sends the diff to the Anthropic
-API (the app itself stays offline). Start it by hand for any pull request with
+build. It runs on the owner's Claude subscription through the
+`CLAUDE_CODE_OAUTH_TOKEN` repository secret (from `claude setup-token`; renew it
+when it expires), needs the Claude GitHub App, skips fork and draft pull
+requests, and sends the diff to the Anthropic API (the app itself stays
+offline). Start it by hand for any pull request with
 *Run workflow* and the PR number.
 
 CI must be green before merging. It does not replace device tests.

@@ -48,17 +48,19 @@ jobs:
       id-token: write
     env:
       PR_NUMBER: ${{ github.event.pull_request.number || inputs.pr_number }}
-      HAS_API_KEY: ${{ secrets.ANTHROPIC_API_KEY != '' }}
+      # Runs on the owner's Claude subscription (token from `claude setup-token`),
+      # so the guard adds no API costs.
+      HAS_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN != '' }}
 
     steps:
-      - name: Skip without API key
-        if: env.HAS_API_KEY != 'true'
-        run: echo "::notice::ANTHROPIC_API_KEY is not set; blocker guard skipped."
+      - name: Skip without token
+        if: env.HAS_TOKEN != 'true'
+        run: echo "::notice::CLAUDE_CODE_OAUTH_TOKEN is not set; blocker guard skipped."
 
       # Full history so the agent can diff against origin/main with a real
       # merge base, as it does in a Claude Code session.
       - name: Check out repository
-        if: env.HAS_API_KEY == 'true'
+        if: env.HAS_TOKEN == 'true'
         uses: actions/checkout@v7
         with:
           fetch-depth: 0
@@ -66,10 +68,10 @@ jobs:
           ref: ${{ github.event_name == 'workflow_dispatch' && format('refs/pull/{0}/merge', inputs.pr_number) || '' }}
 
       - name: Run blocker guard
-        if: env.HAS_API_KEY == 'true'
+        if: env.HAS_TOKEN == 'true'
         uses: anthropics/claude-code-action@v1
         with:
-          anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
+          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
           use_sticky_comment: true
           prompt: |
             REPO: ${{ github.repository }}
