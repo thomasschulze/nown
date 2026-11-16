@@ -27,7 +27,6 @@ class NownAppHarness {
     val sessions = SessionRepository(
         dataSource = dataSource,
         settingsRepository = settings,
-        statsRepository = stats,
         onSessionChanged = {},
     )
 
@@ -47,7 +46,7 @@ class NownAppHarness {
         sessionRepository = sessions,
         statsRepository = stats,
         sessionRuntimeCoordinator = SessionRuntimeCoordinator(
-            sessionRepository = sessions,
+            sessionStore = sessions,
             serviceController = object : SessionServiceController {
                 override fun start() {
                     anchorRunning = sessions.isActive()
@@ -57,6 +56,7 @@ class NownAppHarness {
                     anchorRunning = false
                 }
             },
+            recordFocusedSession = stats::recordSession,
         ),
         readProtection = { protection },
         readStartDestination = { startDestination },

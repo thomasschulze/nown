@@ -28,7 +28,6 @@ class AppContainer(context: Context) {
     val sessionRepository = SessionRepository(
         dataSource = preferencesDataSource,
         settingsRepository = settingsRepository,
-        statsRepository = statsRepository,
         onSessionChanged = {
             appContext.sendBroadcast(
                 Intent(NownActions.ACTION_SESSION_CHANGED).setPackage(appContext.packageName),
@@ -36,11 +35,12 @@ class AppContainer(context: Context) {
         },
     )
     val sessionRuntimeCoordinator = SessionRuntimeCoordinator(
-        sessionRepository = sessionRepository,
+        sessionStore = sessionRepository,
         serviceController = SessionForegroundService.controller(
             context = appContext,
             isSessionActive = sessionRepository::isActive,
         ),
+        recordFocusedSession = statsRepository::recordSession,
     )
     val appRepository = AppRepository(appContext)
     val nfcRepository = NfcRepository(appContext, preferencesDataSource)
