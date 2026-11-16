@@ -324,7 +324,8 @@ scripts with `python3 -m unittest discover -s scripts -p 'test_*.py'`.
   recognizing the paired puck in NFC intents (`NfcRepositoryTest`), UI
   state, session rules (`FocusSessionTest`) and the session lifecycle against
   in-memory ports (`SessionRuntimeCoordinatorTest`) and on real
-  SharedPreferences (`SessionLifecycleTest`).
+  SharedPreferences (`SessionLifecycleTest`), session notification content
+  (`SessionNotificationContentTest`).
 - **Project rules** (`ProjectRulesTest`) read the source tree and fail on
   package-boundary violations, session writes (`save`, `clear`) outside
   `SessionRuntimeCoordinator`, an `INTERNET` permission in any manifest and
