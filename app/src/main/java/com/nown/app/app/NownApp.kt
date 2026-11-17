@@ -22,6 +22,7 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.nown.app.R
 import com.nown.app.core.ui.minutesText
 import com.nown.app.domain.model.PendingUiAction
@@ -41,7 +42,6 @@ import kotlinx.coroutines.withContext
 @Composable
 fun NownApp(
     controller: NownAppController,
-    refresh: Int,
     enrollment: EnrollmentStatus,
     pendingUiAction: PendingUiAction?,
     onPendingUiActionConsume: () -> Unit,
@@ -54,14 +54,22 @@ fun NownApp(
     onOpenUsageAccessSettings: () -> Unit,
     onOpenAppSettings: () -> Unit,
     onOpenAutostartSettings: () -> Unit,
-    onRefresh: () -> Unit,
 ) {
     val context = LocalContext.current
     val enrolling = enrollment == EnrollmentStatus.Waiting
     val enrollmentMessage = enrollmentMessage(enrollment)
 
-    var selected by remember(refresh) { mutableStateOf(controller.selectedPackages()) }
-    var durationMinutes by remember(refresh) { mutableIntStateOf(controller.defaultDurationMinutes()) }
+    // Read again after every stored change, whoever made it (this UI, the blocker,
+    // session expiry, pairing), and after every controller.refreshSystem(). The
+    // first value is read here so no screen starts empty; later reads run off the
+    // main thread. Collection pauses while Nown is in the background, so writes
+    // made there (blocked attempts) cost no reads; returning reads once.
+    val initialState = remember(controller) { controller.currentState() }
+    val state by controller.state.collectAsStateWithLifecycle(initialValue = initialState)
+
+    // Local copies answer the user's input at once; each stored value replaces them.
+    var selected by remember(state.selectedPackages) { mutableStateOf(state.selectedPackages) }
+    var durationMinutes by remember(state.defaultDurationMinutes) { mutableIntStateOf(state.defaultDurationMinutes) }
     val uiState = rememberSaveable(saver = NownUiState.Saver) {
         NownUiState(initialScreen = controller.initialScreen())
     }
@@ -70,7 +78,7 @@ fun NownApp(
     // package manager (and resolving labels for protected apps) is slow, so it runs
     // off the main thread; the result is applied only if the selection did not
     // change in the meantime.
-    LaunchedEffect(refresh) {
+    LaunchedEffect(state.systemRevision) {
         val snapshot = selected
         val cleaned = withContext(Dispatchers.IO) { controller.cleanSelection(snapshot) }
         if (cleaned != snapshot && selected == snapshot) {
@@ -85,19 +93,11 @@ fun NownApp(
     // icons are not kept in memory while a session runs in the background.
     var launchableApps by remember { mutableStateOf<List<AppPickerItem>?>(null) }
 
-    // Every change to these inputs (permissions, NFC, puck pairing, HyperOS
-    // confirmation) is followed by a refresh, so one read per refresh suffices.
-    val protection = remember(refresh) { controller.protection() }
+    val protection = state.protection
 
     fun openAutostartSettingsForReview() {
         controller.reviewAutostart()
-        onRefresh()
         onOpenAutostartSettings()
-    }
-
-    fun confirmAutostart() {
-        controller.confirmAutostart()
-        onRefresh()
     }
 
     fun completeOnboarding() {
@@ -108,12 +108,11 @@ fun NownApp(
     // Effects below restart only when their keys change. They call the latest
     // callbacks, not the ones captured when they started.
     val currentOnPendingUiActionConsume by rememberUpdatedState(onPendingUiActionConsume)
-    val currentOnRefresh by rememberUpdatedState(onRefresh)
     val currentOnCancelEnrollment by rememberUpdatedState(onCancelEnrollment)
 
     // External entry points (currently NFC) deliver one typed, non-persistent UI request.
     // Keeping this out of SharedPreferences prevents stale commands from replaying after process death.
-    LaunchedEffect(refresh, pendingUiAction) {
+    LaunchedEffect(state.systemRevision, pendingUiAction) {
         pendingUiAction?.let { action ->
             uiState.consumePendingAction(
                 action = action,
@@ -126,7 +125,7 @@ fun NownApp(
 
     // The stored session includes one that expired but is not finished yet, so the
     // ticker keeps running until the expiry below has finished it.
-    val storedSession = controller.storedSession()
+    val storedSession = state.storedSession
     // Recompose once per second only while a session exists (countdown, expiry).
     // Without a session the idle dashboard no longer recomposes every second; the
     // clock is still read fresh on every recomposition, so it is never stale.
@@ -140,7 +139,7 @@ fun NownApp(
         }
     }
     val now = currentTimeMillis(secondTick)
-    val activeSession = controller.activeSession(now)
+    val activeSession = storedSession?.takeIf { it.isActiveAt(now) }
     val active = activeSession != null
 
     LaunchedEffect(active) {
@@ -148,9 +147,7 @@ fun NownApp(
     }
 
     LaunchedEffect(active, now) {
-        if (!active && storedSession != null && controller.finishExpiredSession(now)) {
-            currentOnRefresh()
-        }
+        if (!active && storedSession != null) controller.finishExpiredSession(now)
     }
 
     BackHandler(enabled = uiState.screen != NownScreen.ONBOARDING && uiState.dialog == null) {
@@ -168,7 +165,6 @@ fun NownApp(
                         onClick = {
                             controller.endSession()
                             uiState.dismissDialog()
-                            onRefresh()
                         },
                     ) {
                         Text(stringResource(R.string.end_session_confirm_action))
@@ -190,7 +186,7 @@ fun NownApp(
                     Text(
                         stringResource(
                             R.string.start_presence_confirm,
-                            LocalResources.current.minutesText(controller.defaultDurationMinutes()),
+                            LocalResources.current.minutesText(durationMinutes),
                         ),
                     )
                 },
@@ -205,7 +201,6 @@ fun NownApp(
                                     onCancelEnrollment()
                                     uiState.dismissDialog()
                                     uiState.showDashboard()
-                                    onRefresh()
                                 }
                             }
                         },
@@ -237,8 +232,9 @@ fun NownApp(
             onOpenUsageAccessSettings = onOpenUsageAccessSettings,
             onOpenAppSettings = onOpenAppSettings,
             onOpenAutostartSettings = ::openAutostartSettingsForReview,
-            onConfirmAutostart = ::confirmAutostart,
-            onNotificationPermissionResult = onRefresh,
+            onConfirmAutostart = controller::confirmAutostart,
+            // Notification permission has no change signal.
+            onNotificationPermissionResult = controller::refreshSystem,
             onComplete = ::completeOnboarding,
             onBackAtStart = ::completeOnboarding,
         )
@@ -258,7 +254,7 @@ fun NownApp(
             onRetryUnusedAppCheck = controller::refreshUnusedAppRestrictions,
             onOpenNotificationSettings = onOpenNotificationSettings,
             protection = protection,
-            tagDisplayId = controller.pairedPuckId(),
+            tagDisplayId = state.pairedPuckId,
             deviceName = controller.deviceName,
             enrolling = enrolling,
             enrollmentMessage = enrollmentMessage,
@@ -268,7 +264,7 @@ fun NownApp(
             onOpenUsageAccessSettings = onOpenUsageAccessSettings,
             onOpenAppSettings = onOpenAppSettings,
             onOpenAutostartSettings = ::openAutostartSettingsForReview,
-            onConfirmAutostart = ::confirmAutostart,
+            onConfirmAutostart = controller::confirmAutostart,
             onBack = uiState::showDashboard,
         )
         return
@@ -278,7 +274,7 @@ fun NownApp(
         // Loading labels and icons is expensive: do it off the main thread and only
         // while the picker is visible. Opening the picker and resuming both reload,
         // while the previous list stays visible.
-        LaunchedEffect(refresh) {
+        LaunchedEffect(state.systemRevision) {
             launchableApps = withContext(Dispatchers.IO) {
                 controller.loadLaunchableApps().map { AppPickerItem(it.app, it.icon?.asImageBitmap()) }
             }
@@ -297,20 +293,17 @@ fun NownApp(
 
     if (activeSession != null) {
         ActiveSessionScreen(
-            remainingMillis = controller.remainingMillis(now),
+            remainingMillis = activeSession.remainingMillisAt(now),
             session = activeSession,
-            selectedCount = controller.selectedPackages().size,
-            tagId = controller.pairedPuckId(),
+            selectedCount = state.selectedPackages.size,
+            tagId = state.pairedPuckId,
             protection = protection,
             onOpenAccessibilitySettings = onOpenAccessibilitySettings,
             onOpenUsageAccessSettings = onOpenUsageAccessSettings,
             onOpenNfcSettings = onOpenNfcSettings,
             onOpenAppSettings = onOpenAppSettings,
             onOpenAutostartSettings = ::openAutostartSettingsForReview,
-            onEmergencyExit = {
-                controller.emergencyUnlock()
-                onRefresh()
-            },
+            onEmergencyExit = controller::emergencyUnlock,
         )
         return
     }
@@ -320,8 +313,8 @@ fun NownApp(
             durationMinutes = durationMinutes,
             selectedCount = selected.size,
             protection = protection,
-            tagDisplayId = controller.pairedPuckId(),
-            stats = controller.stats(),
+            tagDisplayId = state.pairedPuckId,
+            stats = state.stats,
             appVersion = remember(context) {
                 runCatching {
                     context.packageManager.getPackageInfo(context.packageName, 0).versionName
