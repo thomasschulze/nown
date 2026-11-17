@@ -1,6 +1,7 @@
 package com.nown.app.app
 
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isDialog
@@ -11,6 +12,8 @@ import androidx.compose.ui.test.performClick
 import com.nown.app.R
 import com.nown.app.domain.model.LaunchableApp
 import com.nown.app.domain.usecase.StartSessionDestination
+import com.nown.app.nfc.EnrollResult
+import com.nown.app.nfc.EnrollmentStatus
 import com.nown.app.testing.ComposeUiTest
 import com.nown.app.testing.NownAppHarness
 import java.util.concurrent.CountDownLatch
@@ -24,6 +27,7 @@ import org.junit.Test
 class NownAppTest : ComposeUiTest() {
     private val harness = NownAppHarness()
     private val refresh = mutableIntStateOf(0)
+    private val enrollment = mutableStateOf<EnrollmentStatus>(EnrollmentStatus.Idle)
     private var enrollmentCancels = 0
 
     @Before
@@ -34,8 +38,7 @@ class NownAppTest : ComposeUiTest() {
             NownApp(
                 controller = harness.controller,
                 refresh = refresh.intValue,
-                enrolling = false,
-                enrollmentMessage = null,
+                enrollment = enrollment.value,
                 pendingUiAction = null,
                 onPendingUiActionConsume = {},
                 onEnrollTag = {},
@@ -91,6 +94,31 @@ class NownAppTest : ComposeUiTest() {
         compose.onNodeWithText("Chat").assertExists()
         gate.countDown()
         compose.waitUntil(5_000) { harness.appLoads == 2 }
+    }
+
+    @Test
+    fun `every pairing state shows its text in Settings`() {
+        compose.onNodeWithContentDescription(str(R.string.settings_button)).performClick()
+        val expected = listOf(
+            EnrollmentStatus.NoNfcHardware to str(R.string.msg_no_nfc_hardware),
+            EnrollmentStatus.NfcOff to str(R.string.msg_turn_on_nfc),
+            EnrollmentStatus.Waiting to str(R.string.msg_hold_nfc_puck),
+            EnrollmentStatus.Finished(EnrollResult.Success("NW-1A2B-3C4D")) to
+                str(R.string.msg_puck_connected_success, "NW-1A2B-3C4D"),
+            EnrollmentStatus.Finished(EnrollResult.WriteProtected) to str(R.string.msg_nfc_write_protected),
+            EnrollmentStatus.Finished(EnrollResult.InsufficientStorage) to str(R.string.msg_nfc_insufficient_storage),
+            EnrollmentStatus.Finished(EnrollResult.NotSupported) to str(R.string.msg_nfc_not_supported),
+            EnrollmentStatus.Finished(EnrollResult.Failed("Tag lost")) to
+                str(R.string.msg_puck_write_failed, "Tag lost"),
+        )
+
+        for ((status, text) in expected) {
+            enrollment.value = status
+            compose.onNodeWithText(text).assertExists()
+        }
+
+        enrollment.value = EnrollmentStatus.Idle
+        expected.forEach { (_, text) -> compose.onNodeWithText(text).assertDoesNotExist() }
     }
 
     private fun confirmStart() {

@@ -8,6 +8,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -31,6 +32,8 @@ import com.nown.app.feature.dashboard.DashboardUiState
 import com.nown.app.feature.onboarding.NownOnboardingScreen
 import com.nown.app.feature.session.ActiveSessionScreen
 import com.nown.app.feature.settings.SettingsScreen
+import com.nown.app.nfc.EnrollResult
+import com.nown.app.nfc.EnrollmentStatus
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
@@ -39,8 +42,7 @@ import kotlinx.coroutines.withContext
 fun NownApp(
     controller: NownAppController,
     refresh: Int,
-    enrolling: Boolean,
-    enrollmentMessage: String?,
+    enrollment: EnrollmentStatus,
     pendingUiAction: PendingUiAction?,
     onPendingUiActionConsume: () -> Unit,
     onEnrollTag: () -> Unit,
@@ -55,6 +57,8 @@ fun NownApp(
     onRefresh: () -> Unit,
 ) {
     val context = LocalContext.current
+    val enrolling = enrollment == EnrollmentStatus.Waiting
+    val enrollmentMessage = enrollmentMessage(enrollment)
 
     var selected by remember(refresh) { mutableStateOf(controller.selectedPackages()) }
     var durationMinutes by remember(refresh) { mutableIntStateOf(controller.defaultDurationMinutes()) }
@@ -337,3 +341,24 @@ fun NownApp(
 /** Current wall-clock time. Passing [tick] makes the caller recompose whenever it changes. */
 @Suppress("UNUSED_PARAMETER")
 private fun currentTimeMillis(tick: Int): Long = System.currentTimeMillis()
+
+/** What the puck pairing shows under its button; null while nothing is going on. */
+@Composable
+@ReadOnlyComposable
+private fun enrollmentMessage(status: EnrollmentStatus): String? = when (status) {
+    EnrollmentStatus.Idle -> null
+
+    EnrollmentStatus.NoNfcHardware -> stringResource(R.string.msg_no_nfc_hardware)
+
+    EnrollmentStatus.NfcOff -> stringResource(R.string.msg_turn_on_nfc)
+
+    EnrollmentStatus.Waiting -> stringResource(R.string.msg_hold_nfc_puck)
+
+    is EnrollmentStatus.Finished -> when (val result = status.result) {
+        is EnrollResult.Success -> stringResource(R.string.msg_puck_connected_success, result.displayId)
+        EnrollResult.WriteProtected -> stringResource(R.string.msg_nfc_write_protected)
+        EnrollResult.InsufficientStorage -> stringResource(R.string.msg_nfc_insufficient_storage)
+        EnrollResult.NotSupported -> stringResource(R.string.msg_nfc_not_supported)
+        is EnrollResult.Failed -> stringResource(R.string.msg_puck_write_failed, result.reason)
+    }
+}
