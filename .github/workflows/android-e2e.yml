@@ -39,6 +39,14 @@ jobs:
       - name: Install Android API 37
         run: sdkmanager --channel=3 --install "platforms;android-37.0" "build-tools;37.0.0"
 
+      # The emulator launcher currently loads libX11-xcb.so.1 even in
+      # -no-window mode. Provide the Ubuntu runtime library in the job image.
+      - name: Install Android Emulator Linux dependencies
+        run: |
+          apt-get update
+          apt-get install --yes --no-install-recommends libx11-xcb1
+          ldconfig -p | grep -F 'libX11-xcb.so.1'
+
       # The Gradle version comes from the wrapper (gradle-wrapper.properties,
       # pinned with distributionSha256Sum), so CI runs exactly what agents and
       # developers run locally. setup-gradle checks the wrapper JAR against
