@@ -19,3 +19,10 @@ Short version:
 - CI checks: `./gradlew spotlessCheck testDebugUnitTest lintDebug assembleDebug
   assembleRelease bundleRelease`. Where a check cannot run in your environment,
   say so; never claim a result you did not see.
+- Android E2E runs in an isolated Gitea runner job container. On Unraid, KVM
+  must be passed from the host as `/dev/kvm` using runner
+  `container.options`; keep `privileged: false`. Do not create udev rules
+  inside the workflow. See the CI runner notes in [CLAUDE.md](CLAUDE.md).
+- Git mirroring transfers commits and branches, not GitHub PR events. Mirrored
+  GitHub PR branches are tested by the workflow's `push` trigger; do not assume
+  a matching Gitea pull request exists.
