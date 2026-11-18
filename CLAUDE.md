@@ -136,6 +136,32 @@ Extend both when a new rule can be checked mechanically.
   `NOWN_KEY_ALIAS` and `NOWN_KEY_PASSWORD`. Never commit keystores or
   passwords.
 
+## CI runner notes
+
+- The Android E2E workflow (`.github/workflows/android-e2e.yml`) runs inside an
+  isolated job container on the Gitea runner, not on the Unraid host. Treat
+  `/dev/kvm` as a host device passed into that job. Never create or reload host
+  udev rules, or run `udevadm`, from inside a job container.
+- On Unraid, the host must expose the character device `/dev/kvm`; the runner
+  must pass it to job containers through its configuration:
+  `container.options: "--device=/dev/kvm:/dev/kvm:rwm"`. Keep
+  `privileged: false` and append the device option to any existing
+  `container.options` rather than replacing existing options. The workflow
+  checks that `/dev/kvm` exists and is readable/writable inside the job before
+  starting the emulator. If that check fails, fix host/runner device access;
+  do not add udev setup to the workflow.
+- Runner configuration is deployment configuration, not repository content.
+  Mount it read-only into the runner container and set `CONFIG_FILE` to its
+  in-container path. Preserve the existing Docker socket and runner data /
+  registration mounts. Never commit runner configuration, registration
+  tokens, API tokens, secrets or machine-specific Unraid paths.
+- GitHub-to-Gitea git mirroring copies branches and commits, not pull-request
+  records or PR events. A GitHub PR may therefore be absent from Gitea. For a
+  mirrored GitHub PR branch, use the Gitea workflow's `push` trigger (or
+  `workflow_dispatch`) and compare the run's `head_sha` with the GitHub PR
+  head SHA. Do not rely on a Gitea `pull_request` event unless a corresponding
+  PR actually exists in Gitea.
+
 ## Code conventions
 
 - **Testable logic is pure Kotlin.** Extract decisions from Android classes into
