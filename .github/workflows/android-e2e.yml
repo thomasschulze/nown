@@ -82,11 +82,23 @@ jobs:
           arch: x86_64
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          # Runs after AVD creation and before emulator launch. This verifies
+          # that KVM is usable from inside the job container, not just present.
+          pre-emulator-launch-script: |
+            set -eux
+            echo "=== KVM device ==="
+            ls -l /dev/kvm
+            test -c /dev/kvm
+            test -r /dev/kvm
+            test -w /dev/kvm
+
+            echo "=== Android Emulator acceleration ==="
+            "$ANDROID_HOME/emulator/emulator" -accel-check
           # On failure, print the instrumentation results and Nown's logcat so the
           # cause is visible in the job log without downloading the artifact.
           script: |
             adb logcat -c
-            ./gradlew connectedDebugAndroidTest --stacktrace || (find app/build/outputs/androidTest-results -name '*.xml' -exec cat {} \; ; adb logcat -d -v threadtime NownDiagnostics:D BlockingSmokeTest:D AndroidRuntime:E ActivityManager:W '*:S' | tail -n 400; exit 1)
+            ./gradlew connectedDebugAndroidTest --stacktrace || (find app/build/outputs/androidTest-results -name '*.xml' -exec cat {} \\; ; adb logcat -d -v threadtime NownDiagnostics:D BlockingSmokeTest:D AndroidRuntime:E ActivityManager:W '*:S' | tail -n 400; exit 1)
 
       - name: Upload instrumented test reports
         if: always()
