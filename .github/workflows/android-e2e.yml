@@ -5,12 +5,7 @@ name: Android E2E
 # flaky emulator never hides build, unit test or lint results.
 
 on:
-  pull_request:
-    branches:
-      - main
   push:
-    branches:
-      - main
   workflow_dispatch:
 
 permissions:
