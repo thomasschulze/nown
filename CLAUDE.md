@@ -102,14 +102,10 @@ Extend both when a new rule can be checked mechanically.
   Code targets Java 17; the Gradle daemon runs on JDK 25
   (`gradle/gradle-daemon-jvm.properties`) and Gradle downloads it from
   `api.foojay.io` when no local JDK 25 is found.
-- Same checks as CI:
-
-  ```sh
-  ./gradlew spotlessCheck testDebugUnitTest lintDebug assembleDebug assembleRelease bundleRelease --stacktrace
-  ```
-
+- The canonical local and CI validation command is
+  `./scripts/agent-check.sh`. It runs the same full Gradle task list as CI.
 - While iterating, run only the tests a change touches; a filtered run takes
-  seconds. Run the full command above before pushing.
+  seconds. Run `./scripts/agent-check.sh` before pushing.
 
   ```sh
   ./gradlew testDebugUnitTest --tests "com.nown.app.nfc.PuckTokenTest"    # one class
@@ -124,7 +120,9 @@ Extend both when a new rule can be checked mechanically.
 - `scripts/agent-setup.sh` installs JDK 25 and the SDK packages above on
   Debian/Ubuntu (idempotent); cloud agent environments run it as their setup
   script. When `compileSdk`, the SDK packages in the workflows or the daemon
-  JDK change, update its versions too: CI runs `scripts/agent-setup.sh --check`.
+  JDK change, update its versions too: CI runs `scripts/agent-setup.sh --check`
+  before the build. `scripts/agent-check.sh` is the shared local/CI entry point
+  for the complete Gradle validation task list.
 - Cloud/agent environments need JDK 25 and the Android SDK installed locally
   (the foojay download is often blocked), access to `downloads.gradle.org` for
   the wrapper's Gradle distribution, and access to Maven Central including

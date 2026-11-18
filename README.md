@@ -236,11 +236,15 @@ channel 3. Gradle **9.9.1** comes from the wrapper
 (`gradle/wrapper/gradle-wrapper.properties`, pinned with
 `distributionSha256Sum`); CI uses the same wrapper and validates its JAR.
 
-Run the CI checks locally:
+Run the same validation task list used by Android CI:
 
 ```sh
-./gradlew spotlessCheck testDebugUnitTest lintDebug assembleDebug assembleRelease bundleRelease --stacktrace
+./scripts/agent-check.sh
 ```
+
+The script is the canonical local/CI entry point. While iterating, run only the
+Gradle task or filtered test relevant to the change; run the full script before
+pushing.
 
 Kotlin code and Gradle scripts are formatted with ktlint through Spotless; the
 rules live in `.editorconfig`. Other text files (Markdown, XML, YAML, JSON,
@@ -369,10 +373,10 @@ scripts with `python3 -m unittest discover -s scripts -p 'test_*.py'`.
 
 Work goes through feature branch → pull request → CI → review → device test →
 merge. Repository conventions for contributors and coding agents are in
-[CLAUDE.md](CLAUDE.md) ([AGENTS.md](AGENTS.md) points other coding agents
-there); new pull requests start from
-[the PR template](.github/pull_request_template.md). Notable changes per version
-are in [CHANGELOG.md](CHANGELOG.md).
+[AGENTS.md](AGENTS.md) and [CLAUDE.md](CLAUDE.md); new issues can start from the
+templates in `.github/ISSUE_TEMPLATE/` and new pull requests from
+[the PR template](.github/pull_request_template.md). Notable app changes per
+version are in [CHANGELOG.md](CHANGELOG.md).
 
 Android Studio recreates local SDK configuration. `local.properties`, IDE state
 and build outputs are not tracked.
