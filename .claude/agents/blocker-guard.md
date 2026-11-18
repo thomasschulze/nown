@@ -26,7 +26,7 @@ full diff, not only the file list. For PR context (does it name a bug?), read
 the commit messages and any PR description the caller passes in.
 
 Then run the mechanical check on the same range, as the "Blocker rules"
-workflow does on the PR:
+workflow does for every pushed branch:
 
 ```sh
 python3 scripts/check_blocker_rules.py origin/main HEAD

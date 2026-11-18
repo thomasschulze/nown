@@ -39,6 +39,13 @@ jobs:
       - name: Install Android API 37
         run: sdkmanager --channel=3 --install "platforms;android-37.0" "build-tools;37.0.0"
 
+      # The emulator launcher currently loads libX11-xcb.so.1 even in
+      # -no-window mode. Provide the Ubuntu runtime library in the job image.
+      - name: Install Android Emulator Linux dependencies
+        run: |
+          apt-get update
+          apt-get install --yes --no-install-recommends libx11-xcb1
+
       # The Gradle version comes from the wrapper (gradle-wrapper.properties,
       # pinned with distributionSha256Sum), so CI runs exactly what agents and
       # developers run locally. setup-gradle checks the wrapper JAR against
@@ -55,12 +62,20 @@ jobs:
           # restores it, so the two jobs no longer race to save the same key.
           cache-read-only: true
 
-      # Hardware acceleration for the x86_64 emulator on GitHub's Linux runners.
-      - name: Enable KVM
+      # KVM is a host device. The runner must pass it into the isolated job
+      # container; udev rules cannot be installed or reloaded from this step.
+      - name: Check KVM access
+        shell: bash
         run: |
-          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
-          sudo udevadm control --reload-rules
-          sudo udevadm trigger --name-match=kvm
+          if [[ ! -c /dev/kvm ]]; then
+            echo "::error::/dev/kvm is missing. On Unraid, verify that the host exposes /dev/kvm and add --device=/dev/kvm to act_runner container.options."
+            exit 1
+          fi
+
+          if [[ ! -r /dev/kvm || ! -w /dev/kvm ]]; then
+            echo "::error::/dev/kvm exists but is not accessible to this job. Check the host device permissions and act_runner Docker device mapping."
+            exit 1
+          fi
 
       - name: Run instrumented tests on an API 35 emulator
         uses: reactivecircus/android-emulator-runner@v2

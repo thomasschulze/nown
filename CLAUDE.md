@@ -32,7 +32,7 @@ Xiaomi / HyperOS is the primary hardware target.
   against hard rules 1 and 2, including indirect effects on the blocker; run
   it before opening a PR that touches `app/src/main`, Gradle files or ProGuard
   rules. The "Blocker rules" workflow checks the mechanical part of these rules
-  on every PR without an LLM; the agent covers indirect effects. The agent's
+  on every pushed branch without an LLM; the agent covers indirect effects. The agent's
   verdict is never weaker than the workflow's (`BLOCKER AREA` means at least
   `INDIRECT`): it may raise the requirement, not lower it. Keep skills and
   agents in step with this file when conventions change.
@@ -83,12 +83,13 @@ denies adding `INTERNET` and asks before edits to the code covered by rules 1
 and 2. `.claude/hooks/guard_attribution.py` denies commits and PR texts with
 model names or IDs or links to Claude sessions, and reminds the agent to remove
 the footer the GitHub tool appends after creating a PR. The "Attribution"
-workflow removes that footer from every PR description and checks the PR's
-title, description and commits (`scripts/check_attribution.py`, tests in
-`scripts/test_attribution.py`). Branch protection is not enforced on this
+workflow checks the commits of every push (`scripts/check_attribution.py`, tests
+in `scripts/test_attribution.py`). It runs on Gitea and cannot see PR titles or
+descriptions, so nothing removes that footer automatically: remove it yourself. Branch protection is not enforced on this
 private repository, so a red check is a finding for the owner, not a block.
 The "Blocker rules" workflow (`scripts/check_blocker_rules.py`, tests in
-`scripts/test_blocker_rules.py`) comments on PRs that change timing values
+`scripts/test_blocker_rules.py`) reports in its run log and job summary when a
+pushed branch changes timing values
 (`*_MS` / `*_MILLIS` constants, `ReliabilityProfile` intervals, also when moved),
 numeric literals in rule 1 files, accessibility config attributes or
 `OverlayPolicyTest` expectations; formatting-only changes do not count. When the
@@ -116,7 +117,8 @@ Extend both when a new rule can be checked mechanically.
   ```
 
 - Instrumented E2E tests live in `app/src/androidTest` and run in the separate
-  "Android E2E" workflow on an emulator (`./gradlew connectedDebugAndroidTest`).
+  "Android E2E" workflow on an emulator (`./gradlew connectedDebugAndroidTest`,
+  see "CI runner notes" for KVM).
   Keep them few and robust: grant permissions via shell, start sessions through
   the coordinator, assert on Nown's own overlay window.
 - `scripts/agent-setup.sh` installs JDK 25 and the SDK packages above on
@@ -130,11 +132,38 @@ Extend both when a new rule can be checked mechanically.
   `assemble*` still works, but `testDebugUnitTest` and `lintDebug` fail to
   resolve dependencies. Where a check cannot run, rely on CI and say so
   explicitly. Never claim a build or test passed that you did not see pass.
-- CI artifacts: `nown-debug-apk`, `nown-release-apk` (minified, debug-signed)
+- CI runs on Gitea Actions on every push (see "CI runner notes"). Artifacts of
+  a run: `nown-debug-apk`, `nown-release-apk` (minified, debug-signed)
   and `nown-release-mapping`.
 - Release signing uses `NOWN_KEYSTORE_FILE`, `NOWN_KEYSTORE_PASSWORD`,
   `NOWN_KEY_ALIAS` and `NOWN_KEY_PASSWORD`. Never commit keystores or
   passwords.
+
+## CI runner notes
+
+- The Android E2E workflow (`.github/workflows/android-e2e.yml`) runs inside an
+  isolated job container on the Gitea runner, not on the Unraid host. Treat
+  `/dev/kvm` as a host device passed into that job. Never create or reload host
+  udev rules, or run `udevadm`, from inside a job container.
+- On Unraid, the host must expose the character device `/dev/kvm`; the runner
+  must pass it to job containers through its configuration:
+  `container.options: "--device=/dev/kvm:/dev/kvm:rwm"`. Keep
+  `privileged: false` and append the device option to any existing
+  `container.options` rather than replacing existing options. The workflow
+  checks that `/dev/kvm` exists and is readable/writable inside the job before
+  starting the emulator. If that check fails, fix host/runner device access;
+  do not add udev setup to the workflow.
+- Runner configuration is deployment configuration, not repository content.
+  Mount it read-only into the runner container and set `CONFIG_FILE` to its
+  in-container path. Preserve the existing Docker socket and runner data /
+  registration mounts. Never commit runner configuration, registration
+  tokens, API tokens, secrets or machine-specific Unraid paths.
+- GitHub-to-Gitea git mirroring copies branches and commits, not pull-request
+  records or PR events. A GitHub PR may therefore be absent from Gitea. For a
+  mirrored GitHub PR branch, use the Gitea workflow's `push` trigger (or
+  `workflow_dispatch`) and compare the run's `head_sha` with the GitHub PR
+  head SHA. Do not rely on a Gitea `pull_request` event unless a corresponding
+  PR actually exists in Gitea.
 
 ## Code conventions
 

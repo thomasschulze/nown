@@ -22,7 +22,7 @@ detected; the blocker-guard subagent and the device test cover those.
 
     check_blocker_rules.py BASE HEAD    # prints a Markdown report
 
-In GitHub Actions the verdict is also written to $GITHUB_OUTPUT.
+In a workflow run (Gitea Actions) the verdict is also written to $GITHUB_OUTPUT.
 """
 import argparse
 import os
