@@ -74,11 +74,8 @@ jobs:
 
           if [[ ! -r /dev/kvm || ! -w /dev/kvm ]]; then
             echo "::error::/dev/kvm exists but is not accessible to this job. Check the host device permissions and act_runner Docker device mapping."
-            ls -l /dev/kvm || true
-            id
             exit 1
           fi
-
 
       - name: Run instrumented tests on an API 35 emulator
         uses: reactivecircus/android-emulator-runner@v2
