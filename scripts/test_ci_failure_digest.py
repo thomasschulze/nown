@@ -149,6 +149,26 @@ class JUnitTest(DigestTestCase):
         self.assertIn("more lines)", summary)
         self.assertNotIn("call39", summary)
 
+    def test_frames_below_the_test_are_dropped_but_causes_kept(self):
+        tail = (
+            "\tat com.nown.app.ci.ProbeTest.fails(ProbeTest.kt:9)\n"
+            "\tat java.base/java.lang.reflect.Method.invoke(Method.java:565)\n"
+            "\tat org.junit.runners.ParentRunner.runLeaf(ParentRunner.java:366)\n"
+            "Caused by: java.io.IOException: disk full\n"
+            "\tat com.example.Io.write(Io.kt:3)\n"
+        )
+        self.write(
+            "r/TEST-cause.xml",
+            JUNIT_FAILURE.replace("\tat com.nown.app.ci.ProbeTest.fails(ProbeTest.kt:9)\n", tail),
+        )
+
+        _, _, summary = self.run_digest("--junit", os.path.join(self.root, "r"))
+
+        self.assertIn("ProbeTest.kt:9", summary)
+        self.assertIn("Caused by: java.io.IOException: disk full", summary)
+        self.assertNotIn("Method.invoke", summary)
+        self.assertNotIn("ParentRunner", summary)
+
     def test_unreadable_xml_is_ignored(self):
         self.write("r/TEST-broken.xml", "<testsuite><testcase")
 

@@ -125,11 +125,33 @@ def junit_failures(roots, repo_root):
                         "name": name,
                         "kind": kind,
                         "message": scrub(message, repo_root),
-                        "stack": [scrub(line.rstrip(), repo_root) for line in details.splitlines()],
+                        "stack": relevant_stack(
+                            [scrub(line.rstrip(), repo_root) for line in details.splitlines()],
+                            cls,
+                        ),
                         "location": test_location(cls, details, repo_root),
                     },
                 )
     return result
+
+
+def relevant_stack(lines, cls):
+    """Stack trace up to the test's own last frame; JUnit and reflection frames below it are noise.
+
+    "Caused by" headers after that point are kept because they often name the
+    real problem. Without a frame of the test class the trace stays whole.
+    """
+    outer = cls.split("$")[0]
+    last = None
+    for index, line in enumerate(lines):
+        match = STACK_FRAME.search(line)
+        if match and match.group("cls").split("$")[0] == outer:
+            last = index
+    if last is None:
+        return lines
+    kept = lines[: last + 1]
+    kept += [line for line in lines[last + 1 :] if line.lstrip().startswith("Caused by:")]
+    return kept
 
 
 def test_location(cls, details, repo_root):
