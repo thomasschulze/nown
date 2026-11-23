@@ -286,7 +286,10 @@ has not necessarily gone untested.
 
 Both Android workflows copy `gradle/ci/maven-central-mirror.init.gradle.kts`
 into Gradle's `init.d`, so CI resolves Maven Central artifacts from Google's
-official mirror first and falls back to Maven Central. The self-hosted runner
+official mirror first and falls back to Maven Central. The same script sets
+`robolectric.dependency.repo.url` for the unit tests: Robolectric downloads the
+Android framework JARs (about 200 MB per SDK) itself at test time, outside
+Gradle's repositories, and that download was the largest one hitting the limit. The self-hosted runner
 shares one IP, feature branches start without a Gradle cache, and Maven Central
 answered repeated full downloads with HTTP 429. Local builds are unchanged.
 
