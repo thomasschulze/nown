@@ -23,7 +23,7 @@ spotless {
             .customRuleSets(listOf("io.nlopez.compose.rules:ktlint:${libs.versions.composeRules.get()}"))
     }
     kotlinGradle {
-        target("*.gradle.kts", "app/*.gradle.kts")
+        target("*.gradle.kts", "app/*.gradle.kts", "gradle/ci/*.gradle.kts")
         ktlint(libs.versions.ktlint.get())
     }
     // Everything else that is text: no trailing whitespace, newline at the end.
