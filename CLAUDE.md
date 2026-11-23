@@ -130,6 +130,11 @@ Extend both when a new rule can be checked mechanically.
   `assemble*` still works, but `testDebugUnitTest` and `lintDebug` fail to
   resolve dependencies. Where a check cannot run, rely on CI and say so
   explicitly. Never claim a build or test passed that you did not see pass.
+- In CI, Gradle asks Google's Maven Central mirror before Maven Central
+  (`gradle/ci/maven-central-mirror.init.gradle.kts`, copied into `init.d` by
+  the Android workflows): Maven Central rate-limits the runner's IP with HTTP
+  429. Local builds and `settings.gradle.kts` do not use it; agents hitting 429
+  can pass the same file with `./gradlew -I <file>`.
 - CI runs on Gitea Actions on every push (see "CI runner notes"). Artifacts of
   a run: `nown-debug-apk`, `nown-release-apk` (minified, debug-signed)
   and `nown-release-mapping`.

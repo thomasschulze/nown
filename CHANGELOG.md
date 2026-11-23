@@ -23,6 +23,7 @@ Changes merged since 1.18; the version number has not been raised yet.
 - Optional "Keep Nown ready" recommendation for unused-app restrictions in Settings (#10).
 
 ### Architecture and quality
+- CI resolves Maven Central artifacts from Google's official mirror first (`gradle/ci/maven-central-mirror.init.gradle.kts`, CI only), with Maven Central as the fallback. Maven Central rate-limited the self-hosted runner's IP (HTTP 429), so Android CI failed while downloading the Robolectric runtime.
 - `ProtectionStatus` is the single source of readiness rules (#20); typed onboarding steps and UI actions (#21); package boundaries without cycles (#23); NFC pairing consolidated around `PuckToken` and `EnrollResult` (#26).
 - Shared UI components and design tokens in `core/ui` (#11); app loading off the main thread (#17).
 - Release builds are minified with R8 (#16).

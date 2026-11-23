@@ -284,6 +284,12 @@ head SHA. Results reach the GitHub PR only through the CI bridge, which is
 deployment configuration outside this repository; a PR without checks on GitHub
 has not necessarily gone untested.
 
+Both Android workflows copy `gradle/ci/maven-central-mirror.init.gradle.kts`
+into Gradle's `init.d`, so CI resolves Maven Central artifacts from Google's
+official mirror first and falls back to Maven Central. The self-hosted runner
+shares one IP, feature branches start without a Gradle cache, and Maven Central
+answered repeated full downloads with HTTP 429. Local builds are unchanged.
+
 `android-ci.yml` runs unit tests, Android Lint, the debug APK, and the minified
 release APK and bundle on every push. Artifacts per run (in the Gitea run):
 
