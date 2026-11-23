@@ -56,6 +56,15 @@ jobs:
           # actions/cache-based provider that v4 used.
           cache-provider: basic
 
+      # Maven Central rate-limits the runner's IP (HTTP 429); see the init
+      # script for why Google's mirror is asked first. CI only.
+      - name: Prefer Google's Maven Central mirror
+        shell: bash
+        run: |
+          init_dir="${GRADLE_USER_HOME:-$HOME/.gradle}/init.d"
+          mkdir -p "$init_dir"
+          cp gradle/ci/maven-central-mirror.init.gradle.kts "$init_dir/"
+
       # The console output is also kept in a file so the failure digest below
       # can pick out compiler errors and Gradle's "What went wrong" sections.
       - name: Run the shared agent validation
