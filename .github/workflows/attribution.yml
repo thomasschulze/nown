@@ -2,7 +2,8 @@
 name: Attribution
 
 # Enforce CLAUDE.md attribution rules on Git commits.
-# GitHub PR title/body checks are handled separately.
+# Runs on Gitea Actions, which cannot see GitHub PR titles or descriptions;
+# nothing in CI checks those (see CLAUDE.md).
 
 on:
   push:

@@ -281,8 +281,8 @@ copies branches and commits, not pull requests. Every workflow therefore runs
 on `push` (and `workflow_dispatch`), so a pushed PR branch is tested as a
 branch. To find the run for a GitHub PR, compare the run's commit with the PR's
 head SHA. Results reach the GitHub PR only through the CI bridge, which is
-deployment configuration outside this repository; a PR without checks on GitHub
-has not necessarily gone untested.
+deployment configuration outside this repository (`thomasschulze/ci-tools`); a
+PR without checks on GitHub has not necessarily gone untested.
 
 Both Android workflows copy `gradle/ci/maven-central-mirror.init.gradle.kts`
 into Gradle's `init.d`, so CI resolves Maven Central artifacts from Google's
@@ -299,6 +299,17 @@ release APK and bundle on every push. Artifacts per run (in the Gitea run):
 - `nown-debug-apk` (30 days)
 - `nown-release-apk`: minified, debug-signed, for device smoke tests (30 days)
 - `nown-release-mapping`: R8 mapping (90 days)
+- `nown-ci-reports`: unit test results and lint reports, only for failed runs
+  (14 days)
+
+When Android CI or Android E2E fails, a last step runs
+`scripts/ci_failure_digest.py`. It prints the cause (failed tests with
+assertion and stack trace, lint issues, Kotlin compiler errors and Gradle's
+"What went wrong") between `=== NOWN FAILURE DIGEST BEGIN ===` and
+`=== NOWN FAILURE DIGEST END ===`, writes it to the job summary and emits
+annotations. Post-job steps fill the end of a job log; the bridge (from version
+1.1) shows this block at the top of its PR comment instead of relying on the
+log's tail.
 
 A second workflow (`.github/workflows/android-e2e.yml`) runs the instrumented
 end-to-end tests on an API 35 emulator (`connectedDebugAndroidTest`) and uploads

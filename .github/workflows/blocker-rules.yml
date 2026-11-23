@@ -3,8 +3,9 @@ name: Blocker rules
 
 # Mechanical check for CLAUDE.md hard rules 1 and 2.
 # Runs on Gitea Actions, not GitHub Actions.
-# Advisory: findings do not fail the job.
-# GitHub PR feedback is handled by the CI bridge.
+# Advisory: findings do not fail the job. They appear in the run log, the job
+# summary and as a warning annotation in Gitea. The bridge to GitHub reports
+# only failed runs, so findings do not reach the GitHub PR; check the Gitea run.
 
 on:
   push:
