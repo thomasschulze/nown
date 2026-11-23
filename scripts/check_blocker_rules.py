@@ -248,6 +248,8 @@ REQUIREMENTS = {
 
 def render(findings, areas):
     result = verdict(findings)
+    # The CI bridge (thomasschulze/ci-tools) reads this exact line from the log to show the
+    # verdict in the GitHub status description; keep its wording.
     lines = [MARKER, f"**Blocker rules check: {result}**", ""]
     if findings:
         lines += ["| File | Rule | Finding |", "|---|---|---|"]
