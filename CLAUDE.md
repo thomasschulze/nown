@@ -132,7 +132,14 @@ Extend both when a new rule can be checked mechanically.
   explicitly. Never claim a build or test passed that you did not see pass.
 - CI runs on Gitea Actions on every push (see "CI runner notes"). Artifacts of
   a run: `nown-debug-apk`, `nown-release-apk` (minified, debug-signed)
-  and `nown-release-mapping`.
+  and `nown-release-mapping`; on failure also `nown-ci-reports`.
+- Results reach GitHub only through a bridge outside this repository: one
+  commit status per branch and, for failed runs, a comment with an excerpt of
+  the job log. A failed Android CI or E2E run prints a failure digest between
+  `=== NOWN FAILURE DIGEST BEGIN ===` and `=== NOWN FAILURE DIGEST END ===`
+  (`scripts/ci_failure_digest.py`, tests in
+  `scripts/test_ci_failure_digest.py`); read that block first. Advisory
+  "Blocker rules" findings never fail a run, so they do not reach GitHub.
 - Release signing uses `NOWN_KEYSTORE_FILE`, `NOWN_KEYSTORE_PASSWORD`,
   `NOWN_KEY_ALIAS` and `NOWN_KEY_PASSWORD`. Never commit keystores or
   passwords.

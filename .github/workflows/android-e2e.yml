@@ -91,6 +91,16 @@ jobs:
             adb logcat -c
             ./gradlew connectedDebugAndroidTest --stacktrace || (find app/build/outputs/androidTest-results -name '*.xml' -exec cat {} \; ; adb logcat -d -v threadtime NownDiagnostics:D BlockingSmokeTest:D AndroidRuntime:E ActivityManager:W '*:S' | tail -n 400; exit 1)
 
+      # The bridge to GitHub forwards only part of the job log, and post-job
+      # steps fill its tail. Put the failed instrumented tests into one marked
+      # block, the job summary and annotations.
+      - name: Summarise failure
+        if: failure()
+        run: >-
+          python3 scripts/ci_failure_digest.py
+          --title "Android E2E"
+          --junit app/build/outputs/androidTest-results
+
       - name: Upload instrumented test reports
         if: always()
         uses: actions/upload-artifact@v7
