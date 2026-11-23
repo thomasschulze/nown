@@ -64,16 +64,36 @@ jobs:
 
       # KVM is a host device. The runner must pass it into the isolated job
       # container; udev rules cannot be installed or reloaded from this step.
+      # On failure the diagnostics land in the failed step's log, which the
+      # bridge forwards to the GitHub PR. Opening the device tells the causes
+      # apart: "Operation not permitted" means Docker's device cgroup denies it
+      # (/dev/kvm mounted as a volume instead of passed with --device ...:rwm);
+      # "Permission denied" means file permissions, missing capabilities or
+      # user-namespace remapping (a non-identity uid_map).
       - name: Check KVM access
         shell: bash
         run: |
+          kvm_diagnostics() {
+            echo "::group::KVM diagnostics"
+            id
+            ls -l /dev/kvm 2>&1 || true
+            grep -E '^Cap(Eff|Bnd):' /proc/self/status || true
+            echo "uid_map: $(tr -s ' ' < /proc/self/uid_map)"
+            if [[ -e /dev/kvm ]]; then
+              (exec 3<>/dev/kvm) 2>&1 && echo "open /dev/kvm read-write: ok" || true
+            fi
+            echo "::endgroup::"
+          }
+
           if [[ ! -c /dev/kvm ]]; then
+            kvm_diagnostics
             echo "::error::/dev/kvm is missing. On Unraid, verify that the host exposes /dev/kvm and add --device=/dev/kvm to act_runner container.options."
             exit 1
           fi
 
-          if [[ ! -r /dev/kvm || ! -w /dev/kvm ]]; then
-            echo "::error::/dev/kvm exists but is not accessible to this job. Check the host device permissions and act_runner Docker device mapping."
+          if [[ ! -r /dev/kvm || ! -w /dev/kvm ]] || ! (exec 3<>/dev/kvm) 2>/dev/null; then
+            kvm_diagnostics
+            echo "::error::/dev/kvm exists but is not accessible to this job. See the KVM diagnostics above, check the host device permissions and the act_runner Docker device mapping."
             exit 1
           fi
 
