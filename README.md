@@ -281,8 +281,8 @@ copies branches and commits, not pull requests. Every workflow therefore runs
 on `push` (and `workflow_dispatch`), so a pushed PR branch is tested as a
 branch. To find the run for a GitHub PR, compare the run's commit with the PR's
 head SHA. Results reach the GitHub PR only through the CI bridge, which is
-deployment configuration outside this repository; a PR without checks on GitHub
-has not necessarily gone untested.
+deployment configuration outside this repository (`thomasschulze/ci-tools`); a
+PR without checks on GitHub has not necessarily gone untested.
 
 `android-ci.yml` runs unit tests, Android Lint, the debug APK, and the minified
 release APK and bundle on every push. Artifacts per run (in the Gitea run):
@@ -298,8 +298,9 @@ When Android CI or Android E2E fails, a last step runs
 assertion and stack trace, lint issues, Kotlin compiler errors and Gradle's
 "What went wrong") between `=== NOWN FAILURE DIGEST BEGIN ===` and
 `=== NOWN FAILURE DIGEST END ===`, writes it to the job summary and emits
-annotations. Post-job steps fill the end of a job log, so the bridge to GitHub
-should forward this block rather than the log's tail.
+annotations. Post-job steps fill the end of a job log; the bridge (from version
+1.1) shows this block at the top of its PR comment instead of relying on the
+log's tail.
 
 A second workflow (`.github/workflows/android-e2e.yml`) runs the instrumented
 end-to-end tests on an API 35 emulator (`connectedDebugAndroidTest`) and uploads
