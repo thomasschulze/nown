@@ -157,11 +157,5 @@ class HookTest(unittest.TestCase):
         self.assertEqual(result.stdout, "")
 
 
-class BridgeLiveCheckTest(unittest.TestCase):
-    # Throwaway: fails on purpose to exercise the Gitea CI bridge failure comment. Never merge.
-    def test_intentional_failure_round_two(self):
-        self.fail("intentional failure for the bridge live check, round two")
-
-
 if __name__ == "__main__":
     unittest.main()
