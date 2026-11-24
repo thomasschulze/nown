@@ -139,7 +139,9 @@ Extend both when a new rule can be checked mechanically.
   429. The same script points Robolectric's own download of the Android
   framework JARs (`robolectric.dependency.repo.url`) to the mirror. Local
   builds and `settings.gradle.kts` do not use it; agents hitting 429 can pass
-  the same file with `./gradlew -I <file>`.
+  the same file with `./gradlew -I <file>`. Android CI caches those JARs
+  (`~/.m2/repository/org/robolectric`), keyed by the Robolectric version and
+  the SDK in `robolectric.properties`.
 - CI runs on Gitea Actions on every push (see "CI runner notes"). Artifacts of
   a run: `nown-debug-apk`, `nown-release-apk` (minified, debug-signed)
   and `nown-release-mapping`; on failure also `nown-ci-reports`.

@@ -65,6 +65,26 @@ jobs:
           mkdir -p "$init_dir"
           cp gradle/ci/maven-central-mirror.init.gradle.kts "$init_dir/"
 
+      # Robolectric downloads the Android framework JAR for the SDK in
+      # robolectric.properties (android-all-instrumented, about 200 MB) itself
+      # at test time, into ~/.m2/repository, outside Gradle and its cache. The
+      # key names the Robolectric version and that SDK, so a bump downloads
+      # once; no restore-keys, so old JARs do not pile up in the cache.
+      - name: Robolectric cache key
+        id: robolectric-key
+        shell: bash
+        run: |
+          version=$(sed -n 's/^robolectric = "\(.*\)"$/\1/p' gradle/libs.versions.toml)
+          test -n "$version"
+          echo "key=robolectric-$version-${{ hashFiles('app/src/test/resources/robolectric.properties') }}" >> "$GITHUB_OUTPUT"
+
+      - name: Restore Robolectric runtime JARs
+        id: robolectric-cache
+        uses: actions/cache/restore@v4
+        with:
+          path: ~/.m2/repository/org/robolectric
+          key: ${{ steps.robolectric-key.outputs.key }}
+
       # The console output is also kept in a file so the failure digest below
       # can pick out compiler errors and Gradle's "What went wrong" sections.
       - name: Run the shared agent validation
@@ -72,6 +92,18 @@ jobs:
         run: |
           set -o pipefail
           ./scripts/agent-check.sh 2>&1 | tee "$RUNNER_TEMP/gradle.log"
+
+      # Saved after failed tests too: the download is complete by then, and a
+      # red branch should not download it again on the next push. Skipped for
+      # cancelled runs, which may stop in the middle of the download. When the
+      # build fails before any Robolectric test, the path is missing and
+      # actions/cache only warns.
+      - name: Save Robolectric runtime JARs
+        if: ${{ !cancelled() && steps.robolectric-cache.outputs.cache-hit != 'true' }}
+        uses: actions/cache/save@v4
+        with:
+          path: ~/.m2/repository/org/robolectric
+          key: ${{ steps.robolectric-key.outputs.key }}
 
       # The bridge to GitHub forwards only part of the job log, and post-job
       # steps fill its tail. Put the cause (failed tests, lint, compiler and

@@ -302,6 +302,10 @@ Android framework JARs (about 200 MB per SDK) itself at test time, outside
 Gradle's repositories, and that download was the largest one hitting the limit. The self-hosted runner
 shares one IP, feature branches start without a Gradle cache, and Maven Central
 answered repeated full downloads with HTTP 429. Local builds are unchanged.
+`android-ci.yml` also caches those Robolectric JARs (`~/.m2/repository/org/robolectric`)
+under a key made of the Robolectric version and the SDK in
+`app/src/test/resources/robolectric.properties`, so they are downloaded once per
+version instead of on every run.
 
 `android-ci.yml` runs unit tests, Android Lint, the debug APK, and the minified
 release APK and bundle on every push. Artifacts per run (in the Gitea run):
