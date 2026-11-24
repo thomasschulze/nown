@@ -1,8 +1,10 @@
 
 name: Attribution
 
-# Enforce CLAUDE.md attribution rules on Git commits.
-# GitHub PR title/body checks are handled separately.
+# Enforce the CLAUDE.md attribution rule on Git commits: no links to Claude
+# sessions. Model names and Co-Authored-By trailers are allowed.
+# Runs on Gitea Actions, which cannot see GitHub PR titles or descriptions;
+# nothing in CI checks those (see CLAUDE.md).
 
 on:
   push:
@@ -17,7 +19,7 @@ concurrency:
 
 jobs:
   check:
-    name: No model names or session links
+    name: No Claude session links
     runs-on: ubuntu-latest
     timeout-minutes: 5
 

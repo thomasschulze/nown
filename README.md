@@ -245,11 +245,15 @@ channel 3. Gradle **9.9.1** comes from the wrapper
 (`gradle/wrapper/gradle-wrapper.properties`, pinned with
 `distributionSha256Sum`); CI uses the same wrapper and validates its JAR.
 
-Run the CI checks locally:
+Run the same validation task list used by Android CI:
 
 ```sh
-./gradlew spotlessCheck testDebugUnitTest lintDebug assembleDebug assembleRelease bundleRelease --stacktrace
+./scripts/agent-check.sh
 ```
+
+The script is the canonical local/CI entry point. While iterating, run only the
+Gradle task or filtered test relevant to the change; run the full script before
+pushing.
 
 Kotlin code and Gradle scripts are formatted with ktlint through Spotless; the
 rules live in `.editorconfig`. Other text files (Markdown, XML, YAML, JSON,
@@ -280,39 +284,92 @@ Gradle plugin and the Compose compiler plugin share one version entry.
 
 ## CI
 
-GitHub Actions (`.github/workflows/android-ci.yml`) runs on pull requests to
-`main` and pushes to `main`: unit tests, Android Lint, the debug APK, and the
-minified release APK and bundle. Artifacts per run:
+The workflows in `.github/workflows` run on a self-hosted **Gitea Actions**
+runner, not on GitHub Actions. Gitea mirrors the GitHub repository; mirroring
+copies branches and commits, not pull requests. Every workflow therefore runs
+on `push` (and `workflow_dispatch`), so a pushed PR branch is tested as a
+branch. To find the run for a GitHub PR, compare the run's commit with the PR's
+head SHA. Results reach the GitHub PR only through the CI bridge, which is
+deployment configuration outside this repository (`thomasschulze/ci-tools`); a
+PR without checks on GitHub has not necessarily gone untested.
+
+The bridge publishes one commit status per workflow (`Gitea CI /
+android-ci.yml`). A failed run gets a comment with the failed step's errors,
+the failure digest (below) and the redacted tail of its log: on the open PR
+whose head is the failed commit, or, for a run on `main` without a PR, on the
+commit itself. From bridge version 1.4 each PR has one comment per workflow,
+edited for every new failure and marked as resolved once the workflow passes
+again; a commit comment on `main` is resolved by a later green commit. A failed
+status's "Details" link opens its comment. The private Gitea address never
+appears on GitHub.
+
+Both Android workflows copy `gradle/ci/maven-central-mirror.init.gradle.kts`
+into Gradle's `init.d`, so CI resolves Maven Central artifacts from Google's
+official mirror first and falls back to Maven Central. The same script sets
+`robolectric.dependency.repo.url` for the unit tests: Robolectric downloads the
+Android framework JARs (about 200 MB per SDK) itself at test time, outside
+Gradle's repositories, and that download was the largest one hitting the limit. The self-hosted runner
+shares one IP, feature branches start without a Gradle cache, and Maven Central
+answered repeated full downloads with HTTP 429. Local builds are unchanged.
+`android-ci.yml` also caches those Robolectric JARs (`~/.m2/repository/org/robolectric`)
+under a key made of the Robolectric version and the SDK in
+`app/src/test/resources/robolectric.properties`, so they are downloaded once per
+version instead of on every run.
+
+`android-ci.yml` runs unit tests, Android Lint, the debug APK, and the minified
+release APK and bundle on every push. Artifacts per run (in the Gitea run):
 
 - `nown-debug-apk` (30 days)
 - `nown-release-apk`: minified, debug-signed, for device smoke tests (30 days)
 - `nown-release-mapping`: R8 mapping (90 days)
+- `nown-ci-reports`: unit test results and lint reports, only for failed runs
+  (14 days)
+
+When Android CI or Android E2E fails, a last step runs
+`scripts/ci_failure_digest.py`. It prints the cause (failed tests with
+assertion and stack trace, lint issues, Kotlin compiler errors and Gradle's
+"What went wrong") between `=== NOWN FAILURE DIGEST BEGIN ===` and
+`=== NOWN FAILURE DIGEST END ===`, writes it to the job summary and emits
+annotations. Post-job steps fill the end of a job log; the bridge (from version
+1.1) shows this block at the top of its PR comment instead of relying on the
+log's tail.
 
 A second workflow (`.github/workflows/android-e2e.yml`) runs the instrumented
 end-to-end tests on an API 35 emulator (`connectedDebugAndroidTest`) and uploads
 `nown-e2e-reports`. It is separate so a slow or flaky emulator never hides the
-main results; treat a red E2E run as a finding to investigate.
+main results; treat a red E2E run as a finding to investigate. The emulator
+needs KVM: the runner passes the host's `/dev/kvm` into the job container, and
+the job checks access before it starts the emulator. Runner requirements are in
+CLAUDE.md under "CI runner notes".
 
 CI must be green before merging. It does not replace device tests.
 
 The "Blocker rules" workflow (`.github/workflows/blocker-rules.yml`) checks
-CLAUDE.md hard rules 1 and 2 mechanically on every pull request to `main`:
+CLAUDE.md hard rules 1 and 2 mechanically on every push to a branch other than
+`main`, against the merge base with `main`:
 changed, added, removed or moved timing values (`*_MS` / `*_MILLIS` constants,
 `ReliabilityProfile` intervals), numeric literals in the detector and service
 code, accessibility config attributes and removed or changed
-`OverlayPolicyTest` assertions. Formatting-only changes do not count. It posts
-one comment with the verdict (`BLOCKER AREA`, `RULE 1`, `RULE 2`) and what the PR
-must then contain, updates it on new pushes, and never fails the build. It runs
-only inside GitHub Actions; indirect effects are left to the `blocker-guard`
+`OverlayPolicyTest` assertions. Formatting-only changes do not count. It writes
+the verdict (`BLOCKER AREA`, `RULE 1`, `RULE 2`) and what the PR must then
+contain to the run log and job summary, with a warning annotation when the
+blocker is touched, and never fails the build. It no longer comments on the
+PR; from bridge version 1.4 the verdict is in the workflow's GitHub status
+description (`blocker-rules.yml: success, verdict RULE 1 (run …)`), and the
+full report stays in the Gitea run. No code leaves the runner; indirect effects are left to the `blocker-guard`
 subagent, which runs the same script first and never rates a change lower than
 it, and to the device test. Script: `scripts/check_blocker_rules.py`.
 
-The "Attribution" workflow (`.github/workflows/attribution.yml`) removes the
-footer with a Claude session link that the GitHub tool appends to new PR
-descriptions, then fails a pull request whose title, description or commits
-still contain model names or IDs or links to Claude sessions (CLAUDE.md
-workflow rules). It re-runs when the description is edited. Branch protection
-is not enforced on this private repository, so check it before merging. The check lives in `scripts/check_attribution.py`, shared with the
+The "Attribution" workflow (`.github/workflows/attribution.yml`) fails a push
+whose new commits contain links to Claude sessions (CLAUDE.md workflow rules);
+model names and co-author trailers are allowed. On a new branch it checks the commits since the
+merge base with `main`. It sees commits only: PR titles and descriptions live on
+GitHub, and the Claude Code hook is the only automatic check for them. Nothing
+removes a session link the GitHub tool appends to a new PR description, so read
+a new PR back and rewrite the body if needed; a footer without a session link
+may stay. Branch protection is not
+enforced on this private repository, so check it before merging. The check
+lives in `scripts/check_attribution.py`, shared with the
 Claude Code hook `.claude/hooks/guard_attribution.py`. Run the tests of both
 scripts with `python3 -m unittest discover -s scripts -p 'test_*.py'`.
 
@@ -362,10 +419,10 @@ scripts with `python3 -m unittest discover -s scripts -p 'test_*.py'`.
 
 Work goes through feature branch → pull request → CI → review → device test →
 merge. Repository conventions for contributors and coding agents are in
-[CLAUDE.md](CLAUDE.md) ([AGENTS.md](AGENTS.md) points other coding agents
-there); new pull requests start from
-[the PR template](.github/pull_request_template.md). Notable changes per version
-are in [CHANGELOG.md](CHANGELOG.md).
+[AGENTS.md](AGENTS.md) and [CLAUDE.md](CLAUDE.md); new issues can start from the
+templates in `.github/ISSUE_TEMPLATE/` and new pull requests from
+[the PR template](.github/pull_request_template.md). Notable app changes per
+version are in [CHANGELOG.md](CHANGELOG.md).
 
 Android Studio recreates local SDK configuration. `local.properties`, IDE state
 and build outputs are not tracked.

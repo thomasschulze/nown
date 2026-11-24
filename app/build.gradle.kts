@@ -1,5 +1,7 @@
 import com.android.build.api.artifact.SingleArtifact
 import javax.xml.parsers.DocumentBuilderFactory
+import org.gradle.api.tasks.testing.logging.TestExceptionFormat
+import org.gradle.api.tasks.testing.logging.TestLogEvent
 import org.w3c.dom.Element
 
 plugins {
@@ -58,7 +60,16 @@ android {
         unitTests.isIncludeAndroidResources = true
         // Robolectric loads its native runtime with System.load; newer JDKs warn
         // about that unless native access is granted to unnamed modules.
-        unitTests.all { it.jvmArgs("--enable-native-access=ALL-UNNAMED") }
+        unitTests.all {
+            it.jvmArgs("--enable-native-access=ALL-UNNAMED")
+            // Gradle only prints "There were failing tests" and a link to a local
+            // HTML report. CI logs (and the excerpt the Gitea-to-GitHub bridge
+            // forwards) need the failing test, its assertion and the stack trace.
+            it.testLogging {
+                events(TestLogEvent.FAILED)
+                exceptionFormat = TestExceptionFormat.FULL
+            }
+        }
     }
 
     lint {
