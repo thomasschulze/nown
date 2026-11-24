@@ -1,0 +1,81 @@
+
+name: Blocker rules
+
+# Mechanical check for CLAUDE.md hard rules 1 and 2.
+# Runs on Gitea Actions, not GitHub Actions.
+# Advisory: findings do not fail the job. They appear in the run log, the job
+# summary and as a warning annotation in Gitea. The bridge to GitHub comments
+# only on failed runs; from bridge 1.4 it reads the verdict line between the
+# report markers below and shows it in this workflow's status description.
+# Keep the markers and the "**Blocker rules check: <VERDICT>**" line stable.
+
+on:
+  push:
+    branches-ignore:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: blocker-rules-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    name: Hard rules 1 and 2
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Test the check
+        run: |
+          python3 -m unittest discover \
+            -s scripts \
+            -p 'test_blocker_rules.py'
+
+      - name: Check hard rules 1 and 2
+        id: check
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          # Get latest main branch from Gitea
+          git fetch origin \
+            +refs/heads/main:refs/remotes/origin/main
+
+          # Compare feature branch against main
+          BASE_SHA=$(git merge-base HEAD origin/main)
+          HEAD_SHA=$(git rev-parse HEAD)
+
+          echo "Checking $BASE_SHA..$HEAD_SHA"
+
+          python3 scripts/check_blocker_rules.py \
+            "$BASE_SHA" "$HEAD_SHA" \
+            > "$RUNNER_TEMP/blocker-rules.md"
+
+          # Print report into local Gitea logs
+          echo "=== BLOCKER RULES REPORT BEGIN ==="
+          cat "$RUNNER_TEMP/blocker-rules.md"
+          echo "=== BLOCKER RULES REPORT END ==="
+
+          # Job summary if supported
+          if [ -n "${GITHUB_STEP_SUMMARY:-}" ]; then
+            cat "$RUNNER_TEMP/blocker-rules.md" \
+              >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: Annotate findings
+        if: >-
+          steps.check.outputs.verdict != '' &&
+          steps.check.outputs.verdict != 'NOT AFFECTED'
+        env:
+          VERDICT: ${{ steps.check.outputs.verdict }}
+        run: |
+          echo "::warning title=Blocker rules::$VERDICT"

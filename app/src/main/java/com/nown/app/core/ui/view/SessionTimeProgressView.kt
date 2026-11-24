@@ -13,7 +13,7 @@ import android.widget.LinearLayout
 import android.widget.TextView
 import com.nown.app.R
 import com.nown.app.core.ui.NownPalette
-import com.nown.app.core.util.formatDuration
+import com.nown.app.core.ui.clockText
 
 /**
  * One timer/progress component shared by the Compose active-session screen and the
@@ -69,7 +69,7 @@ class SessionTimeProgressView @JvmOverloads constructor(context: Context, attrs:
 
     fun bind(remainingMillis: Long, durationMillis: Long) {
         val safeDuration = durationMillis.coerceAtLeast(1L)
-        timeView.text = formatDuration(remainingMillis)
+        timeView.text = resources.clockText(remainingMillis)
         ringView.progress = (remainingMillis.toFloat() / safeDuration.toFloat()).coerceIn(0f, 1f)
         contentDescription = context.getString(R.string.remaining_time_accessibility_fmt, timeView.text)
         ringView.invalidate()

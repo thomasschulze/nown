@@ -27,6 +27,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
@@ -42,7 +43,7 @@ import com.nown.app.core.ui.NownShapes
 import com.nown.app.core.ui.NownSpacing
 import com.nown.app.core.ui.NownSuccess
 import com.nown.app.core.ui.NownWarmAmber
-import com.nown.app.core.util.formatFocusTotal
+import com.nown.app.core.ui.focusTotalText
 import com.nown.app.domain.model.FocusStats
 import com.nown.app.domain.model.ProtectionStatus
 
@@ -149,7 +150,7 @@ fun StatsStrip(stats: FocusStats, modifier: Modifier = Modifier) {
         ) {
             MiniStat(
                 label = stringResource(R.string.focus_stat_label),
-                value = formatFocusTotal(stats.totalFocusMillis),
+                value = LocalResources.current.focusTotalText(stats.totalFocusMillis),
                 modifier = Modifier.weight(1f),
             )
             VerticalHairline()

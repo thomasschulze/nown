@@ -13,6 +13,7 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -22,24 +23,22 @@ import androidx.core.content.ContextCompat
 import androidx.core.content.IntentCompat
 import androidx.core.net.toUri
 import androidx.core.view.WindowCompat
-import com.nown.app.R
 import com.nown.app.core.ui.NownTheme
 import com.nown.app.core.util.NownActions
 import com.nown.app.device.HyperOsSettingsNavigator
 import com.nown.app.domain.model.PendingUiAction
 import com.nown.app.feature.onboarding.NownSplash
 import com.nown.app.nfc.EnrollResult
+import com.nown.app.nfc.NfcAvailability
 import com.nown.app.nfc.NfcTagDispatchGuard
+import com.nown.app.nfc.PuckEnrollment
 import com.nown.app.nfc.vibratePuckSuccess
-import java.util.concurrent.atomic.AtomicBoolean
 import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.delay
 
 class MainActivity : ComponentActivity() {
     private val refreshTick = mutableIntStateOf(0)
-    private val enrollingUi = mutableStateOf(false)
-    private val enrollmentMessage = mutableStateOf<String?>(null)
-    private val enrollmentArmed = AtomicBoolean(false)
+    private val enrollment = PuckEnrollment()
     private val pendingUiAction = mutableStateOf<PendingUiAction?>(null)
     private var nfcAdapter: NfcAdapter? = null
     private var isResumedForUi = false
@@ -50,8 +49,8 @@ class MainActivity : ComponentActivity() {
                 val adapter = NfcAdapter.getDefaultAdapter(this@MainActivity)
                 nfcAdapter = adapter
                 val enabled = adapter?.isEnabled == true
-                if (!enabled && enrollmentArmed.get()) {
-                    cancelEnrollment()
+                if (!enabled && enrollment.onNfcTurnedOff()) {
+                    disableNfcReaderMode()
                 }
                 refreshTick.intValue++
             }
@@ -97,10 +96,11 @@ class MainActivity : ComponentActivity() {
                     NownSplash()
                 } else {
                     nfcAdapter = NfcAdapter.getDefaultAdapter(this)
+                    val enrollmentStatus by enrollment.status.collectAsState()
                     NownApp(
+                        controller = container.nownAppController,
                         refresh = refreshTick.intValue,
-                        enrolling = enrollingUi.value,
-                        enrollmentMessage = enrollmentMessage.value,
+                        enrollment = enrollmentStatus,
                         onEnrollTag = ::beginEnrollment,
                         onCancelEnrollment = ::cancelEnrollment,
                         onOpenUnusedAppSettings = ::openUnusedAppSettings,
@@ -155,7 +155,7 @@ class MainActivity : ComponentActivity() {
         }
         container.unusedAppRestrictionsMonitor.refresh()
         container.sessionRuntimeCoordinator.syncServiceState()
-        if (enrollmentArmed.get()) enableNfcReaderMode()
+        if (enrollment.isListening) enableNfcReaderMode()
         isResumedForUi = true
         publishUiVisibility(!isInMultiWindowMode)
     }
@@ -189,31 +189,22 @@ class MainActivity : ComponentActivity() {
 
     private fun beginEnrollment() {
         val adapter = NfcAdapter.getDefaultAdapter(this) ?: nfcAdapter
-        if (adapter == null) {
-            enrollmentMessage.value = getString(R.string.msg_no_nfc_hardware)
-            return
+        val nfc = when {
+            adapter == null -> NfcAvailability.MISSING
+            !adapter.isEnabled -> NfcAvailability.OFF
+            else -> NfcAvailability.ON
         }
-        if (!adapter.isEnabled) {
-            enrollmentMessage.value = getString(R.string.msg_turn_on_nfc)
-            return
-        }
-
-        enrollmentArmed.set(true)
-        enrollingUi.value = true
-        enrollmentMessage.value = getString(R.string.msg_hold_nfc_puck)
-        enableNfcReaderMode()
+        if (enrollment.begin(nfc)) enableNfcReaderMode()
     }
 
     private fun cancelEnrollment() {
-        enrollmentArmed.set(false)
-        enrollingUi.value = false
-        enrollmentMessage.value = null
+        enrollment.cancel()
         disableNfcReaderMode()
     }
 
     private fun enableNfcReaderMode() {
         val adapter = nfcAdapter ?: return
-        if (!enrollmentArmed.get()) return
+        if (!enrollment.isListening) return
 
         val flags = NfcAdapter.FLAG_READER_NFC_A or
             NfcAdapter.FLAG_READER_NFC_B or
@@ -224,7 +215,7 @@ class MainActivity : ComponentActivity() {
         adapter.enableReaderMode(
             this,
             { tag ->
-                if (!enrollmentArmed.compareAndSet(true, false)) return@enableReaderMode
+                if (!enrollment.claimTag()) return@enableReaderMode
                 val result = container.nfcRepository.enroll(tag)
                 // Keep the freshly written puck from being read as a start tap
                 // while it is still held against the phone.
@@ -233,8 +224,7 @@ class MainActivity : ComponentActivity() {
                 }
                 runOnUiThread {
                     if (result is EnrollResult.Success) vibratePuckSuccess()
-                    enrollingUi.value = false
-                    enrollmentMessage.value = enrollmentMessageFor(result)
+                    enrollment.finish(result)
                     refreshTick.intValue++
                     disableNfcReaderMode()
                 }
@@ -242,14 +232,6 @@ class MainActivity : ComponentActivity() {
             flags,
             null,
         )
-    }
-
-    private fun enrollmentMessageFor(result: EnrollResult): String = when (result) {
-        is EnrollResult.Success -> getString(R.string.msg_puck_connected_success, result.displayId)
-        EnrollResult.WriteProtected -> getString(R.string.msg_nfc_write_protected)
-        EnrollResult.InsufficientStorage -> getString(R.string.msg_nfc_insufficient_storage)
-        EnrollResult.NotSupported -> getString(R.string.msg_nfc_not_supported)
-        is EnrollResult.Failed -> getString(R.string.msg_puck_write_failed, result.reason)
     }
 
     private fun disableNfcReaderMode() {

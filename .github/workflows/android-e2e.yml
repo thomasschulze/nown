@@ -5,12 +5,7 @@ name: Android E2E
 # flaky emulator never hides build, unit test or lint results.
 
 on:
-  pull_request:
-    branches:
-      - main
   push:
-    branches:
-      - main
   workflow_dispatch:
 
 permissions:
@@ -44,6 +39,13 @@ jobs:
       - name: Install Android API 37
         run: sdkmanager --channel=3 --install "platforms;android-37.0" "build-tools;37.0.0"
 
+      # The emulator launcher currently loads libX11-xcb.so.1 even in
+      # -no-window mode. Provide the Ubuntu runtime library in the job image.
+      - name: Install Android Emulator Linux dependencies
+        run: |
+          apt-get update
+          apt-get install --yes --no-install-recommends libx11-xcb1
+
       # The Gradle version comes from the wrapper (gradle-wrapper.properties,
       # pinned with distributionSha256Sum), so CI runs exactly what agents and
       # developers run locally. setup-gradle checks the wrapper JAR against
@@ -60,12 +62,49 @@ jobs:
           # restores it, so the two jobs no longer race to save the same key.
           cache-read-only: true
 
-      # Hardware acceleration for the x86_64 emulator on GitHub's Linux runners.
-      - name: Enable KVM
+      # Maven Central rate-limits the runner's IP (HTTP 429); see the init
+      # script for why Google's mirror is asked first. CI only.
+      - name: Prefer Google's Maven Central mirror
+        shell: bash
         run: |
-          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
-          sudo udevadm control --reload-rules
-          sudo udevadm trigger --name-match=kvm
+          init_dir="${GRADLE_USER_HOME:-$HOME/.gradle}/init.d"
+          mkdir -p "$init_dir"
+          cp gradle/ci/maven-central-mirror.init.gradle.kts "$init_dir/"
+
+      # KVM is a host device. The runner must pass it into the isolated job
+      # container; udev rules cannot be installed or reloaded from this step.
+      # On failure the diagnostics land in the failed step's log, which the
+      # bridge forwards to the GitHub PR. Opening the device tells the causes
+      # apart: "Operation not permitted" means Docker's device cgroup denies it
+      # (/dev/kvm mounted as a volume instead of passed with --device ...:rwm);
+      # "Permission denied" means file permissions, missing capabilities or
+      # user-namespace remapping (a non-identity uid_map).
+      - name: Check KVM access
+        shell: bash
+        run: |
+          kvm_diagnostics() {
+            echo "::group::KVM diagnostics"
+            id
+            ls -l /dev/kvm 2>&1 || true
+            grep -E '^Cap(Eff|Bnd):' /proc/self/status || true
+            echo "uid_map: $(tr -s ' ' < /proc/self/uid_map)"
+            if [[ -e /dev/kvm ]]; then
+              (exec 3<>/dev/kvm) 2>&1 && echo "open /dev/kvm read-write: ok" || true
+            fi
+            echo "::endgroup::"
+          }
+
+          if [[ ! -c /dev/kvm ]]; then
+            kvm_diagnostics
+            echo "::error::/dev/kvm is missing. On Unraid, verify that the host exposes /dev/kvm and add --device=/dev/kvm to act_runner container.options."
+            exit 1
+          fi
+
+          if [[ ! -r /dev/kvm || ! -w /dev/kvm ]] || ! (exec 3<>/dev/kvm) 2>/dev/null; then
+            kvm_diagnostics
+            echo "::error::/dev/kvm exists but is not accessible to this job. See the KVM diagnostics above, check the host device permissions and the act_runner Docker device mapping."
+            exit 1
+          fi
 
       - name: Run instrumented tests on an API 35 emulator
         uses: reactivecircus/android-emulator-runner@v2
@@ -80,6 +119,16 @@ jobs:
           script: |
             adb logcat -c
             ./gradlew connectedDebugAndroidTest --stacktrace || (find app/build/outputs/androidTest-results -name '*.xml' -exec cat {} \; ; adb logcat -d -v threadtime NownDiagnostics:D BlockingSmokeTest:D AndroidRuntime:E ActivityManager:W '*:S' | tail -n 400; exit 1)
+
+      # The bridge to GitHub forwards only part of the job log, and post-job
+      # steps fill its tail. Put the failed instrumented tests into one marked
+      # block, the job summary and annotations.
+      - name: Summarise failure
+        if: failure()
+        run: >-
+          python3 scripts/ci_failure_digest.py
+          --title "Android E2E"
+          --junit app/build/outputs/androidTest-results
 
       - name: Upload instrumented test reports
         if: always()

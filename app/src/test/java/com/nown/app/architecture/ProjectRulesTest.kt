@@ -36,6 +36,52 @@ class ProjectRulesTest {
     }
 
     @Test
+    fun `composables get their state as parameters, not from the container`() {
+        val violations = allKotlinFiles()
+            .filter { it.relativePath == MAIN_COMPOSABLE || it.relativePath.startsWith("feature/") }
+            .flatMap { it.matchesOf(CONTAINER_LOOKUP) }
+
+        assertNone("Composables read Nown's state through NownAppController parameters", violations)
+    }
+
+    @Test
+    fun `device does not reference feature, NFC, blocking or session code`() {
+        val violations = kotlinFilesIn(listOf("device")).flatMap { file ->
+            DEVICE_FORBIDDEN.flatMap { file.referencesTo(it) }
+        }
+
+        assertNone(
+            "device reads the platform; features pass their details in (see CLAUDE.md, code conventions)",
+            violations,
+        )
+    }
+
+    @Test
+    fun `screens use only core and domain`() {
+        val violations = kotlinFilesIn(listOf("feature")).flatMap { file ->
+            FEATURE_FORBIDDEN.flatMap { file.referencesTo(it) }
+        }
+
+        assertNone("Screens get plain values and callbacks; NownApp maps the rest (see CLAUDE.md)", violations)
+    }
+
+    @Test
+    fun `domain and data do not reference Compose`() {
+        val violations = kotlinFilesIn(listOf("domain", "data")).flatMap { it.matchesOf(COMPOSE_REFERENCE) }
+
+        assertNone("domain and data stay free of UI types; screens own their UI models (see CLAUDE.md)", violations)
+    }
+
+    @Test
+    fun `storage keys and the preferences source stay in data`() {
+        val violations = allKotlinFiles()
+            .filterNot { it.relativePath.startsWith("data/") || it.relativePath == CONTAINER_FILE }
+            .flatMap { file -> STORAGE_INTERNALS.flatMap { file.referencesTo(it) } }
+
+        assertNone("Other packages store through a data repository, not PreferenceKeys or the data source", violations)
+    }
+
+    @Test
     fun `only the coordinator changes sessions through the repository`() {
         val violations = allKotlinFiles()
             .filterNot { it.relativePath == SESSION_COORDINATOR }
@@ -170,8 +216,23 @@ class ProjectRulesTest {
             "nfc/NfcUnlockActivity.kt" to "com.nown.app.app.NownApplication",
         )
 
+        val DEVICE_FORBIDDEN = listOf("feature", "nfc", "blocking", "session").map { "com.nown.app.$it" }
+
+        // MainActivity hands NownApp its controller; screens below get plain values.
+        const val MAIN_COMPOSABLE = "app/NownApp.kt"
+        val CONTAINER_LOOKUP = Regex("""\bNownApplication\b|\bAppContainer\b|\.container\b""")
+
+        val FEATURE_FORBIDDEN = listOf("app", "data", "device", "session", "blocking", "nfc").map { "com.nown.app.$it" }
+
+        // referencesTo only knows Nown's own packages, so library references need their own pattern.
+        val COMPOSE_REFERENCE = Regex("""\bandroidx\.compose\.""")
+
+        // AppContainer builds the data source; every other package goes through a repository.
+        const val CONTAINER_FILE = "app/AppContainer.kt"
+        val STORAGE_INTERNALS = listOf("com.nown.app.data.PreferenceKeys", "com.nown.app.data.PreferencesDataSource")
+
         const val SESSION_COORDINATOR = "session/SessionRuntimeCoordinator.kt"
-        val SESSION_MUTATION = Regex("""\b[sS]essionRepository\??\.(start|finish|finishExpired|emergencyUnlock)\(""")
+        val SESSION_MUTATION = Regex("""\b[sS]ession(?:Repository|Store)\??\.(save|clear)\(""")
 
         const val NETWORK_PERMISSION = "android.permission.INTERNET"
 

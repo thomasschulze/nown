@@ -8,6 +8,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -17,29 +18,31 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import com.nown.app.R
-import com.nown.app.core.util.formatMinutes
-import com.nown.app.domain.model.LaunchableApp
+import com.nown.app.core.ui.minutesText
 import com.nown.app.domain.model.PendingUiAction
-import com.nown.app.domain.usecase.StartSessionDestination
+import com.nown.app.feature.apppicker.AppPickerItem
 import com.nown.app.feature.apppicker.AppPickerScreen
 import com.nown.app.feature.dashboard.DashboardScreen
 import com.nown.app.feature.dashboard.DashboardUiState
 import com.nown.app.feature.onboarding.NownOnboardingScreen
 import com.nown.app.feature.session.ActiveSessionScreen
 import com.nown.app.feature.settings.SettingsScreen
-import kotlin.time.Duration.Companion.seconds
+import com.nown.app.nfc.EnrollResult
+import com.nown.app.nfc.EnrollmentStatus
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 
 @Composable
 fun NownApp(
+    controller: NownAppController,
     refresh: Int,
-    enrolling: Boolean,
-    enrollmentMessage: String?,
+    enrollment: EnrollmentStatus,
     pendingUiAction: PendingUiAction?,
     onPendingUiActionConsume: () -> Unit,
     onEnrollTag: () -> Unit,
@@ -54,26 +57,13 @@ fun NownApp(
     onRefresh: () -> Unit,
 ) {
     val context = LocalContext.current
-    val container = remember { (context.applicationContext as NownApplication).container }
-    val sessionRepository = container.sessionRepository
-    val sessionRuntimeCoordinator = container.sessionRuntimeCoordinator
-    val startSessionCoordinator = container.startSessionCoordinator
-    val settingsRepository = container.settingsRepository
-    val statsRepository = container.statsRepository
-    val nfcRepository = container.nfcRepository
-    val deviceProfile = container.deviceProfile
-    val appRepository = container.appRepository
+    val enrolling = enrollment == EnrollmentStatus.Waiting
+    val enrollmentMessage = enrollmentMessage(enrollment)
 
-    var selected by remember(refresh) { mutableStateOf(settingsRepository.selectedPackages()) }
-    var durationMinutes by remember(refresh) { mutableIntStateOf(settingsRepository.defaultDurationMinutes()) }
+    var selected by remember(refresh) { mutableStateOf(controller.selectedPackages()) }
+    var durationMinutes by remember(refresh) { mutableIntStateOf(controller.defaultDurationMinutes()) }
     val uiState = rememberSaveable(saver = NownUiState.Saver) {
-        NownUiState(
-            initialScreen = if (settingsRepository.onboardingCompleted()) {
-                NownScreen.DASHBOARD
-            } else {
-                NownScreen.ONBOARDING
-            },
-        )
+        NownUiState(initialScreen = controller.initialScreen())
     }
 
     // Drop selected apps that were uninstalled or became protected. Querying the
@@ -82,29 +72,37 @@ fun NownApp(
     // change in the meantime.
     LaunchedEffect(refresh) {
         val snapshot = selected
-        val cleaned = withContext(Dispatchers.IO) {
-            val installed = appRepository.loadLaunchablePackageNames()
-            snapshot.filterTo(mutableSetOf()) { it in installed && appRepository.isBlockablePackage(it) }
-        }
+        val cleaned = withContext(Dispatchers.IO) { controller.cleanSelection(snapshot) }
         if (cleaned != snapshot && selected == snapshot) {
             selected = cleaned
-            settingsRepository.setSelectedPackages(cleaned)
+            controller.setSelectedPackages(cleaned)
         }
     }
 
+    // The app list lives here, above the picker branch, so it survives leaving the
+    // picker and coming back; the picker shows it at once and reloads quietly. It is
+    // held by the Activity's composition, not the process-wide container, so the
+    // icons are not kept in memory while a session runs in the background.
+    var launchableApps by remember { mutableStateOf<List<AppPickerItem>?>(null) }
+
     // Every change to these inputs (permissions, NFC, puck pairing, HyperOS
     // confirmation) is followed by a refresh, so one read per refresh suffices.
-    val protection = remember(refresh) { container.protectionStatusReader.read() }
-
-    fun currentStartDestination(): StartSessionDestination = startSessionCoordinator.currentDestination()
+    val protection = remember(refresh) { controller.protection() }
 
     fun openAutostartSettingsForReview() {
-        // HyperOS does not expose a trustworthy read API for this OEM setting.
-        // Opening the screen invalidates the previous confirmation so the user
-        // explicitly reconfirms the state after returning to Nown.
-        settingsRepository.setHyperOsAutostartConfirmed(false)
+        controller.reviewAutostart()
         onRefresh()
         onOpenAutostartSettings()
+    }
+
+    fun confirmAutostart() {
+        controller.confirmAutostart()
+        onRefresh()
+    }
+
+    fun completeOnboarding() {
+        controller.completeOnboarding()
+        uiState.finishOnboarding()
     }
 
     // Effects below restart only when their keys change. They call the latest
@@ -119,8 +117,8 @@ fun NownApp(
         pendingUiAction?.let { action ->
             uiState.consumePendingAction(
                 action = action,
-                sessionActive = sessionRepository.isActive(),
-                currentStartDestination = ::currentStartDestination,
+                sessionActive = controller.isSessionActive(),
+                currentStartDestination = controller::startDestination,
             )
             currentOnPendingUiActionConsume()
         }
@@ -128,19 +126,21 @@ fun NownApp(
 
     // The stored session includes one that expired but is not finished yet, so the
     // ticker keeps running until the expiry below has finished it.
-    val storedSession = sessionRepository.storedSession()
+    val storedSession = controller.storedSession()
     // Recompose once per second only while a session exists (countdown, expiry).
     // Without a session the idle dashboard no longer recomposes every second; the
     // clock is still read fresh on every recomposition, so it is never stale.
-    val secondTick by produceState(initialValue = 0, key1 = storedSession != null) {
-        if (storedSession == null) return@produceState
+    // Each tick lands where the remaining whole seconds change, so the shown value
+    // is never up to a second behind and expiry is handled on time.
+    val secondTick by produceState(initialValue = 0, key1 = storedSession) {
+        val session = storedSession ?: return@produceState
         while (true) {
-            delay(1.seconds)
+            delay(session.millisUntilNextSecondAt(System.currentTimeMillis()))
             value++
         }
     }
     val now = currentTimeMillis(secondTick)
-    val activeSession = sessionRepository.activeSession(now)
+    val activeSession = controller.activeSession(now)
     val active = activeSession != null
 
     LaunchedEffect(active) {
@@ -148,7 +148,7 @@ fun NownApp(
     }
 
     LaunchedEffect(active, now) {
-        if (!active && storedSession != null && sessionRuntimeCoordinator.finishExpired(now)) {
+        if (!active && storedSession != null && controller.finishExpiredSession(now)) {
             currentOnRefresh()
         }
     }
@@ -166,7 +166,7 @@ fun NownApp(
                 confirmButton = {
                     Button(
                         onClick = {
-                            sessionRuntimeCoordinator.finish()
+                            controller.endSession()
                             uiState.dismissDialog()
                             onRefresh()
                         },
@@ -190,25 +190,23 @@ fun NownApp(
                     Text(
                         stringResource(
                             R.string.start_presence_confirm,
-                            formatMinutes(settingsRepository.defaultDurationMinutes()),
+                            LocalResources.current.minutesText(controller.defaultDurationMinutes()),
                         ),
                     )
                 },
                 confirmButton = {
                     Button(
                         onClick = {
-                            // Revalidate at the moment of commitment. Permissions, NFC or selected
-                            // apps may have changed while the confirmation dialog was visible.
-                            val destination = currentStartDestination()
-                            if (destination != StartSessionDestination.CONFIRM) {
-                                uiState.routeStartDestination(destination)
-                            } else {
-                                // Reader mode must not consume the next puck tap as enrollment.
-                                onCancelEnrollment()
-                                sessionRuntimeCoordinator.start(settingsRepository.defaultDurationMinutes())
-                                uiState.dismissDialog()
-                                uiState.showDashboard()
-                                onRefresh()
+                            when (val confirmation = controller.confirmStart()) {
+                                is StartConfirmation.Reroute -> uiState.routeStartDestination(confirmation.destination)
+
+                                is StartConfirmation.Started -> {
+                                    // Reader mode must not consume the next puck tap as enrollment.
+                                    onCancelEnrollment()
+                                    uiState.dismissDialog()
+                                    uiState.showDashboard()
+                                    onRefresh()
+                                }
                             }
                         },
                     ) {
@@ -239,19 +237,10 @@ fun NownApp(
             onOpenUsageAccessSettings = onOpenUsageAccessSettings,
             onOpenAppSettings = onOpenAppSettings,
             onOpenAutostartSettings = ::openAutostartSettingsForReview,
-            onConfirmAutostart = {
-                settingsRepository.setHyperOsAutostartConfirmed(true)
-                onRefresh()
-            },
+            onConfirmAutostart = ::confirmAutostart,
             onNotificationPermissionResult = onRefresh,
-            onComplete = {
-                settingsRepository.setOnboardingCompleted(true)
-                uiState.finishOnboarding()
-            },
-            onBackAtStart = {
-                settingsRepository.setOnboardingCompleted(true)
-                uiState.finishOnboarding()
-            },
+            onComplete = ::completeOnboarding,
+            onBackAtStart = ::completeOnboarding,
         )
         return
     }
@@ -262,15 +251,15 @@ fun NownApp(
         DisposableEffect(Unit) {
             onDispose { currentOnCancelEnrollment() }
         }
-        val unusedAppRestrictionsState by container.unusedAppRestrictionsMonitor.state.collectAsState()
+        val unusedAppRestrictionsState by controller.unusedAppRestrictions.collectAsState()
         SettingsScreen(
             unusedAppRestrictionsState = unusedAppRestrictionsState,
             onOpenUnusedAppSettings = onOpenUnusedAppSettings,
-            onRetryUnusedAppCheck = { container.unusedAppRestrictionsMonitor.refresh() },
+            onRetryUnusedAppCheck = controller::refreshUnusedAppRestrictions,
             onOpenNotificationSettings = onOpenNotificationSettings,
             protection = protection,
-            tagDisplayId = nfcRepository.displayId(),
-            deviceProfile = deviceProfile,
+            tagDisplayId = controller.pairedPuckId(),
+            deviceName = controller.deviceName,
             enrolling = enrolling,
             enrollmentMessage = enrollmentMessage,
             onEnrollTag = onEnrollTag,
@@ -279,10 +268,7 @@ fun NownApp(
             onOpenUsageAccessSettings = onOpenUsageAccessSettings,
             onOpenAppSettings = onOpenAppSettings,
             onOpenAutostartSettings = ::openAutostartSettingsForReview,
-            onConfirmAutostart = {
-                settingsRepository.setHyperOsAutostartConfirmed(true)
-                onRefresh()
-            },
+            onConfirmAutostart = ::confirmAutostart,
             onBack = uiState::showDashboard,
         )
         return
@@ -290,17 +276,20 @@ fun NownApp(
 
     if (uiState.screen == NownScreen.APP_PICKER) {
         // Loading labels and icons is expensive: do it off the main thread and only
-        // while the picker is visible. A reload on resume keeps showing the previous list.
-        val apps by produceState<List<LaunchableApp>?>(initialValue = null, key1 = refresh) {
-            value = withContext(Dispatchers.IO) { appRepository.loadLaunchableApps() }
+        // while the picker is visible. Opening the picker and resuming both reload,
+        // while the previous list stays visible.
+        LaunchedEffect(refresh) {
+            launchableApps = withContext(Dispatchers.IO) {
+                controller.loadLaunchableApps().map { AppPickerItem(it.app, it.icon?.asImageBitmap()) }
+            }
         }
         AppPickerScreen(
-            apps = apps,
+            apps = launchableApps,
             initialSelected = selected,
             onBack = uiState::showDashboard,
             onSelectionChange = {
                 selected = it
-                settingsRepository.setSelectedPackages(it)
+                controller.setSelectedPackages(it)
             },
         )
         return
@@ -308,10 +297,10 @@ fun NownApp(
 
     if (activeSession != null) {
         ActiveSessionScreen(
-            remainingMillis = sessionRepository.remainingMillis(now),
+            remainingMillis = controller.remainingMillis(now),
             session = activeSession,
-            selectedCount = settingsRepository.selectedPackages().size,
-            tagId = nfcRepository.displayId(),
+            selectedCount = controller.selectedPackages().size,
+            tagId = controller.pairedPuckId(),
             protection = protection,
             onOpenAccessibilitySettings = onOpenAccessibilitySettings,
             onOpenUsageAccessSettings = onOpenUsageAccessSettings,
@@ -319,7 +308,7 @@ fun NownApp(
             onOpenAppSettings = onOpenAppSettings,
             onOpenAutostartSettings = ::openAutostartSettingsForReview,
             onEmergencyExit = {
-                sessionRuntimeCoordinator.emergencyUnlock()
+                controller.emergencyUnlock()
                 onRefresh()
             },
         )
@@ -331,8 +320,8 @@ fun NownApp(
             durationMinutes = durationMinutes,
             selectedCount = selected.size,
             protection = protection,
-            tagDisplayId = nfcRepository.displayId(),
-            stats = statsRepository.stats(),
+            tagDisplayId = controller.pairedPuckId(),
+            stats = controller.stats(),
             appVersion = remember(context) {
                 runCatching {
                     context.packageManager.getPackageInfo(context.packageName, 0).versionName
@@ -342,13 +331,34 @@ fun NownApp(
         onOpenSettings = uiState::openSettings,
         onDurationChange = {
             durationMinutes = it
-            settingsRepository.setDefaultDurationMinutes(it)
+            controller.setDefaultDurationMinutes(it)
         },
         onChooseApps = uiState::openAppPicker,
-        onStartFocus = { uiState.routeStartDestination(currentStartDestination()) },
+        onStartFocus = { uiState.routeStartDestination(controller.startDestination()) },
     )
 }
 
 /** Current wall-clock time. Passing [tick] makes the caller recompose whenever it changes. */
 @Suppress("UNUSED_PARAMETER")
 private fun currentTimeMillis(tick: Int): Long = System.currentTimeMillis()
+
+/** What the puck pairing shows under its button; null while nothing is going on. */
+@Composable
+@ReadOnlyComposable
+private fun enrollmentMessage(status: EnrollmentStatus): String? = when (status) {
+    EnrollmentStatus.Idle -> null
+
+    EnrollmentStatus.NoNfcHardware -> stringResource(R.string.msg_no_nfc_hardware)
+
+    EnrollmentStatus.NfcOff -> stringResource(R.string.msg_turn_on_nfc)
+
+    EnrollmentStatus.Waiting -> stringResource(R.string.msg_hold_nfc_puck)
+
+    is EnrollmentStatus.Finished -> when (val result = status.result) {
+        is EnrollResult.Success -> stringResource(R.string.msg_puck_connected_success, result.displayId)
+        EnrollResult.WriteProtected -> stringResource(R.string.msg_nfc_write_protected)
+        EnrollResult.InsufficientStorage -> stringResource(R.string.msg_nfc_insufficient_storage)
+        EnrollResult.NotSupported -> stringResource(R.string.msg_nfc_not_supported)
+        is EnrollResult.Failed -> stringResource(R.string.msg_puck_write_failed, result.reason)
+    }
+}

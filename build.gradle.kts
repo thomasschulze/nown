@@ -23,26 +23,34 @@ spotless {
             .customRuleSets(listOf("io.nlopez.compose.rules:ktlint:${libs.versions.composeRules.get()}"))
     }
     kotlinGradle {
-        target("*.gradle.kts", "app/*.gradle.kts")
+        target("*.gradle.kts", "app/*.gradle.kts", "gradle/ci/*.gradle.kts")
         ktlint(libs.versions.ktlint.get())
     }
     // Everything else that is text: no trailing whitespace, newline at the end.
     format("misc") {
+        // Excluded on the file tree itself, not with targetExclude: Gradle then never
+        // walks build output. targetExclude only filters after a full walk, and a
+        // resource-merge task deleting a directory under build/ during that walk
+        // failed the check with "Could not read path".
         target(
-            "**/*.md",
-            "**/*.xml",
-            "**/*.yml",
-            "**/*.json",
-            "**/*.py",
-            "scripts/*.sh",
-            "*.properties",
-            "gradle/*.toml",
-            ".editorconfig",
-            ".gitattributes",
-            ".gitignore",
-            ".git-blame-ignore-revs",
+            fileTree(rootDir) {
+                include(
+                    "**/*.md",
+                    "**/*.xml",
+                    "**/*.yml",
+                    "**/*.json",
+                    "**/*.py",
+                    "scripts/*.sh",
+                    "*.properties",
+                    "gradle/*.toml",
+                    ".editorconfig",
+                    ".gitattributes",
+                    ".gitignore",
+                    ".git-blame-ignore-revs",
+                )
+                exclude("**/build/**", ".gradle/**", ".kotlin/**", ".git/**", "local.properties")
+            },
         )
-        targetExclude("**/build/**", ".gradle/**", "local.properties")
         trimTrailingWhitespace()
         endWithNewline()
     }

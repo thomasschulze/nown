@@ -1,12 +1,7 @@
 name: Android CI
 
 on:
-  pull_request:
-    branches:
-      - main
   push:
-    branches:
-      - main
   workflow_dispatch:
 
 permissions:
@@ -31,6 +26,9 @@ jobs:
       # workflow, instead of when an agent session cannot build.
       - name: Check agent setup versions
         run: bash scripts/agent-setup.sh --check
+
+      - name: Test the failure digest
+        run: python3 -m unittest discover -s scripts -p 'test_ci_failure_digest.py'
 
       - name: Set up JDK 17
         uses: actions/setup-java@v6
@@ -58,10 +56,40 @@ jobs:
           # actions/cache-based provider that v4 used.
           cache-provider: basic
 
-      # Test APKs are signed with a stable key when the repository provides one,
-      # so a new test build installs over the previous one. Pull requests from
-      # forks get no secrets and fall back to a per-run debug key.
+      # Maven Central rate-limits the runner's IP (HTTP 429); see the init
+      # script for why Google's mirror is asked first. CI only.
+      - name: Prefer Google's Maven Central mirror
+        shell: bash
+        run: |
+          init_dir="${GRADLE_USER_HOME:-$HOME/.gradle}/init.d"
+          mkdir -p "$init_dir"
+          cp gradle/ci/maven-central-mirror.init.gradle.kts "$init_dir/"
+
+      # Robolectric downloads the Android framework JAR for the SDK in
+      # robolectric.properties (android-all-instrumented, about 200 MB) itself
+      # at test time, into ~/.m2/repository, outside Gradle and its cache. The
+      # key names the Robolectric version and that SDK, so a bump downloads
+      # once; no restore-keys, so old JARs do not pile up in the cache.
+      - name: Robolectric cache key
+        id: robolectric-key
+        shell: bash
+        run: |
+          version=$(sed -n 's/^robolectric = "\(.*\)"$/\1/p' gradle/libs.versions.toml)
+          test -n "$version"
+          echo "key=robolectric-$version-${{ hashFiles('app/src/test/resources/robolectric.properties') }}" >> "$GITHUB_OUTPUT"
+
+      - name: Restore Robolectric runtime JARs
+        id: robolectric-cache
+        uses: actions/cache/restore@v4
+        with:
+          path: ~/.m2/repository/org/robolectric
+          key: ${{ steps.robolectric-key.outputs.key }}
+
+      # Test APKs are signed with a stable key when the repository provides one
+      # (Gitea repository secrets), so a new test build installs over the
+      # previous one. Without the secrets CI falls back to a per-run debug key.
       - name: Restore stable test signing key
+        shell: bash
         env:
           NOWN_TEST_KEYSTORE_BASE64: ${{ secrets.NOWN_TEST_KEYSTORE_BASE64 }}
           NOWN_TEST_KEYSTORE_PASSWORD: ${{ secrets.NOWN_TEST_KEYSTORE_PASSWORD }}
@@ -73,14 +101,54 @@ jobs:
             echo "::notice::Test signing secrets are not set; test APKs use a per-run debug key and cannot be installed over each other."
           fi
 
-      - name: Run format check, unit tests, lint, debug build and minified release build
+      # The console output is also kept in a file so the failure digest below
+      # can pick out compiler errors and Gradle's "What went wrong" sections.
+      - name: Run the shared agent validation
+        shell: bash
         env:
           NOWN_TEST_KEYSTORE_PASSWORD: ${{ secrets.NOWN_TEST_KEYSTORE_PASSWORD }}
-        run: ./gradlew spotlessCheck testDebugUnitTest lintDebug assembleDebug assembleRelease bundleRelease --stacktrace
+        run: |
+          set -o pipefail
+          ./scripts/agent-check.sh 2>&1 | tee "$RUNNER_TEMP/gradle.log"
 
       - name: Remove test signing key
         if: always()
         run: rm -f "$RUNNER_TEMP/nown-test.keystore"
+
+      # Saved after failed tests too: the download is complete by then, and a
+      # red branch should not download it again on the next push. Skipped for
+      # cancelled runs, which may stop in the middle of the download. When the
+      # build fails before any Robolectric test, the path is missing and
+      # actions/cache only warns.
+      - name: Save Robolectric runtime JARs
+        if: ${{ !cancelled() && steps.robolectric-cache.outputs.cache-hit != 'true' }}
+        uses: actions/cache/save@v4
+        with:
+          path: ~/.m2/repository/org/robolectric
+          key: ${{ steps.robolectric-key.outputs.key }}
+
+      # The bridge to GitHub forwards only part of the job log, and post-job
+      # steps fill its tail. Put the cause (failed tests, lint, compiler and
+      # Gradle errors) into one marked block, the job summary and annotations.
+      - name: Summarise failure
+        if: failure()
+        run: >-
+          python3 scripts/ci_failure_digest.py
+          --title "Android CI"
+          --junit app/build/test-results
+          --lint app/build/reports
+          --gradle-log "$RUNNER_TEMP/gradle.log"
+
+      - name: Upload test and lint reports
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: nown-ci-reports
+          path: |
+            app/build/reports/
+            app/build/test-results/
+          if-no-files-found: ignore
+          retention-days: 14
 
       - name: Upload debug APK
         uses: actions/upload-artifact@v7

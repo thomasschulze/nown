@@ -43,7 +43,7 @@ been renamed, so match by content when a name is missing.
 | `blocking/**` (detector, service, overlay, policy) | Blocking, Runtime resilience, **Quick smoke test (all steps)** |
 | `blocking/detector/**`, poll or delay constants, `device/DeviceProfile.kt` | as above. Hard rule 1: the PR must name the reproducible bug |
 | `OverlayPolicy` or `OverlayPolicyTest` expectations | the **whole checklist** (hard rule 2) |
-| `session/**`, `data/SessionRepository.kt` | Session start, Package boundaries and session ownership, Quick smoke test 1–4 |
+| `session/**`, `data/SessionRepository.kt`, `domain/model/FocusSession.kt` | Session start, Package boundaries and session ownership, Quick smoke test 1–4 |
 | `nfc/**`, `PuckToken`, `PuckTapHandler` | NFC pairing and taps, Puck (and its subsections), Quick smoke test 4 |
 | `device/**` (HyperOS, protection reader), `domain/model/ProtectionStatus*` | Protection status, HyperOS mandatory reliability setup, Quick smoke test 5 |
 | onboarding (`OnboardingStep`, `feature/onboarding`), `StartSessionFlow` | Onboarding steps and start requests, Session start |
@@ -54,6 +54,7 @@ been renamed, so match by content when a name is missing.
 | `res/xml/*backup*`, `*extraction*` rules, `allowBackup` | No backup or device transfer |
 | `build.gradle.kts`, `gradle/libs.versions.toml`, ProGuard/R8 rules | Release build (test the **minified** `nown-release-apk`), Quick smoke test |
 | `app/src/debug` or `app/src/release` (`diagnostics/DeviceDiagnostics`) | Development diagnostics; for `release`, also Release build |
+| `.github/workflows/android-e2e.yml` or runner/container configuration only | Device test: not needed; validate the workflow on the configured Gitea runner. For Unraid KVM failures, verify host `/dev/kvm`, runner device passthrough and job-container read/write access; do not add host udev setup to the job. |
 
 Several rows can apply. Dependency or AGP updates count as "could affect
 everything": run the Quick smoke test on the release APK.

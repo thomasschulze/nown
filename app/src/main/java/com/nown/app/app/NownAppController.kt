@@ -1,0 +1,135 @@
+package com.nown.app.app
+
+import com.nown.app.data.InstalledApp
+import com.nown.app.data.SessionRepository
+import com.nown.app.data.SettingsRepository
+import com.nown.app.data.StatsRepository
+import com.nown.app.device.UnusedAppRestrictionsMonitor
+import com.nown.app.domain.model.FocusSession
+import com.nown.app.domain.model.FocusStats
+import com.nown.app.domain.model.ProtectionStatus
+import com.nown.app.domain.model.UnusedAppRestrictionsState
+import com.nown.app.domain.usecase.StartSessionDestination
+import com.nown.app.session.SessionRuntimeCoordinator
+import kotlinx.coroutines.flow.StateFlow
+
+/** Outcome of confirming the start dialog. */
+sealed interface StartConfirmation {
+    /** A prerequisite changed while the dialog was open: route there instead of starting. */
+    data class Reroute(val destination: StartSessionDestination) : StartConfirmation
+
+    data class Started(val session: FocusSession) : StartConfirmation
+}
+
+/**
+ * Application actions behind Nown's main UI.
+ *
+ * `NownApp` renders and navigates; every read of Nown's state and every change
+ * it requests goes through this class, so the decisions behind the screens are
+ * plain Kotlin and unit-testable. Navigation stays in [NownUiState]: methods
+ * return typed results and the UI decides where to go.
+ */
+class NownAppController(
+    private val settingsRepository: SettingsRepository,
+    private val sessionRepository: SessionRepository,
+    private val statsRepository: StatsRepository,
+    private val sessionRuntimeCoordinator: SessionRuntimeCoordinator,
+    private val readProtection: () -> ProtectionStatus,
+    private val readStartDestination: () -> StartSessionDestination,
+    private val pairedPuckDisplayId: () -> String?,
+    private val launchablePackageNames: () -> Set<String>,
+    private val launchableApps: () -> List<InstalledApp>,
+    private val isBlockablePackage: (String) -> Boolean,
+    private val unusedAppRestrictionsMonitor: UnusedAppRestrictionsMonitor,
+    /** The phone's name for Settings, e.g. "Redmi Note 13". */
+    val deviceName: String,
+) {
+    /** Optional Settings recommendation; never gates a session (CLAUDE.md hard rule 3). */
+    val unusedAppRestrictions: StateFlow<UnusedAppRestrictionsState> get() = unusedAppRestrictionsMonitor.state
+
+    fun initialScreen(): NownScreen =
+        if (settingsRepository.onboardingCompleted()) NownScreen.DASHBOARD else NownScreen.ONBOARDING
+
+    fun protection(): ProtectionStatus = readProtection()
+
+    fun startDestination(): StartSessionDestination = readStartDestination()
+
+    /** Also an expired session that is not finished yet; keeps the countdown alive until expiry is handled. */
+    fun storedSession(): FocusSession? = sessionRepository.storedSession()
+
+    fun activeSession(nowMillis: Long): FocusSession? = sessionRepository.activeSession(nowMillis)
+
+    fun remainingMillis(nowMillis: Long): Long = sessionRepository.remainingMillis(nowMillis)
+
+    fun isSessionActive(): Boolean = sessionRepository.isActive()
+
+    /**
+     * Revalidates the prerequisites at the moment of commitment: permissions,
+     * NFC or the selected apps may have changed while the dialog was visible.
+     */
+    fun confirmStart(): StartConfirmation {
+        val destination = readStartDestination()
+        if (destination != StartSessionDestination.CONFIRM) return StartConfirmation.Reroute(destination)
+        return StartConfirmation.Started(sessionRuntimeCoordinator.start(settingsRepository.defaultDurationMinutes()))
+    }
+
+    fun endSession() {
+        sessionRuntimeCoordinator.finish()
+    }
+
+    fun emergencyUnlock() {
+        sessionRuntimeCoordinator.emergencyUnlock()
+    }
+
+    /** Finishes a session whose end has passed; true when one was finished. */
+    fun finishExpiredSession(nowMillis: Long): Boolean = sessionRuntimeCoordinator.finishExpired(nowMillis)
+
+    fun selectedPackages(): Set<String> = settingsRepository.selectedPackages()
+
+    fun setSelectedPackages(packages: Set<String>) {
+        settingsRepository.setSelectedPackages(packages)
+    }
+
+    /**
+     * [selected] without apps that were uninstalled or became protected.
+     * Queries the package manager: call it off the main thread.
+     */
+    fun cleanSelection(selected: Set<String>): Set<String> {
+        val installed = launchablePackageNames()
+        return selected.filterTo(mutableSetOf()) { it in installed && isBlockablePackage(it) }
+    }
+
+    /** Loads labels and icons: call it off the main thread. */
+    fun loadLaunchableApps(): List<InstalledApp> = launchableApps()
+
+    fun defaultDurationMinutes(): Int = settingsRepository.defaultDurationMinutes()
+
+    fun setDefaultDurationMinutes(minutes: Int) {
+        settingsRepository.setDefaultDurationMinutes(minutes)
+    }
+
+    /**
+     * Call before opening the HyperOS autostart screen. HyperOS has no
+     * trustworthy read API for it, so opening the screen invalidates the previous
+     * confirmation and the user reconfirms after returning (CLAUDE.md hard rule 4).
+     */
+    fun reviewAutostart() {
+        settingsRepository.setHyperOsAutostartConfirmed(false)
+    }
+
+    fun confirmAutostart() {
+        settingsRepository.setHyperOsAutostartConfirmed(true)
+    }
+
+    fun completeOnboarding() {
+        settingsRepository.setOnboardingCompleted(true)
+    }
+
+    fun stats(): FocusStats = statsRepository.stats()
+
+    fun pairedPuckId(): String? = pairedPuckDisplayId()
+
+    fun refreshUnusedAppRestrictions() {
+        unusedAppRestrictionsMonitor.refresh()
+    }
+}

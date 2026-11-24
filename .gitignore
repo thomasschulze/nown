@@ -1,4 +1,6 @@
 .gradle/
+# Kotlin compiler daemon session files, written by every Gradle build.
+.kotlin/
 .idea/
 local.properties
 build/
@@ -13,3 +15,6 @@ app/build/
 *.keystore
 *.p12
 keystore.properties
+
+# Python bytecode from the hook and script tests
+__pycache__/

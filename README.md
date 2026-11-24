@@ -67,10 +67,12 @@ Dependencies are wired manually in `AppContainer`; there is no DI framework.
 `AppContainer` is the composition root and the only place that knows concrete
 implementations across packages. Lower packages do not import `app`: `core`
 utilities take what they check as parameters (e.g. the accessibility service
-component), the session layer talks to the foreground service through the
+component), `ProtectionStatusReader` gets the pairing state as a function
+instead of the NFC repository, the session layer talks to the foreground service through the
 `SessionServiceController` port, and services and the NFC entry open the main
 screen through `mainScreenIntent()`. Android entry points (services, NFC
-activity) still obtain the container from `NownApplication`.
+activity, `MainActivity`) still obtain the container from `NownApplication`;
+composables never do: `MainActivity` passes `NownApp` its `NownAppController`.
 
 ### Blocking engine
 
@@ -101,14 +103,18 @@ so a blocked app next to it stays blocked.
 
 ### App layer
 
-- `SessionRepository` is the persisted source of truth for the session.
-  `activeSession(now)` returns only a running session; `storedSession()` also
-  returns one that expired but is not finished yet and is meant only for
-  finishing and cleanup. `SessionRuntimeCoordinator` (package `session`) is the
-  single owner of session changes: start, finish, expiry and emergency unlock
-  all go through it, from the UI and from both services, and it keeps the
-  foreground service in sync through `SessionServiceController`. Starting a
-  session does not change the default duration in Settings.
+- `FocusSession` (package `domain`) holds the session rules: duration limits,
+  when a session is active, remaining and focused time, and how a stored
+  session with a missing start is restored. `SessionRepository` only persists
+  the one session; `activeSession(now)` returns only a running session;
+  `storedSession()` also returns one that expired but is not finished yet and
+  is meant only for finishing and cleanup. `SessionRuntimeCoordinator`
+  (package `session`) is the single owner of session changes: start, finish,
+  expiry and emergency unlock all go through it, from the UI and from both
+  services. It writes through the `SessionStore` port (implemented by
+  `SessionRepository`), records focus statistics and keeps the foreground
+  service in sync through `SessionServiceController`. Starting a session does
+  not change the default duration in Settings.
 - `NownUiState` owns screen, dialog and onboarding-entry transitions. Screen and
   onboarding entry are saveable; confirmation dialogs are not restored.
   Onboarding steps are the `OnboardingStep` enum; `OnboardingStep.sequence()`
@@ -117,7 +123,10 @@ so a blocked app next to it stays blocked.
   routing checks the requirements in the same order. Setup entered from a
   start request skips steps that are already done (`nextPending`).
 - `StartSessionCoordinator` reads the start prerequisites for dashboard and puck
-  requests. The final Start confirmation revalidates them.
+  requests and passes one `ProtectionStatus` to `resolveStartSessionDestination`.
+  A recognized puck tap counts as a ready puck for that request
+  (`ProtectionStatus.afterPuckTap()`). The final Start confirmation revalidates
+  them.
 - `PuckTapHandler` maps a typed `PuckTapped` input to invalid, start or end
   requests (`PendingUiAction.START` / `END_CONFIRM`). Before first-run setup
   is complete a tap only brings Nown to the front (`OpenSetup`), so it never
@@ -127,14 +136,24 @@ so a blocked app next to it stays blocked.
   SharedPreferences, so stale commands cannot replay after process death.
 - NFC: `PuckToken` holds the pure token rules (generate, SHA-256 hash, constant-
   time verification, display ID `NW-XXXX-XXXX`) and is unit-tested.
-  `NfcRepository` reads/writes the tag and stores the pairing; enrollment returns
-  a typed `EnrollResult` that the UI turns into text. `NfcTagDispatchGuard.
+  `NfcRepository` reads/writes the tag; `PuckPairingRepository` (package
+  `data`) stores the pairing, i.e. the token hash and display ID, under the keys
+  earlier versions used. Enrollment returns a typed `EnrollResult` that the UI
+  turns into text. `PuckEnrollment` holds the pairing decisions (whether reader
+  mode listens, one tag per attempt, cancel when NFC is switched off) as a typed
+  `EnrollmentStatus`; `MainActivity` only drives the adapter and reader mode,
+  and `NownApp` turns the status into text. `NfcTagDispatchGuard.
   suppressUntilRemoved()` is the single place that keeps one physical tap (or a
   long hold) from being handled twice, for both pairing and taps.
-- `NownApp` reads repositories in composition and refreshes on resume through
-  `refresh`. Expensive package-manager work (app list with icons, selection
+- `NownAppController` holds the application actions behind the main UI: every
+  read of Nown's state and every change `NownApp` requests (start
+  confirmation with revalidation, end, emergency unlock, expiry, autostart
+  review, onboarding completion, selection cleanup). Methods return typed
+  results such as `StartConfirmation`; navigation stays in `NownUiState`.
+  `NownApp` renders, navigates and refreshes on resume through `refresh`. Expensive package-manager work (app list with icons, selection
   cleanup) runs on `Dispatchers.IO`. The one-second ticker runs only while a
-  session exists.
+  session exists and ticks where the remaining whole seconds change
+  (`FocusSession.millisUntilNextSecondAt`).
 
 ### HyperOS reliability
 
@@ -217,11 +236,15 @@ channel 3. Gradle **9.9.1** comes from the wrapper
 (`gradle/wrapper/gradle-wrapper.properties`, pinned with
 `distributionSha256Sum`); CI uses the same wrapper and validates its JAR.
 
-Run the CI checks locally:
+Run the same validation task list used by Android CI:
 
 ```sh
-./gradlew spotlessCheck testDebugUnitTest lintDebug assembleDebug assembleRelease bundleRelease --stacktrace
+./scripts/agent-check.sh
 ```
+
+The script is the canonical local/CI entry point. While iterating, run only the
+Gradle task or filtered test relevant to the change; run the full script before
+pushing.
 
 Kotlin code and Gradle scripts are formatted with ktlint through Spotless; the
 rules live in `.editorconfig`. Other text files (Markdown, XML, YAML, JSON,
@@ -256,7 +279,8 @@ Without further setup, every CI run creates a new debug key. Android then
 refuses to install a test APK over the previous one, so each test needs an
 uninstall and loses puck pairing and settings. A stable test key avoids that:
 CI signs `nown-debug-apk` and `nown-release-apk` with it whenever these
-repository secrets exist (Settings → Secrets and variables → Actions):
+repository secrets exist in Gitea, where CI runs (repository Settings → Actions
+→ Secrets; GitHub secrets are not used):
 
 | Secret | Content |
 | --- | --- |
@@ -275,25 +299,99 @@ base64 -w0 nown-test.keystore    # macOS: base64 -i nown-test.keystore
 Use the same password for store and key. Keep the keystore outside the
 repository. This key is only for test builds; it is not the Play upload key.
 After the switch, uninstall the old test build once; from then on, test APKs
-install over each other. Pull requests from forks get no secrets and fall back
-to the per-run debug key.
+install over each other. Without the secrets, CI falls back to the per-run
+debug key.
 
 ## CI
 
-GitHub Actions (`.github/workflows/android-ci.yml`) runs on pull requests to
-`main` and pushes to `main`: unit tests, Android Lint, the debug APK, and the
-minified release APK and bundle. Artifacts per run:
+The workflows in `.github/workflows` run on a self-hosted **Gitea Actions**
+runner, not on GitHub Actions. Gitea mirrors the GitHub repository; mirroring
+copies branches and commits, not pull requests. Every workflow therefore runs
+on `push` (and `workflow_dispatch`), so a pushed PR branch is tested as a
+branch. To find the run for a GitHub PR, compare the run's commit with the PR's
+head SHA. Results reach the GitHub PR only through the CI bridge, which is
+deployment configuration outside this repository (`thomasschulze/ci-tools`); a
+PR without checks on GitHub has not necessarily gone untested.
+
+The bridge publishes one commit status per workflow (`Gitea CI /
+android-ci.yml`). A failed run gets a comment with the failed step's errors,
+the failure digest (below) and the redacted tail of its log: on the open PR
+whose head is the failed commit, or, for a run on `main` without a PR, on the
+commit itself. From bridge version 1.4 each PR has one comment per workflow,
+edited for every new failure and marked as resolved once the workflow passes
+again; a commit comment on `main` is resolved by a later green commit. A failed
+status's "Details" link opens its comment. The private Gitea address never
+appears on GitHub.
+
+Both Android workflows copy `gradle/ci/maven-central-mirror.init.gradle.kts`
+into Gradle's `init.d`, so CI resolves Maven Central artifacts from Google's
+official mirror first and falls back to Maven Central. The same script sets
+`robolectric.dependency.repo.url` for the unit tests: Robolectric downloads the
+Android framework JARs (about 200 MB per SDK) itself at test time, outside
+Gradle's repositories, and that download was the largest one hitting the limit. The self-hosted runner
+shares one IP, feature branches start without a Gradle cache, and Maven Central
+answered repeated full downloads with HTTP 429. Local builds are unchanged.
+`android-ci.yml` also caches those Robolectric JARs (`~/.m2/repository/org/robolectric`)
+under a key made of the Robolectric version and the SDK in
+`app/src/test/resources/robolectric.properties`, so they are downloaded once per
+version instead of on every run.
+
+`android-ci.yml` runs unit tests, Android Lint, the debug APK, and the minified
+release APK and bundle on every push. Artifacts per run (in the Gitea run):
 
 - `nown-debug-apk` (30 days)
 - `nown-release-apk`: minified, test-signed (see above), for device smoke tests (30 days)
 - `nown-release-mapping`: R8 mapping (90 days)
+- `nown-ci-reports`: unit test results and lint reports, only for failed runs
+  (14 days)
+
+When Android CI or Android E2E fails, a last step runs
+`scripts/ci_failure_digest.py`. It prints the cause (failed tests with
+assertion and stack trace, lint issues, Kotlin compiler errors and Gradle's
+"What went wrong") between `=== NOWN FAILURE DIGEST BEGIN ===` and
+`=== NOWN FAILURE DIGEST END ===`, writes it to the job summary and emits
+annotations. Post-job steps fill the end of a job log; the bridge (from version
+1.1) shows this block at the top of its PR comment instead of relying on the
+log's tail.
 
 A second workflow (`.github/workflows/android-e2e.yml`) runs the instrumented
 end-to-end tests on an API 35 emulator (`connectedDebugAndroidTest`) and uploads
 `nown-e2e-reports`. It is separate so a slow or flaky emulator never hides the
-main results; treat a red E2E run as a finding to investigate.
+main results; treat a red E2E run as a finding to investigate. The emulator
+needs KVM: the runner passes the host's `/dev/kvm` into the job container, and
+the job checks access before it starts the emulator. Runner requirements are in
+CLAUDE.md under "CI runner notes".
 
 CI must be green before merging. It does not replace device tests.
+
+The "Blocker rules" workflow (`.github/workflows/blocker-rules.yml`) checks
+CLAUDE.md hard rules 1 and 2 mechanically on every push to a branch other than
+`main`, against the merge base with `main`:
+changed, added, removed or moved timing values (`*_MS` / `*_MILLIS` constants,
+`ReliabilityProfile` intervals), numeric literals in the detector and service
+code, accessibility config attributes and removed or changed
+`OverlayPolicyTest` assertions. Formatting-only changes do not count. It writes
+the verdict (`BLOCKER AREA`, `RULE 1`, `RULE 2`) and what the PR must then
+contain to the run log and job summary, with a warning annotation when the
+blocker is touched, and never fails the build. It no longer comments on the
+PR; from bridge version 1.4 the verdict is in the workflow's GitHub status
+description (`blocker-rules.yml: success, verdict RULE 1 (run …)`), and the
+full report stays in the Gitea run. No code leaves the runner; indirect effects are left to the `blocker-guard`
+subagent, which runs the same script first and never rates a change lower than
+it, and to the device test. Script: `scripts/check_blocker_rules.py`.
+
+The "Attribution" workflow (`.github/workflows/attribution.yml`) fails a push
+whose new commits contain links to Claude sessions (CLAUDE.md workflow rules);
+model names and co-author trailers are allowed. On a new branch it checks the commits since the
+merge base with `main`. It sees commits only: PR titles and descriptions live on
+GitHub, and the Claude Code hook is the only automatic check for them. Nothing
+removes a session link the GitHub tool appends to a new PR description, so read
+a new PR back and rewrite the body if needed; a footer without a session link
+may stay. Branch protection is not
+enforced on this private repository, so check it before merging. The check
+lives in `scripts/check_attribution.py`, shared with the
+Claude Code hook `.claude/hooks/guard_attribution.py`. Run the tests of both
+scripts with `python3 -m unittest discover -s scripts -p 'test_*.py'`.
 
 ## Testing
 
@@ -313,12 +411,19 @@ CI must be green before merging. It does not replace device tests.
   (`OnboardingStepTest`), blocking policy, overlay decisions
   (`OverlayPolicyTest`), protection readiness and session warnings
   (`ProtectionStatusTest`), emergency countdown, puck taps including taps during
-  first-run setup (`PuckTapHandlerTest`), puck tokens (`PuckTokenTest`), UI
-  state, session invariants.
+  first-run setup (`PuckTapHandlerTest`), puck tokens (`PuckTokenTest`),
+  recognizing the paired puck in NFC intents (`NfcRepositoryTest`), UI
+  state, session rules (`FocusSessionTest`) and the session lifecycle against
+  in-memory ports (`SessionRuntimeCoordinatorTest`) and on real
+  SharedPreferences (`SessionLifecycleTest`), session notification content
+  (`SessionNotificationContentTest`).
 - **Project rules** (`ProjectRulesTest`) read the source tree and fail on
-  package-boundary violations, `SessionRepository` mutations outside
-  `SessionRuntimeCoordinator`, an `INTERNET` permission in any manifest and
-  backup or device-transfer rules that do not exclude every data domain.
+  package-boundary violations (screens in `feature` see only `core` and
+  `domain`), Compose types in `domain` or `data`, `PreferenceKeys` or
+  `PreferencesDataSource` outside `data` and `AppContainer`, session writes
+  (`save`, `clear`) outside `SessionRuntimeCoordinator`, an `INTERNET`
+  permission in any manifest and backup or device-transfer rules that do not
+  exclude every data domain.
 - **Offline build check:** every build verifies the merged manifest of its
   variant, including what libraries add, and fails on `INTERNET`
   (`verifyDebugNoNetworkPermission`, `verifyReleaseNoNetworkPermission`).
@@ -334,10 +439,10 @@ CI must be green before merging. It does not replace device tests.
 
 Work goes through feature branch → pull request → CI → review → device test →
 merge. Repository conventions for contributors and coding agents are in
-[CLAUDE.md](CLAUDE.md) ([AGENTS.md](AGENTS.md) points other coding agents
-there); new pull requests start from
-[the PR template](.github/pull_request_template.md). Notable changes per version
-are in [CHANGELOG.md](CHANGELOG.md).
+[AGENTS.md](AGENTS.md) and [CLAUDE.md](CLAUDE.md); new issues can start from the
+templates in `.github/ISSUE_TEMPLATE/` and new pull requests from
+[the PR template](.github/pull_request_template.md). Notable app changes per
+version are in [CHANGELOG.md](CHANGELOG.md).
 
 Android Studio recreates local SDK configuration. `local.properties`, IDE state
 and build outputs are not tracked.

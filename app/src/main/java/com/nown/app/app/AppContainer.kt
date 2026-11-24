@@ -8,6 +8,7 @@ import com.nown.app.blocking.service.SessionForegroundService
 import com.nown.app.core.util.NownActions
 import com.nown.app.data.AppRepository
 import com.nown.app.data.PreferencesDataSource
+import com.nown.app.data.PuckPairingRepository
 import com.nown.app.data.SessionRepository
 import com.nown.app.data.SettingsRepository
 import com.nown.app.data.StatsRepository
@@ -28,7 +29,6 @@ class AppContainer(context: Context) {
     val sessionRepository = SessionRepository(
         dataSource = preferencesDataSource,
         settingsRepository = settingsRepository,
-        statsRepository = statsRepository,
         onSessionChanged = {
             appContext.sendBroadcast(
                 Intent(NownActions.ACTION_SESSION_CHANGED).setPackage(appContext.packageName),
@@ -36,21 +36,23 @@ class AppContainer(context: Context) {
         },
     )
     val sessionRuntimeCoordinator = SessionRuntimeCoordinator(
-        sessionRepository = sessionRepository,
+        sessionStore = sessionRepository,
         serviceController = SessionForegroundService.controller(
             context = appContext,
             isSessionActive = sessionRepository::isActive,
         ),
+        recordFocusedSession = statsRepository::recordSession,
     )
     val appRepository = AppRepository(appContext)
-    val nfcRepository = NfcRepository(appContext, preferencesDataSource)
+    val puckPairingRepository = PuckPairingRepository(preferencesDataSource)
+    val nfcRepository = NfcRepository(appContext, puckPairingRepository)
     val deviceProfile: DeviceProfile = DeviceProfile.current()
     val unusedAppRestrictionsMonitor = UnusedAppRestrictionsMonitor(appContext)
     val protectionStatusReader = ProtectionStatusReader(
         context = appContext,
         accessibilityService = ComponentName(appContext, NownAccessibilityService::class.java),
         settingsRepository = settingsRepository,
-        nfcRepository = nfcRepository,
+        hasPairedPuck = puckPairingRepository::hasPairedPuck,
         deviceProfile = deviceProfile,
     )
     val startSessionCoordinator = StartSessionCoordinator(
@@ -63,6 +65,20 @@ class AppContainer(context: Context) {
         currentStartDestination = {
             startSessionCoordinator.currentDestination(puckJustTapped = true)
         },
+    )
+    val nownAppController = NownAppController(
+        settingsRepository = settingsRepository,
+        sessionRepository = sessionRepository,
+        statsRepository = statsRepository,
+        sessionRuntimeCoordinator = sessionRuntimeCoordinator,
+        readProtection = protectionStatusReader::read,
+        readStartDestination = { startSessionCoordinator.currentDestination() },
+        pairedPuckDisplayId = puckPairingRepository::displayId,
+        launchablePackageNames = appRepository::loadLaunchablePackageNames,
+        launchableApps = appRepository::loadLaunchableApps,
+        isBlockablePackage = appRepository::isBlockablePackage,
+        unusedAppRestrictionsMonitor = unusedAppRestrictionsMonitor,
+        deviceName = deviceProfile.displayName,
     )
     val shouldBlockApp = ShouldBlockApp(
         isSessionActive = sessionRepository::isActive,

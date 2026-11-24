@@ -20,11 +20,17 @@ selected apps and stats are kept. The same works with `nown-release-apk`.
 
 - Open "Choose apps": a short spinner may appear on first open, then the list.
   Selection, search and the selected count behave as before. Leave and return
-  (e.g. via Home): the list stays visible while it reloads.
+  (e.g. via Home): the list stays visible while it reloads. Go back to the
+  dashboard and open "Choose apps" again: the list appears at once, without a
+  spinner.
 - Uninstall a selected app, return to Nown: it disappears from the selection
   count without a visible delay on resume.
 - During a session the countdown still updates every second and an expired
   session ends on its own, also after returning from the background.
+- During a session, pull down the notification shade over Nown and compare the
+  in-app countdown with the session notification for half a minute: the app is
+  never behind; it shows the same second or one less. The notification updates
+  on its own one-second timer and may trail by up to a second.
 
 ## Protection status
 
@@ -83,6 +89,10 @@ button and puck, active-session warning card, session notification):
 - Pick 45 min, start, end the session, then change the preset on the dashboard:
   the dashboard keeps the selected duration, and starting a session no longer
   rewrites it.
+- Note the dashboard's session count and focus total. End one session early
+  with the puck after a few minutes, let a second one (1 min) expire, and end a
+  third with the emergency exit: each adds one session, and the focus total
+  grows by the minutes actually focused (the full minute for the expired one).
 
 ## Notifications (optional)
 
@@ -96,6 +106,10 @@ button and puck, active-session warning card, session notification):
   left; tapping it opens the session screen. Same for a puck start.
   Turn Presence Guard off during the session: the notification switches to
   "Action needed".
+- Start a 90-minute session on the Xiaomi device: the notification reads
+  "1:29 h remaining · HyperOS reliability mode" (hours and minutes). Start a
+  5-minute one: it counts down as "4:59 remaining · HyperOS reliability mode".
+  On a non-Xiaomi device the suffix is "reliability mode".
 - Decline notifications: sessions still start and block normally. Settings
   shows Notifications as "Off"; its button opens Android's notification
   settings for Nown, and the card shows "Enabled" after turning them on.
@@ -139,7 +153,19 @@ CI runs the pure regression tests on every pull request. They currently lock dow
 - deterministic start-routing priority and destination/action mappings,
 - the blocking-policy invariant that only selected, blockable apps are blocked during an active session,
 - live selection reads so stale package selections are not captured by the blocking rule,
-- basic focus-session duration invariants.
+- the focus-session rules (duration limits, active window, remaining and
+  focused time, restoring a stored session) and the session lifecycle through
+  `SessionRuntimeCoordinator`: start, finish, expiry, emergency unlock,
+  statistics and the foreground-service anchor,
+- the actions behind the main UI (`NownAppControllerTest`): start confirmation
+  with revalidation, end, emergency unlock, expiry, autostart review,
+  onboarding completion and selection cleanup; `NownAppTest` drives the start
+  flow from the dashboard through the confirmation to the session screen.
+- recognizing the paired puck in an NFC dispatch intent (`NfcRepositoryTest`):
+  token record among other records, MIME type in any case, foreign tokens and
+  missing pairings rejected.
+- the session notification content (`SessionNotificationContentTest`): time
+  format below and above one hour, profile, and which warning shows which text.
 - the overlay decisions of the blocking engine (`OverlayPolicyTest`): which
   foreground signal blocks, requests leaving or is ignored, how the monitor picks
   its candidate, when an exit is scheduled or cancelled, and which source wins
