@@ -28,9 +28,10 @@ beforeSettings {
 
 // Robolectric downloads the Android framework JARs (android-all-instrumented,
 // about 200 MB per SDK) itself when the unit tests start, from
-// repo1.maven.org and outside Gradle's repositories. CI starts with an empty
+// repo1.maven.org and outside Gradle's repositories. CI started with an empty
 // ~/.m2 every run, so that download is what hit the rate limit (11 Robolectric
-// test classes failing in MavenArtifactFetcher on main, run 102).
+// test classes failing in MavenArtifactFetcher on main, run 102). android-ci.yml
+// now caches those JARs; a cache miss still downloads through the mirror.
 gradle.allprojects {
     tasks.withType<Test>().configureEach {
         systemProperty("robolectric.dependency.repo.url", mavenCentralMirror.removeSuffix("/"))
