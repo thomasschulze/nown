@@ -348,12 +348,13 @@ subagent, which runs the same script first and never rates a change lower than
 it, and to the device test. Script: `scripts/check_blocker_rules.py`.
 
 The "Attribution" workflow (`.github/workflows/attribution.yml`) fails a push
-whose new commits contain model names or IDs or links to Claude sessions
-(CLAUDE.md workflow rules). On a new branch it checks the commits since the
+whose new commits contain links to Claude sessions (CLAUDE.md workflow rules);
+model names and co-author trailers are allowed. On a new branch it checks the commits since the
 merge base with `main`. It sees commits only: PR titles and descriptions live on
 GitHub, and the Claude Code hook is the only automatic check for them. Nothing
-removes the session footer the GitHub tool appends to new PR descriptions any
-more, so read a new PR back and remove it by hand. Branch protection is not
+removes a session link the GitHub tool appends to a new PR description, so read
+a new PR back and rewrite the body if needed; a footer without a session link
+may stay. Branch protection is not
 enforced on this private repository, so check it before merging. The check
 lives in `scripts/check_attribution.py`, shared with the
 Claude Code hook `.claude/hooks/guard_attribution.py`. Run the tests of both

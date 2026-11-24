@@ -27,8 +27,9 @@ Before editing, read:
   and session-start/session-end requirements.
 - Keep credentials, signing material, tokens, machine-specific paths and
   generated build output out of Git.
-- Do not put model names or IDs, or links to agent sessions, in commits, code,
-  documentation or PR text.
+- Do not put links to agent sessions (such as `Claude-Session:` trailers or
+  `claude.ai/code/session_…` URLs) in commits, code, documentation or PR text.
+  Model names and co-author trailers are fine.
 
 ## Architecture and implementation
 

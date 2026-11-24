@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
 """Checks commit messages and PR text for the CLAUDE.md attribution rule.
 
-CLAUDE.md forbids model names or IDs and links to Claude sessions in commits,
-PRs, code and docs. Agent environments add both by default (commit trailers,
-PR footers), and a rule that only lives in CLAUDE.md is not always followed,
-so it is checked here. A plain "Co-Authored-By: Claude <noreply@anthropic.com>"
-and a "Generated with Claude Code" line without a session link are allowed.
+CLAUDE.md forbids links to Claude sessions in commits, PRs, code and docs.
+Agent environments add them by default (Claude-Session trailers, PR footers),
+and a rule that only lives in CLAUDE.md is not always followed, so it is
+checked here. Model names, "Co-Authored-By: Claude ..." trailers and a
+"Generated with/by Claude Code" line without a session link are allowed.
 
 Used by the Claude Code hook .claude/hooks/guard_attribution.py and by the
 "Attribution" workflow.
@@ -21,8 +21,6 @@ import re
 import subprocess
 import sys
 
-MODEL_FAMILIES = "Opus|Sonnet|Haiku|Fable"
-
 RULES = [
     (
         re.compile(r"claude\.ai/code/session_", re.IGNORECASE),
@@ -31,15 +29,6 @@ RULES = [
     (
         re.compile(r"^\s*Claude-Session:", re.IGNORECASE | re.MULTILINE),
         "Claude-Session trailer",
-    ),
-    (
-        re.compile(r"\bclaude-(?:" + MODEL_FAMILIES + r")-\d", re.IGNORECASE),
-        "model ID",
-    ),
-    (
-        # "Claude Opus 5.5", "Sonnet 4", "Haiku 4.5": a family name followed by a version.
-        re.compile(r"\b(?:Claude\s+)?(?:" + MODEL_FAMILIES + r")\s+\d+(?:\.\d+)?\b"),
-        "model name",
     ),
 ]
 
@@ -137,7 +126,7 @@ def main():
         print(f"::error::{problem}" if os.environ.get("GITHUB_ACTIONS") else problem)
     if problems:
         print(
-            "CLAUDE.md: no model names or IDs and no links to Claude sessions in commits or PRs. "
+            "CLAUDE.md: no links to Claude sessions in commits or PRs. "
             "Remove them from the PR description, or reword the commits.",
             file=sys.stderr,
         )
