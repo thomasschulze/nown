@@ -88,7 +88,7 @@ class SessionForegroundService : Service() {
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        DeviceDiagnostics.event("session_service.start_command", "active=${sessionRepository.isActive()}")
+        DeviceDiagnostics.event("session_service.start_command", "live_check_active=${sessionRepository.isActive()}")
         if (!sessionRepository.isActive()) {
             sessionRuntimeCoordinator.finishExpired()
             stopSelfSafely()
