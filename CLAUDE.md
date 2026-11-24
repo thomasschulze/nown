@@ -141,12 +141,23 @@ Extend both when a new rule can be checked mechanically.
   a run: `nown-debug-apk`, `nown-release-apk` (minified, debug-signed)
   and `nown-release-mapping`; on failure also `nown-ci-reports`.
 - Results reach GitHub only through a bridge outside this repository
-  (`thomasschulze/ci-tools`): commit statuses and, for failed runs, a PR
-  comment with an excerpt of the job log. A failed Android CI or E2E run prints a failure digest between
+  (`thomasschulze/ci-tools`): one commit status per workflow
+  (`Gitea CI / android-ci.yml`) and, for failed runs, a comment with an
+  excerpt of the job log. The comment goes to the open PR whose head is the
+  failed commit; a failed run on `main` (no PR) gets it as a comment on the
+  commit itself. From bridge 1.4 there is one comment per PR and workflow,
+  edited for each new failure and marked as resolved ("Gitea CI passed") once
+  the workflow passes again; a failed status's "Details" link opens it. Read
+  them with `gh api repos/thomasschulze/nown/commits/<sha>/status`,
+  `…/issues/<pr>/comments` and `…/commits/<sha>/comments`.
+  A failed Android CI or E2E run prints a failure digest between
   `=== NOWN FAILURE DIGEST BEGIN ===` and `=== NOWN FAILURE DIGEST END ===`
   (`scripts/ci_failure_digest.py`, tests in
   `scripts/test_ci_failure_digest.py`); read that block first. Advisory
-  "Blocker rules" findings never fail a run, so they do not reach GitHub.
+  "Blocker rules" findings never fail a run and get no comment; from bridge
+  1.4 the verdict is in that workflow's status description
+  (`blocker-rules.yml: success, verdict RULE 1 (run …)`), the full report only
+  in the Gitea run.
 - Release signing uses `NOWN_KEYSTORE_FILE`, `NOWN_KEYSTORE_PASSWORD`,
   `NOWN_KEY_ALIAS` and `NOWN_KEY_PASSWORD`. Never commit keystores or
   passwords.

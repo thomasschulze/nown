@@ -284,6 +284,16 @@ head SHA. Results reach the GitHub PR only through the CI bridge, which is
 deployment configuration outside this repository (`thomasschulze/ci-tools`); a
 PR without checks on GitHub has not necessarily gone untested.
 
+The bridge publishes one commit status per workflow (`Gitea CI /
+android-ci.yml`). A failed run gets a comment with the failed step's errors,
+the failure digest (below) and the redacted tail of its log: on the open PR
+whose head is the failed commit, or, for a run on `main` without a PR, on the
+commit itself. From bridge version 1.4 each PR has one comment per workflow,
+edited for every new failure and marked as resolved once the workflow passes
+again; a commit comment on `main` is resolved by a later green commit. A failed
+status's "Details" link opens its comment. The private Gitea address never
+appears on GitHub.
+
 Both Android workflows copy `gradle/ci/maven-central-mirror.init.gradle.kts`
 into Gradle's `init.d`, so CI resolves Maven Central artifacts from Google's
 official mirror first and falls back to Maven Central. The same script sets
@@ -331,7 +341,9 @@ code, accessibility config attributes and removed or changed
 the verdict (`BLOCKER AREA`, `RULE 1`, `RULE 2`) and what the PR must then
 contain to the run log and job summary, with a warning annotation when the
 blocker is touched, and never fails the build. It no longer comments on the
-PR. No code leaves the runner; indirect effects are left to the `blocker-guard`
+PR; from bridge version 1.4 the verdict is in the workflow's GitHub status
+description (`blocker-rules.yml: success, verdict RULE 1 (run …)`), and the
+full report stays in the Gitea run. No code leaves the runner; indirect effects are left to the `blocker-guard`
 subagent, which runs the same script first and never rates a change lower than
 it, and to the device test. Script: `scripts/check_blocker_rules.py`.
 

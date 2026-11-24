@@ -4,8 +4,10 @@ name: Blocker rules
 # Mechanical check for CLAUDE.md hard rules 1 and 2.
 # Runs on Gitea Actions, not GitHub Actions.
 # Advisory: findings do not fail the job. They appear in the run log, the job
-# summary and as a warning annotation in Gitea. The bridge to GitHub reports
-# only failed runs, so findings do not reach the GitHub PR; check the Gitea run.
+# summary and as a warning annotation in Gitea. The bridge to GitHub comments
+# only on failed runs; from bridge 1.4 it reads the verdict line between the
+# report markers below and shows it in this workflow's status description.
+# Keep the markers and the "**Blocker rules check: <VERDICT>**" line stable.
 
 on:
   push:
