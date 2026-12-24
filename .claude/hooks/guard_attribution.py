@@ -12,9 +12,8 @@ commits or PRs. Model names and a footer without a session link are fine.
   the agent is told to read the PR back and remove it.
 
 The rules live in scripts/check_attribution.py, shared with the "Attribution"
-workflow, which also checks commits made outside Claude Code. It runs on Gitea
-and does not see PR titles or descriptions. Like guard_edits.py, the hook fails open: if its input or the shared
-rules cannot be read, the tool call goes through and CI still checks.
+workflow, which also checks commits and PR texts made outside Claude Code. Like
+guard_edits.py, the hook fails open: if its input or the shared rules cannot be read, the tool call goes through and CI still checks.
 """
 import json
 import os
