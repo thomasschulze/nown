@@ -1,10 +1,8 @@
 #!/usr/bin/env python3
 """Summarises why a CI job failed, in a block that survives log truncation.
 
-The workflows run on Gitea Actions; a bridge outside this repository copies
-the result to GitHub, including only the tail of the job log. Post-job steps
-(Gradle job summary, checkout cleanup) fill that tail, and Gradle itself does
-not print which test failed or why. This script collects the cause from the
+Post-job steps (Gradle job summary, checkout cleanup) fill the tail of the job
+log, and Gradle itself does not print which test failed or why. This script collects the cause from the
 build outputs and prints it in one short block:
 
 - failed and erroring JUnit tests (unit tests and instrumented tests) with

@@ -1,25 +1,23 @@
-
 name: Blocker rules
 
-# Mechanical check for CLAUDE.md hard rules 1 and 2.
-# Runs on Gitea Actions, not GitHub Actions.
-# Advisory: findings do not fail the job. They appear in the run log, the job
-# summary and as a warning annotation in Gitea. The bridge to GitHub comments
-# only on failed runs; from bridge 1.4 it reads the verdict line between the
-# report markers below and shows it in this workflow's status description.
-# Keep the markers and the "**Blocker rules check: <VERDICT>**" line stable.
+# Mechanical check for CLAUDE.md hard rules 1 and 2 (scripts/check_blocker_rules.py):
+# changed timing values, poll intervals, accessibility config attributes and
+# OverlayPolicyTest expectations. Runs entirely in GitHub Actions; no code
+# leaves it. Advisory: it comments and annotates, but never fails on a
+# finding, and branch protection is not enforced on this private repository.
+# Indirect effects are left to the blocker-guard subagent and the device test.
 
 on:
-  push:
-    branches-ignore:
+  pull_request:
+    branches:
       - main
-  workflow_dispatch:
+    types: [opened, synchronize, reopened]
 
 permissions:
   contents: read
 
 concurrency:
-  group: blocker-rules-${{ github.ref }}
+  group: blocker-rules-${{ github.event.pull_request.number }}
   cancel-in-progress: true
 
 jobs:
@@ -27,55 +25,59 @@ jobs:
     name: Hard rules 1 and 2
     runs-on: ubuntu-latest
     timeout-minutes: 5
+    permissions:
+      contents: read
+      # To post and update the report comment.
+      pull-requests: write
 
     steps:
+      # Full history: the check diffs against the merge base with main.
       - name: Check out repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           fetch-depth: 0
 
       - name: Test the check
-        run: |
-          python3 -m unittest discover \
-            -s scripts \
-            -p 'test_blocker_rules.py'
+        run: python3 -m unittest discover -s scripts -p 'test_blocker_rules.py'
 
       - name: Check hard rules 1 and 2
         id: check
-        shell: bash
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        # The runner context is not available in job-level env, so the report
+        # path is built from RUNNER_TEMP in each step.
         run: |
-          set -euo pipefail
+          python3 scripts/check_blocker_rules.py "$BASE_SHA" "$HEAD_SHA" > "$RUNNER_TEMP/blocker-rules.md"
+          cat "$RUNNER_TEMP/blocker-rules.md" >> "$GITHUB_STEP_SUMMARY"
 
-          # Get latest main branch from Gitea
-          git fetch origin \
-            +refs/heads/main:refs/remotes/origin/main
-
-          # Compare feature branch against main
-          BASE_SHA=$(git merge-base HEAD origin/main)
-          HEAD_SHA=$(git rev-parse HEAD)
-
-          echo "Checking $BASE_SHA..$HEAD_SHA"
-
-          python3 scripts/check_blocker_rules.py \
-            "$BASE_SHA" "$HEAD_SHA" \
-            > "$RUNNER_TEMP/blocker-rules.md"
-
-          # Print report into local Gitea logs
-          echo "=== BLOCKER RULES REPORT BEGIN ==="
-          cat "$RUNNER_TEMP/blocker-rules.md"
-          echo "=== BLOCKER RULES REPORT END ==="
-
-          # Job summary if supported
-          if [ -n "${GITHUB_STEP_SUMMARY:-}" ]; then
-            cat "$RUNNER_TEMP/blocker-rules.md" \
-              >> "$GITHUB_STEP_SUMMARY"
-          fi
-
-      - name: Annotate findings
-        if: >-
-          steps.check.outputs.verdict != '' &&
-          steps.check.outputs.verdict != 'NOT AFFECTED'
+      - name: Annotate the run
+        if: steps.check.outputs.verdict != 'NOT AFFECTED'
         env:
           VERDICT: ${{ steps.check.outputs.verdict }}
+        run: echo "::warning title=Blocker rules::$VERDICT. See the PR comment for what the PR must contain."
+
+      # One comment per PR, found by its marker and updated on every push.
+      # Nothing is posted while the PR does not touch the blocker; an existing
+      # comment is updated so it never shows an outdated verdict. Fork PRs get
+      # a read-only token and only see the job summary.
+      - name: Post or update the PR comment
+        if: github.event.pull_request.head.repo.full_name == github.repository
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          VERDICT: ${{ steps.check.outputs.verdict }}
         run: |
-          echo "::warning title=Blocker rules::$VERDICT"
+          report="$RUNNER_TEMP/blocker-rules.md"
+          comment_id=$(gh api "repos/$REPO/issues/$PR_NUMBER/comments" --paginate \
+            --jq '.[] | select(.body | startswith("<!-- blocker-rules-check -->")) | .id' | head -n 1)
+          if [ -n "$comment_id" ]; then
+            gh api -X PATCH "repos/$REPO/issues/comments/$comment_id" -F "body=@$report" > /dev/null
+            echo "Updated comment $comment_id."
+          elif [ "$VERDICT" != "NOT AFFECTED" ]; then
+            gh api -X POST "repos/$REPO/issues/$PR_NUMBER/comments" -F "body=@$report" > /dev/null
+            echo "Posted a new comment."
+          else
+            echo "Blocker not touched; no comment."
+          fi

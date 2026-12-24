@@ -1,7 +1,12 @@
 name: Android CI
 
 on:
+  pull_request:
+    branches:
+      - main
   push:
+    branches:
+      - main
   workflow_dispatch:
 
 permissions:
@@ -56,7 +61,7 @@ jobs:
           # actions/cache-based provider that v4 used.
           cache-provider: basic
 
-      # Maven Central rate-limits the runner's IP (HTTP 429); see the init
+      # Maven Central can rate-limit a runner's IP (HTTP 429); see the init
       # script for why Google's mirror is asked first. CI only.
       - name: Prefer Google's Maven Central mirror
         shell: bash
@@ -105,8 +110,8 @@ jobs:
           path: ~/.m2/repository/org/robolectric
           key: ${{ steps.robolectric-key.outputs.key }}
 
-      # The bridge to GitHub forwards only part of the job log, and post-job
-      # steps fill its tail. Put the cause (failed tests, lint, compiler and
+      # Gradle does not print the cause in one place, and post-job steps fill the
+      # tail of the job log. Put the cause (failed tests, lint, compiler and
       # Gradle errors) into one marked block, the job summary and annotations.
       - name: Summarise failure
         if: failure()
