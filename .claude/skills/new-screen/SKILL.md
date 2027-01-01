@@ -7,6 +7,9 @@ description: Add a new Compose screen to Nown, or a new card or section on an ex
 
 Arguments: what the screen or card is for, and where it belongs.
 
+The code and UI conventions in `CLAUDE.md` apply throughout; this skill only adds
+the steps and the places.
+
 ## 1. Pick the smallest fit
 
 - **Card or section on an existing screen** (Settings, Dashboard, Active
@@ -15,11 +18,10 @@ Arguments: what the screen or card is for, and where it belongs.
   to. It needs a `NownScreen` entry (step 3).
 - **New onboarding step**: not this skill's main path. `OnboardingStep` /
   `sequence()` and `resolveStartSessionDestination` must change together, with
-  their tests (CLAUDE.md, code conventions).
+  their tests.
 
-Before writing, look at `core/ui` and the existing `feature/` packages for a
-component that already does it. A pattern that now appears a second time
-becomes a shared component in `core/ui`.
+Before writing, look at the components in `docs/ui.md` and the existing
+`feature/` packages for one that already does it.
 
 ## 2. File and API
 
@@ -30,18 +32,13 @@ becomes a shared component in `core/ui`.
   wires data and callbacks from `NownAppController`; add new reads or actions
   there, with a case in `NownAppControllerTest`.
 - **Readiness:** take a `ProtectionStatus` (`state.protection` from
-  `NownAppController.state` in `NownApp`). Never pass or recombine raw permission
-  flags (hard rule 5).
+  `NownAppController.state` in `NownApp`), never raw permission flags (hard
+  rule 5).
 - **Stored data:** add new values to `NownAppState`; they update by themselves
   after every write. Something that changes in the system without a signal needs
   `refreshSystem()` where Nown learns it may have changed.
 - **Session changes:** expose a callback. `NownApp` calls the controller, which
   goes through `SessionRuntimeCoordinator` (hard rule 6).
-- **Parameter order:** required parameters, then `modifier: Modifier = Modifier`,
-  then optional parameters, then a trailing content lambda. Apply `modifier` to
-  the root element. Name callbacks in the present tense (`onSelectionChange`).
-  Compose Rules in `spotlessCheck` flag a missing modifier, past-tense
-  callbacks and callbacks used directly inside effects.
 
 ## 3. Navigation (top-level screens only)
 
@@ -51,58 +48,36 @@ becomes a shared component in `core/ui`.
    restores after recreation.
 3. In `NownApp`, add a branch like the Settings one:
    `if (uiState.screen == NownScreen.X) { XScreen(...); return }`.
-   Expensive loading uses `produceState` + `withContext(Dispatchers.IO)`, only
-   while the screen is visible (see the App picker branch).
+   Load expensive data only while the screen is visible (see the App picker
+   branch).
 4. Back already returns to the dashboard for every screen except onboarding.
    Check that this is right for the new screen.
-5. Add a case to `app/src/test/.../app/NownUiStateTest.kt`.
+5. Add a case to `app/src/test/java/com/nown/app/app/NownUiStateTest.kt`.
 
-## 4. UI rules
+## 4. Previews
 
-- Use the shared components: `NownCard`, `NownBrandHeader`, `NownBackButton`,
-  `NownPrimaryButton`, `NownChoiceChip`.
-- Use tokens only:
-  - colours from `NownPalette` / `NownTheme`, with no hex literals and no
-    `Color.White`
-  - shapes from `NownShapes` by role
-  - spacing from `NownSpacing`
-  - do not override the button container colour
-- Put every user-facing text in `res/values/strings.xml`, with format arguments
-  and no concatenation. Counts use `<plurals>` with `pluralStringResource`.
-- State that must survive rotation uses `rememberSaveable`. Store deadlines in
-  elapsed realtime, not counters.
-- No I/O in composition: package-manager queries, icons and files go through
-  `Dispatchers.IO`.
-
-## 5. Previews
-
-Put previews next to the implementation, annotated with
-`@NownComponentPreviews` and wrapped in `NownPreviewSurface { … }`. Call the
-real composable once per relevant state. For an enum state, use a
+One `@NownComponentPreviews` preview per relevant state. For an enum state, use a
 `PreviewParameterProvider`, like `SessionWarningPreviewProvider` in
 `feature/session/ActiveSessionScreen.kt`.
 
-## 6. Tests
+## 5. Tests
 
 - **Compose UI test:** add
   `app/src/test/java/com/nown/app/feature/<area>/<Name>ScreenTest.kt` (or
-  extend the existing screen test). It extends `ComposeUiTest`, builds inputs
-  with `protectionStatus(...)` and asserts with `str(R.string.…)` /
+  extend the existing screen test). Assert with `str(R.string.…)` /
   `plural(R.plurals.…, n)`. Cover each user-visible decision and each callback.
 - **Decision logic:** anything beyond "show A or B" moves into pure Kotlin with
-  a typed result (see `StartSessionFlow`, `OverlayPolicy`) and gets a plain unit
-  test. Results carry data, not UI text.
-- System dialogs, real permissions, the overlay, NFC and HyperOS stay device
-  tests.
+  a typed result and gets a plain unit test.
 
-## 7. Docs
+## 6. Docs
 
 - Add a concrete device check for the visible behaviour to
   `REGRESSION_TESTS.md`. Use `/device-checklist` to find the section.
-- Add a line to `CHANGELOG.md` under Unreleased, and update `README.md` if the
-  architecture or navigation changes.
+- Add a line to `CHANGELOG.md` under Unreleased. Update `docs/architecture.md` if
+  the architecture or navigation changes, `docs/ui.md` for a new shared
+  component, and `docs/setup.md` for a new setting or requirement.
 
-## 8. Verify and report
+## 7. Verify and report
 
 ```sh
 ./gradlew spotlessApply testDebugUnitTest lintDebug assembleDebug

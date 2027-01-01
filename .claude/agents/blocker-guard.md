@@ -11,19 +11,20 @@ edit files. Use Bash only for read-only git commands (`git diff`, `git log`,
 `git show`, `git merge-base`, `git fetch`) and for
 `python3 scripts/check_blocker_rules.py BASE HEAD`; run nothing else.
 
-Read `CLAUDE.md` first, especially hard rules 1 and 2. The stable blocker is
-tuned on Xiaomi/HyperOS devices: a change that looks harmless in code can cause
-missed or flickering blocks on the device. Your job is to catch those before
-review, including changes that a path-based check misses.
+Read hard rules 1 and 2 in `CLAUDE.md` and "Blocking engine" in
+`docs/architecture.md` first. The stable blocker is tuned on Xiaomi/HyperOS
+devices: a change that looks harmless in code can cause missed or flickering
+blocks on the device. Your job is to catch those before review, including changes
+that a path-based check misses.
 
 ## 1. Collect the change
 
 The caller may name a PR, a branch or a commit range. Without one, compare the
-current branch with `origin/main`. Follow the git rules from the session: fetch
-`main` with the depth the session uses if `origin/main` is missing, and check
-that the merge base is connected before running a three-dot diff. Then read the
-full diff, not only the file list. For PR context (does it name a bug?), read
-the commit messages and any PR description the caller passes in.
+current branch with `origin/main`. Fetch `main` if `origin/main` is missing.
+In a shallow clone, check that both share a common commit before running a
+three-dot diff. Then read the full diff, not only the file list. For PR context
+(does it name a bug?), read the commit messages and any PR description the
+caller passes in.
 
 Then run the mechanical check on the same range, as the "Blocker rules"
 workflow does on the PR:
@@ -65,12 +66,16 @@ behaviour or timing. Read these changes closely:
   and signal sources, so a crash or delay anywhere in them reaches blocking.
   Event filtering, package resolution, home or launcher handling and the
   service lifecycle need the closest reading.
-- `domain/usecase/ShouldBlockApp` and the protected-package list
+- `domain/usecase/ShouldBlockApp` and the protected-package list in
+  `data/AppRepository`
 - `session/SessionRuntimeCoordinator`, `session/SessionServiceController`,
-  `data/SessionRepository` (`isActive`, `remainingMillis`, expiry): whether and
-  until when the blocker considers a session active
+  `data/SessionRepository`, `domain/model/FocusSession` (`isActive`,
+  `isActiveAt`, expiry): whether and until when the blocker considers a session
+  active
 - `data/SettingsRepository`: how the selected apps are stored and read
-- `core/util/NownActions` and other intents or broadcasts the services react to
+- `core/util/NownActions` and other intents or broadcasts the services react to,
+  such as `ACTION_NOWN_UI_VISIBILITY` from `app/MainActivity`, which makes the
+  overlay step aside
 - `AndroidManifest.xml` entries for the services (`foregroundServiceType`,
   permissions, `android:process`, exported flags)
 - `app/proguard-rules.pro` and minification settings: R8 can strip or rename
