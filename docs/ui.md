@@ -27,6 +27,13 @@ Dialogs are Material `AlertDialog`.
   role applies.
 - **Spacing:** `NownSpacing`.
 
+## Starting screen
+
+Android draws it, Nown adds no splash or wait of its own. `Theme.Nown.Starting`
+puts the logo on the app background: through the splash screen attributes on
+Android 12 and newer, through the window background before. `MainActivity` switches
+to `Theme.Nown` before it draws.
+
 ## Previews
 
 `@NownComponentPreviews` renders at 360 dp, and at 320 dp with font scale 2.

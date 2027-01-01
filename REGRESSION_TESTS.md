@@ -175,6 +175,9 @@ CI runs the pure regression tests on every pull request. They currently lock dow
   missing pairings rejected.
 - opening system settings pages (`SettingsPagesTest`): a missing or blocked page
   falls back to Nown's app details, then to a message.
+- the real main screen (`MainActivityTest`): it shows without a wait, the
+  starting screen is styled in light and dark mode on Android 11 and 15, and its
+  logo does not stay behind the UI.
 - the session notification content (`SessionNotificationContentTest`): time
   format below and above one hour, profile, and which warning shows which text.
 - the overlay decisions of the blocking engine (`OverlayPolicyTest`): which
@@ -257,12 +260,21 @@ Also verify fresh onboarding still requires and completes puck pairing, and that
 - Dashboard active-session ring and app blocker ring render identically.
 - Active session with one selected app reads "1 distracting app is taking a pause"; with several apps the plural form.
 - After a fresh install (uninstall first: HyperOS caches launcher icons), the Nown logo, not the default Android icon, appears on the home screen, in the app drawer, in Settings → Apps and in Recents.
+- Close Nown (swipe it away) and open it from the home screen, once in light and
+  once in dark system mode: the logo shows on the light app background, not cut
+  off, and the app follows at once, without a second splash. Rotate the phone and
+  tap the puck with Nown open: no splash or logo appears in between. On Android 11
+  or older the same logo shows, and it never stays visible behind a screen.
+- During a session, swipe Nown out of Recents, open a selected app and tap the
+  puck on the blocker: Nown comes to the front with the end confirmation, and the
+  blocker neither lingers nor flickers over it.
 
 ### Shared cards
 
 - In Settings, check the puck, permission, device, notifications and optional
-  unused-app cards. No card advertises functions Nown does not have. Borders, corners, text wrapping and button positions should match
-  main; settings/retry actions must still work.
+  unused-app cards. No card advertises functions Nown does not have. Borders,
+  corners, text wrapping and button positions should match main; settings/retry
+  actions must still work.
 - Tap every button in Settings that leads to a system page (accessibility, app
   activity, battery, autostart, notifications, unused-app setting, and NFC while
   it is off). Each opens its page, or Nown's page in Android settings where the

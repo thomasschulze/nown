@@ -2,7 +2,6 @@
 <resources xmlns:tools="http://schemas.android.com/tools">
     <!-- App & Brand -->
     <string name="app_name">Nown</string>
-    <string name="app_tagline">Own your now.</string>
     <string name="accessibility_service_label">Nown Presence Guard</string>
     <string name="accessibility_description">Detects foreground apps so Nown can gently pause selected distractions during your focus time. Everything stays 100% on your device with no internet access.</string>
     <string name="app_is_locked">%1$s is taking a pause.</string>

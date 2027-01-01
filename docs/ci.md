@@ -54,9 +54,9 @@ framework JARs (about 200 MB per SDK) itself at test time, outside Gradle's
 repositories. Local builds and `settings.gradle.kts` do not use it.
 
 `android-ci.yml` caches those JARs (`~/.m2/repository/org/robolectric`) under a key
-made of the Robolectric version and the SDK in
-`app/src/test/resources/robolectric.properties`, so they are downloaded once per
-version.
+made of the Robolectric version and a hash of
+`app/src/test/resources/robolectric.properties`, which names every SDK the tests
+use, so they are downloaded once per version.
 
 ## Blocker rules
 
