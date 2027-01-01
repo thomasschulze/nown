@@ -52,8 +52,10 @@ The foreground-detection stack is tested on hardware and kept stable on purpose:
    foreground changes from UsageEvents.
 3. `AccessibilityDetector` and `UsageStatsDetector` are independent signals.
 4. `ShouldBlockApp` decides whether a package is blocked: active session,
-   selected, blockable. `AppRepository` never lets launchers and essential or
-   safety apps be blockable.
+   selected, blockable. `AppRepository` never lets launchers, Nown itself and
+   essential apps be blockable. It recognises essential apps by a list of package
+   names, by `dialer` or `telecom` in the name, and by English labels, so it can
+   miss one on a phone in another language.
 5. `OverlayPolicy` turns signals into typed decisions: block, request leaving,
    schedule or cancel the exit confirmation, keep or hide the overlay. It is pure
    Kotlin and covered by characterization tests.

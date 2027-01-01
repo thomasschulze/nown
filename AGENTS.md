@@ -7,9 +7,9 @@ says which pages in `docs/` to read for which change.
 Claude Code loads the following by itself. With another tool, do it by hand:
 
 - **Hooks do not run for you.** Before editing `blocking/detector`,
-  `blocking/service`, `device/DeviceProfile.kt`, `OverlayPolicy` or
-  `OverlayPolicyTest`, check hard rules 1 and 2 and ask the owner to confirm the
-  edit. Before committing, check the message for links to agent sessions.
+  `blocking/service`, `device/DeviceProfile.kt`,
+  `accessibility_service_config.xml`, `OverlayPolicy` or `OverlayPolicyTest`,
+  check hard rules 1 and 2 and ask the owner to confirm the edit. Before committing, check the message for links to agent sessions.
 - **Skills and subagents are plain Markdown.** Read and follow
   `.claude/skills/new-screen/SKILL.md` for a new screen or card,
   `.claude/skills/device-checklist/SKILL.md` for the device-test part of a PR,

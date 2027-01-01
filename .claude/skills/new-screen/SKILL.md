@@ -56,7 +56,7 @@ Before writing, look at the components in `docs/ui.md` and the existing
 
 ## 4. Previews
 
-One preview per relevant state. For an enum state, use a
+One `@NownComponentPreviews` preview per relevant state. For an enum state, use a
 `PreviewParameterProvider`, like `SessionWarningPreviewProvider` in
 `feature/session/ActiveSessionScreen.kt`.
 

@@ -5,9 +5,9 @@ against `main`. The two Android workflows also run on pushes to `main` and can b
 started by hand (`gh workflow run android-ci.yml --ref <branch>`). A branch
 without a pull request is not tested otherwise.
 
-CI must be green before merging, and it does not replace device tests. Branch
-protection is not enforced, so a red check is a finding
-for the owner, not a block.
+CI should be green before merging, and it does not replace device tests. GitHub
+does not enforce it, as `main` has no branch protection: the owner decides about a
+red check.
 
 ## Read a result
 
@@ -74,7 +74,8 @@ GitHub Actions. It reports
 Formatting-only changes do not count. The verdict (`NOT AFFECTED`,
 `BLOCKER AREA`, `RULE 1`, `RULE 2`) and what the pull request must then contain go
 to the job summary and, if the blocker is touched, to one comment that later
-pushes update, with a warning annotation. A finding never fails the run.
+pushes update, with a warning annotation. Pull requests from forks get no
+comment. A finding never fails the run.
 
 Indirect effects are left to the `blocker-guard` subagent, which runs the same
 script first and never rates a change lower, and to the device test.

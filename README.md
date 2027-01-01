@@ -14,15 +14,17 @@ Nown pauses those apps.
 4. **End early** by tapping the puck again and confirming. If the puck is lost,
    there is an emergency exit, which makes you wait 60 seconds first.
 
-Essential apps such as phone, messages, maps and settings cannot be paused.
+Nown recognises common phone, messaging, maps, clock, camera and settings apps and
+never pauses them.
 
 ## Under the hood
 
 - **Kotlin and Jetpack Compose** with Material 3, and no third-party runtime
   dependencies.
 - **Reliable blocking:** an Accessibility service and Android's usage statistics
-  watch independently which app is in front. A foreground service keeps the
-  session alive, also on Xiaomi's HyperOS, which likes to stop background apps.
+  watch independently which app is in front, and a foreground service keeps the
+  session alive. Xiaomi's HyperOS stops background apps, so there Nown insists on
+  two system settings before a session can start.
 - **Testable decisions:** what to block, when to show the block screen and what a
   puck tap means are plain Kotlin with unit tests. UI tests run on the JVM, and an
   end-to-end test drives the real block screen on an emulator.
@@ -42,9 +44,9 @@ backup. It sees which app is in front, never what you read or type.
 You need a phone with Android 8.0 or newer and NFC, and a writable NFC tag as your
 puck.
 
-With the Android SDK installed, `./gradlew installDebug` builds the app and
-installs it on a connected phone. [Build, test and release](docs/development.md)
-lists the versions the build needs.
+There is no ready-made download yet. With the Android SDK installed,
+`./gradlew installDebug` builds the app and installs it on a connected phone.
+[Build, test and release](docs/development.md) lists the versions the build needs.
 
 On first start Nown guides you through pairing the puck and the permissions it
 needs. [Setup](docs/setup.md) explains each step, and what Xiaomi, Redmi and POCO

@@ -23,7 +23,7 @@ Read before you start:
 
 - Never commit or push to `main`, and never force-push. Use a feature branch
   (`feature/…`, `fix/…`, `perf/…`, `test/…`, `build/…`, `docs/…`), one topic per
-  branch and pull request.
+  branch and pull request, and the smallest safe change for it.
 - Flow: branch → PR → CI green → review → device test on Xiaomi/HyperOS → merge.
   The repository owner merges after the device test unless they explicitly ask
   otherwise.
@@ -82,7 +82,8 @@ Read before you start:
   fails on session links. Branch protection is not enforced, so a red check is a
   finding for the owner, not a block.
 - **Claude Code hooks** (`.claude/hooks`, need `python3`): `guard_edits.py` denies
-  adding `INTERNET` and asks before edits to the code of rules 1 and 2;
+  adding `INTERNET` and asks before edits to the code of rules 1 and 2, but not to
+  `accessibility_service_config.xml`;
   `guard_attribution.py` denies session links in commits and PR texts.
   `.claude/settings.json` also denies force pushes and pushes to `main`.
 
@@ -110,6 +111,7 @@ check when a new rule allows one.
 
 ## Code conventions
 
+- Every behaviour change gets automated coverage at the layer where it happens.
 - **Testable logic is pure Kotlin.** Extract decisions from Android classes into
   small functions or classes with typed results (see `OverlayPolicy`,
   `PuckTapHandler`, `StartSessionFlow`) and unit-test them. Results carry data, not
@@ -176,5 +178,5 @@ check when a new rule allows one.
   time. Details go to the page in `docs/` that covers them, and the README links
   there.
 - Record notable changes per app version in `CHANGELOG.md`.
-- One place per fact: elsewhere only a link. Keep skills, agents and hooks in
-  step with this file when conventions change.
+- One place per fact: this file holds the rules, `docs/` explains how things work.
+  Keep skills, agents and hooks in step with this file when conventions change.

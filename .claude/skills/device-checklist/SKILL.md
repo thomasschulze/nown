@@ -48,11 +48,13 @@ been renamed, so match by content when a name is missing.
 | `device/**` (HyperOS, protection reader), `domain/model/ProtectionStatus*` | Protection status, HyperOS mandatory reliability setup, Quick smoke test 5 |
 | onboarding (`OnboardingStep`, `feature/onboarding`), `StartSessionFlow` | Onboarding steps and start requests, Session start |
 | `app/NownApp.kt`, `app/NownUiState.kt`, `feature/dashboard` | App loading and idle dashboard, Session start |
+| `app/MainActivity.kt` (UI visibility broadcast, NFC reader mode) | Blocking, NFC pairing and taps, Puck, App loading and idle dashboard, Quick smoke test |
 | `feature/settings` notification or unused-app cards | Notifications (optional), Optional unused-app recommendation |
 | `feature/apppicker`, `data/AppRepository.kt` | App loading and idle dashboard; for the protected-app rules also Blocking |
 | `feature/session` | UI / accessibility (and Shared cards), Protection status |
 | `core/ui`, strings, layouts, icons, any visual change | UI / accessibility (and Shared cards) |
 | `AndroidManifest.xml` permissions | Protection status, and the section of the feature that uses the permission |
+| `AndroidManifest.xml` service or activity entries | Blocking, Runtime resilience, NFC pairing and taps, Quick smoke test |
 | `res/xml/*backup*`, `*extraction*` rules, `allowBackup` | No backup or device transfer |
 | `build.gradle.kts`, `gradle/libs.versions.toml`, ProGuard/R8 rules | Release build (test the **minified** `nown-release-apk`), Quick smoke test |
 | `app/src/debug` or `app/src/release` (`diagnostics/DeviceDiagnostics`) | Development diagnostics; for `release`, also Release build |

@@ -1,8 +1,8 @@
 # Setup
 
 Nown asks for everything on first start, one step at a time. A session starts
-only once the required steps are done; a start with something missing leads
-straight to the missing step.
+only once the required steps are done and at least one app is selected; a start
+with something missing leads straight to the missing step or the app picker.
 
 ## Required steps
 

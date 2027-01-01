@@ -25,8 +25,8 @@ IDE state and build outputs are not tracked; Android Studio recreates them.
 ### Cloud and agent environments
 
 Use `scripts/agent-setup.sh` as the setup script. JDK 25 and the SDK have to be
-installed locally, as the foojay download is often blocked. The build needs
-access to
+installed locally, as the foojay download is often blocked. The script needs
+access to `dl.google.com` and the distribution's apt mirror, the build to
 
 - `downloads.gradle.org` for the wrapper's Gradle distribution,
 - Google Maven,
