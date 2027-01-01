@@ -47,7 +47,7 @@ puck.
 From version 1.19 on, each [release](https://github.com/thomasschulze/nown/releases)
 comes with a signed APK. To build Nown yourself, connect a phone and run
 `./gradlew installDebug`; this needs the Android SDK. Android does not install one
-over the other, so uninstall Nown before you switch.
+over the other, so uninstall Nown before you switch, which deletes its pairing and settings.
 [Build, test and release](docs/development.md) lists the versions the build needs.
 
 On first start Nown guides you through pairing the puck and the permissions it

@@ -26,7 +26,7 @@ the code behind them was reorganised and covered with tests.
 ### Fixed
 - A puck tap on the block screen brings Nown to the front with the question whether to end the session (#13).
 - A puck tap after Nown was closed no longer opens a setup step although everything is ready (#9).
-- Leaving Settings while reconnecting a puck cancels the pairing, so the next tap is no longer taken as one (#8).
+- Leaving Settings while reconnecting a puck cancels the attempt, so the next tap is no longer taken as a new pairing (#8).
 - A puck tap during first-run setup no longer opens the app picker or the start confirmation (#29).
 - The emergency exit keeps its 60-second countdown when the phone is rotated (#14).
 - The countdown in the app no longer trails the session notification by up to a second, and an expired session ends on time.
