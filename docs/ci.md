@@ -6,7 +6,7 @@ started by hand (`gh workflow run android-ci.yml --ref <branch>`). A branch
 without a pull request is not tested otherwise.
 
 CI must be green before merging, and it does not replace device tests. Branch
-protection is not enforced on this private repository, so a red check is a finding
+protection is not enforced, so a red check is a finding
 for the owner, not a block.
 
 ## Read a result

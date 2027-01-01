@@ -25,6 +25,16 @@ runtime (Accessibility service start, NFC dispatch, overlay, session end).
   in-app countdown with the session notification for half a minute: the app is
   never behind; it shows the same second or one less. The notification updates
   on its own one-second timer and may trail by up to a second.
+- Changes made outside the UI show while Nown stays open (nothing is refreshed
+  by leaving and returning):
+  - start a 1-minute session and keep the session screen open until it ends:
+    the dashboard appears and SESSIONS goes up by one;
+  - in split screen, Nown next to a selected app during a session, open the
+    selected app: DISTRACTIONS on Nown's dashboard rises once the session ends;
+  - pair a puck in Settings: its ID appears on the Settings card and the
+    dashboard without leaving the screen;
+  - allow notifications in the last onboarding step: the step shows them as on
+    at once.
 
 ## Protection status
 
@@ -153,8 +163,13 @@ CI runs the pure regression tests on every pull request. They currently lock dow
   statistics and the foreground-service anchor,
 - the actions behind the main UI (`NownAppControllerTest`): start confirmation
   with revalidation, end, emergency unlock, expiry, autostart review,
-  onboarding completion and selection cleanup; `NownAppTest` drives the start
-  flow from the dashboard through the confirmation to the session screen.
+  onboarding completion and selection cleanup, and the observable state:
+  every stored change from the UI or a service shows without a refresh, system
+  state is reread on `refreshSystem()`, reads run on their own dispatcher and
+  not at all while nobody collects (`PreferencesDataSourceTest` counts every
+  write path); `NownAppTest` drives the start flow from the dashboard through
+  the confirmation to the session screen and checks that a session ended or a
+  blocked attempt recorded outside the UI shows at once.
 - recognizing the paired puck in an NFC dispatch intent (`NfcRepositoryTest`):
   token record among other records, MIME type in any case, foreign tokens and
   missing pairings rejected.

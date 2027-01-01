@@ -15,7 +15,6 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -37,7 +36,6 @@ import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.delay
 
 class MainActivity : ComponentActivity() {
-    private val refreshTick = mutableIntStateOf(0)
     private val enrollment = PuckEnrollment()
     private val pendingUiAction = mutableStateOf<PendingUiAction?>(null)
     private var nfcAdapter: NfcAdapter? = null
@@ -52,7 +50,7 @@ class MainActivity : ComponentActivity() {
                 if (!enabled && enrollment.onNfcTurnedOff()) {
                     disableNfcReaderMode()
                 }
-                refreshTick.intValue++
+                container.nownAppController.refreshSystem()
             }
         }
     }
@@ -61,7 +59,7 @@ class MainActivity : ComponentActivity() {
         ActivityResultContracts.StartActivityForResult(),
     ) {
         container.unusedAppRestrictionsMonitor.refresh()
-        refreshTick.intValue++
+        container.nownAppController.refreshSystem()
     }
 
     private fun openUnusedAppSettings() {
@@ -99,7 +97,6 @@ class MainActivity : ComponentActivity() {
                     val enrollmentStatus by enrollment.status.collectAsState()
                     NownApp(
                         controller = container.nownAppController,
-                        refresh = refreshTick.intValue,
                         enrollment = enrollmentStatus,
                         onEnrollTag = ::beginEnrollment,
                         onCancelEnrollment = ::cancelEnrollment,
@@ -121,7 +118,6 @@ class MainActivity : ComponentActivity() {
                         onOpenAutostartSettings = {
                             startActivity(HyperOsSettingsNavigator.autostartIntent(this))
                         },
-                        onRefresh = { refreshTick.intValue++ },
                     )
                 }
             }
@@ -132,7 +128,7 @@ class MainActivity : ComponentActivity() {
         super.onNewIntent(intent)
         setIntent(intent)
         captureUiAction(intent)
-        refreshTick.intValue++
+        container.nownAppController.refreshSystem()
     }
 
     private fun captureUiAction(sourceIntent: Intent?) {
@@ -144,7 +140,8 @@ class MainActivity : ComponentActivity() {
     override fun onResume() {
         super.onResume()
         nfcAdapter = NfcAdapter.getDefaultAdapter(this)
-        refreshTick.intValue++
+        // Permissions, NFC and battery settings may have changed in the system meanwhile.
+        container.nownAppController.refreshSystem()
         runCatching {
             ContextCompat.registerReceiver(
                 this,
@@ -224,8 +221,8 @@ class MainActivity : ComponentActivity() {
                 }
                 runOnUiThread {
                     if (result is EnrollResult.Success) vibratePuckSuccess()
+                    // The pairing write itself updates the shown puck.
                     enrollment.finish(result)
-                    refreshTick.intValue++
                     disableNfcReaderMode()
                 }
             },
