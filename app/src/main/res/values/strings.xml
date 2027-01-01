@@ -81,9 +81,6 @@
     <string name="open_accessibility_settings">Open Accessibility Settings</string>
     <string name="enable_presence_guard">Enable Presence Guard</string>
     <string name="presence_guard_settings_desc">Detects distracting apps during sessions without reading your messages or what you type.</string>
-    <string name="automation_schedules_title">Routines &amp; Schedules</string>
-    <string name="pro_badge">PRO</string>
-    <string name="pro_supporting">Create recurring mindful routines, connect multiple Nown pucks, and discover deeper insights into your focused time.</string>
 
     <!-- Onboarding -->
     <string name="onboarding_intro_body">Give your attention a little room to breathe.</string>

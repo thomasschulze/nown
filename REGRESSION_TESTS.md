@@ -258,9 +258,9 @@ Also verify fresh onboarding still requires and completes puck pairing, and that
 
 ### Shared cards
 
-- In Settings, check the puck, permission, device, optional unused-app and Pro
-  cards. Borders, corners, text wrapping and button positions should match main;
-  settings/retry actions must still work.
+- In Settings, check the puck, permission, device, notifications and optional
+  unused-app cards. No card advertises functions Nown does not have. Borders, corners, text wrapping and button positions should match
+  main; settings/retry actions must still work.
 - In HyperOS setup, check both requirement cards, including the autostart
   confirmation button. Required setup must still gate Continue as before.
 - During a session, check the early-stop card and the Emergency exit dialog.

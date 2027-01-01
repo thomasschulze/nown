@@ -24,7 +24,6 @@ import com.nown.app.core.ui.NownPreviewSurface
 import com.nown.app.core.ui.NownShapes
 import com.nown.app.core.ui.NownSuccess
 import com.nown.app.core.ui.NownSuccessContainer
-import com.nown.app.core.ui.NownWarmAmber
 import com.nown.app.core.ui.NownWarningContainer
 
 /** Settings card with a title, a readiness pill, supporting copy and caller-supplied actions. */
@@ -68,21 +67,6 @@ private fun StatusPill(text: String, good: Boolean) {
     }
 }
 
-@Composable
-fun ProFeaturesCard(modifier: Modifier = Modifier) {
-    NownCard(modifier = modifier.fillMaxWidth()) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text(stringResource(R.string.automation_schedules_title), style = MaterialTheme.typography.titleMedium)
-            Text(stringResource(R.string.pro_badge), color = NownWarmAmber, style = MaterialTheme.typography.labelSmall)
-        }
-        Text(stringResource(R.string.pro_supporting), color = NownMuted, style = MaterialTheme.typography.bodySmall)
-    }
-}
-
 @NownComponentPreviews
 @Composable
 private fun SetupStatusCardPreview() {
@@ -103,6 +87,5 @@ private fun SetupStatusCardPreview() {
         ) {
             OutlinedButton(onClick = {}) { Text(stringResource(R.string.enable_usage_access)) }
         }
-        ProFeaturesCard()
     }
 }
