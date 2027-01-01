@@ -25,7 +25,8 @@ android {
     // Release signing uses the upload keystore when these variables are set.
     // Without them (CI, local builds) the minified release is signed with the
     // debug key so it can be installed for device smoke tests. Play rejects
-    // debug-signed uploads, so such a build can never be published by accident.
+    // debug-signed uploads, GitHub does not: check the signature before a release
+    // (docs/development.md).
     val releaseKeystore = providers.environmentVariable("NOWN_KEYSTORE_FILE").orNull
     signingConfigs {
         if (releaseKeystore != null) {

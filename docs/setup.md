@@ -20,9 +20,11 @@ During first-run setup a puck tap only brings Nown to the front. It never starts
 a session or leaves the current step.
 
 If Nown was installed from an APK file, Android 13 and newer may refuse to turn on
-Presence Guard and call it a restricted setting. After that refusal, open Nown's
-app info in Android's settings, choose "Allow restricted settings" in the menu at
-the top right, and try again.
+Presence Guard, and newer versions also App Activity Access, and call it a
+restricted setting. After that refusal, open Nown's app info in Android's
+settings, choose "Allow restricted settings" in the menu at the top right, and try
+again. In some countries Google Play Protect blocks the installation itself,
+because Nown uses an Accessibility service.
 
 Nown opens the matching page in Android's settings for a step. If the phone does
 not have that page or blocks it, Nown's own page in Android settings opens

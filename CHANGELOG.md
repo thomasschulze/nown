@@ -5,9 +5,10 @@ Notable changes per app version. Ongoing work is tracked in pull requests; see
 
 ## 1.19 First public release
 
-The first version with a signed APK to download. Setup, blocking and session
-display are more reliable, and the code behind them was reorganised and covered
-with tests.
+Nown pauses distracting apps during a timed session, which you start in the app or
+by tapping your phone on a small NFC tag, the puck. This is the first version with
+a signed APK to download. Setup, puck and session display are more reliable, and
+the code behind them was reorganised and covered with tests.
 
 ### New
 - Nown asks Android which apps are essential (phone, SMS, settings, clock, camera and maps) instead of comparing English app names. They are recognised in every language and can never be paused, also when you change a default app during a session. An app is no longer protected only because it is called "Clock" or "Messages". No new permission.
@@ -24,15 +25,17 @@ with tests.
 
 ### Fixed
 - A puck tap on the block screen brings Nown to the front with the question whether to end the session (#13).
+- A puck tap after Nown was closed no longer opens a setup step although everything is ready (#9).
+- Leaving Settings while reconnecting a puck cancels the pairing, so the next tap is no longer taken as one (#8).
 - A puck tap during first-run setup no longer opens the app picker or the start confirmation (#29).
 - The emergency exit keeps its 60-second countdown when the phone is rotated (#14).
 - The countdown in the app no longer trails the session notification by up to a second, and an expired session ends on time.
 - A system settings page that is missing or blocked on a phone no longer crashes Nown. Nown's page in Android settings opens instead, or a short message appears.
-- The duration chips use the app's colors (#15), and the session screen uses the singular for one paused app (#36).
+- The session screen uses the singular for one paused app (#36).
 - Settings no longer advertises "Routines & Schedules – PRO", which never existed.
 
 ### Privacy
-- Nown's data no longer moves to a new phone with Android 12's device-to-device transfer, which the switched-off cloud backup did not cover. On a new phone Nown starts with onboarding, and the puck has to be paired again (#37).
+- Nown's data no longer moves to a new phone with the device-to-device transfer of Android 12 and newer, which the switched-off cloud backup did not cover. On a new phone Nown starts with onboarding, and the puck has to be paired again (#37).
 - The build fails if the app or one of its libraries requests internet access (#44).
 
 ### Under the hood
@@ -40,13 +43,13 @@ with tests.
 - **Tests:** unit tests for blocking decisions (#18), session lifecycle and puck pairing, Compose UI tests on the JVM (#25), and an end-to-end test that drives the real block screen on an emulator (#27).
 - **Release builds** are minified with R8 (#16).
 - **Design system:** shared components and design tokens in `core/ui` (#11). All texts, also durations, come from the string resources.
-- **Loading:** app lists, icons and stored data are read off the main thread (#17).
+- **Loading:** app lists and icons load off the main thread (#17), and so does stored data after the first read (#76).
 
 ### Project and CI
 - Nown is released under the MIT License. The README is a short overview, and the details are in `docs/`.
 - GitHub Actions runs formatting, tests, lint and both builds on every pull request, prints the cause of a failure in one block, and comments on changes to the blocking engine's timing.
 - Kotlin is formatted with ktlint and Compose Rules (#48, #50). Compiler and lint warnings are errors.
-- The build uses Gradle 9.9.1 through the standard wrapper with a pinned checksum (#47), and `scripts/agent-setup.sh` sets up a new machine (#49).
+- The build uses Gradle 9.9.1 through the standard wrapper with a pinned checksum (#47, #53), and `scripts/agent-setup.sh` sets up a new machine (#49).
 - Coding agents follow the same written rules as people (`CLAUDE.md`), backed by hooks and CI checks.
 
 ## 1.18 HyperOS reliability gating
