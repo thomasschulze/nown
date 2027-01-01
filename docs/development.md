@@ -107,11 +107,30 @@ Kotlin compiler warnings and Android Lint warnings fail the build.
 - Release builds are minified with R8 and shrink unused resources
   (`app/proguard-rules.pro`). Source file and line numbers are kept for retracing
   with `mapping.txt`.
-- Upload signing reads `NOWN_KEYSTORE_FILE`, `NOWN_KEYSTORE_PASSWORD`,
+- Release signing reads `NOWN_KEYSTORE_FILE`, `NOWN_KEYSTORE_PASSWORD`,
   `NOWN_KEY_ALIAS` and `NOWN_KEY_PASSWORD`. Without them the release is signed with
-  the debug key, so it can be installed for device tests; Play rejects such
-  uploads.
+  the debug key, so it can be installed for device tests. Play rejects such
+  uploads, GitHub does not.
 - The version is `versionName` and `versionCode` in `app/build.gradle.kts`.
+
+A release goes in this order:
+
+1. In a pull request, raise both version values and turn the changelog's
+   "Unreleased" section into the new version. The next change starts a new
+   "Unreleased" section above it.
+2. Run the quick smoke test on the minified APK, see
+   [Release build](../REGRESSION_TESTS.md#release-build), then merge.
+3. Build `assembleRelease` from the merged `main` with the four signing variables
+   set, and check the signature with `apksigner verify --print-certs`: it must not
+   name `CN=Android Debug`. Install this APK once; a debug-signed Nown has to be
+   uninstalled first, which deletes its pairing and settings.
+4. Create the GitHub release with the tag `v<versionName>` on that commit and
+   attach the APK. Keep `mapping.txt` of that build for retracing.
+
+Every APK for download has to be signed with the same key: Android installs an
+update only over an app with the same signature. Keep a backup of the keystore
+outside the repository. If it is lost, everyone has to uninstall Nown to get the
+next version.
 
 ## Update Gradle
 

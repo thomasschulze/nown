@@ -3,69 +3,54 @@
 Notable changes per app version. Ongoing work is tracked in pull requests; see
 [docs/architecture.md](docs/architecture.md) for the current architecture.
 
-## Unreleased
+## 1.19 First public release
 
-Changes merged since 1.18; the version number has not been raised yet.
+Nown pauses distracting apps during a timed session, which you start in the app or
+by tapping your phone on a small NFC tag, the puck. This is the first version with
+a signed APK to download. Setup, puck and session display are more reliable, and
+the code behind them was reorganised and covered with tests.
 
-### Behaviour
-- Essential apps are recognised in every language: Nown asks Android for the phone, SMS, settings, clock, camera and maps apps instead of comparing English app names, and notices a changed default app during a session. The fixed package list stays as a fallback. Launchers show as always available in "Choose apps". An app is no longer protected only because it is called "Clock" or "Messages". No new permission.
-- Stored changes made outside Nown's screens (by the session services or puck pairing) show while Nown stays open; the screens no longer depend on a refresh after each action.
-- Reopening "Choose apps" shows the app list at once instead of a spinner; it reloads in the background.
-- The in-app session countdown changes exactly when a second has passed instead of on its own one-second phase, so it no longer trails the session notification by up to a second; an expired session also ends on time.
-- Nown's data no longer moves to a new phone on Android 12+ device-to-device transfer. `allowBackup="false"` only blocked cloud backup there; it would also have copied the per-device HyperOS autostart confirmation and a running session. After a migration Nown starts with onboarding and the puck has to be paired again (#37).
-- The active session screen uses the singular for one paused app ("1 distracting app is taking a pause") (#36).
-- Xiaomi / HyperOS onboarding asks for Battery "No restrictions" and Background autostart right after the puck, before Presence Guard and App activity. Without autostart HyperOS stopped the accessibility service when Nown was swiped away, so setup showed "Enable app guard" for a service Android listed as on. Start routing uses the same order (#31).
-- Setup opened by a start request continues only with steps that are still missing (#31).
-- A puck tap during first-run setup only brings Nown to the front; it no longer opens the app picker or the start confirmation (#29).
-- The session notification appears immediately at session start instead of after Android's up-to-10 s deferral (#28).
-- Onboarding asks for the notification permission in an optional last step; Settings has a Notifications card (#24).
-- A puck tap on the block overlay brings Nown to the front with the end confirmation (#13).
-- The emergency exit dialog keeps its countdown across rotation (#14).
-- Duration chips use the theme colors (#15).
-- Optional "Keep Nown ready" recommendation for unused-app restrictions in Settings (#10).
-- Settings no longer advertises "Routines & Schedules – PRO", which never existed.
+### New
+- Nown asks Android which apps are essential (phone, SMS, settings, clock, camera and maps) instead of comparing English app names. They are recognised in every language and can never be paused, also when you change a default app during a session. An app is no longer protected only because it is called "Clock" or "Messages". No new permission.
+- Optional notifications: a last onboarding step asks for the permission, and Settings has a Notifications card (#24).
+- Optional "Keep Nown ready" card in Settings: shows whether Android may take permissions away because Nown was not used for a long time (#10).
+
+### Improved
+- On Xiaomi, Redmi and POCO phones, setup asks for the battery and autostart settings right after the puck. Without autostart, HyperOS stopped the accessibility service when Nown was swiped away, and setup then asked to enable a service that Android listed as on (#31).
+- Setup opened by a session start shows only the steps that are still missing (#31).
+- Nown opens without its fixed 0.9-second splash, which also ran after every rotation and when a puck tap started Nown. Android's own starting screen shows the logo instead.
+- The session notification appears at once instead of up to 10 seconds after the start (#28).
+- Changes made by a running session or by pairing a puck show at once while Nown is open.
+- "Choose apps" shows the list at once when opened again, and marks launchers as always available.
+
+### Fixed
+- A puck tap on the block screen brings Nown to the front with the question whether to end the session (#13).
+- A puck tap after Nown was closed no longer opens a setup step although everything is ready (#9).
+- Leaving Settings while reconnecting a puck cancels the attempt, so the next tap is no longer taken as a new pairing (#8).
+- A puck tap during first-run setup no longer opens the app picker or the start confirmation (#29).
+- The emergency exit keeps its 60-second countdown when the phone is rotated (#14).
+- The countdown in the app no longer trails the session notification by up to a second, and an expired session ends on time.
 - A system settings page that is missing or blocked on a phone no longer crashes Nown. Nown's page in Android settings opens instead, or a short message appears.
-- Nown opens without the fixed 0.9-second splash, which also ran after every rotation and when a puck tap started Nown. Android's own starting screen shows the logo on the app background instead.
+- The session screen uses the singular for one paused app (#36).
+- Settings no longer advertises "Routines & Schedules – PRO", which never existed.
 
-### Architecture and quality
-- The README is a short overview; its details moved to `docs/` (setup, privacy, architecture, UI, development, CI). `CLAUDE.md` is the one place for the project's rules, and `AGENTS.md` points to it.
-- Nown is released under the MIT License (`LICENSE`); `THIRD_PARTY_NOTICES.md` names the files under another license.
-- CI resolves Maven Central artifacts from Google's official mirror first (`gradle/ci/maven-central-mirror.init.gradle.kts`, CI only), with Maven Central as the fallback. Maven Central rate-limited the runner's IP (HTTP 429), so Android CI failed while downloading the Robolectric runtime. The script also points Robolectric's own download of the Android framework JARs to the mirror (`robolectric.dependency.repo.url`); that download bypasses Gradle and made 11 Robolectric test classes fail on `main`.
-- Android CI caches Robolectric's Android framework JARs (about 200 MB, `~/.m2/repository/org/robolectric`), keyed by the Robolectric version and the test SDK. Robolectric downloads them outside Gradle, so the Gradle cache never held them and every run downloaded them again.
-- `ProtectionStatus` is the single source of readiness rules (#20); typed onboarding steps and UI actions (#21); package boundaries without cycles (#23); NFC pairing consolidated around `PuckToken` and `EnrollResult` (#26).
-- Shared UI components and design tokens in `core/ui` (#11); app loading off the main thread (#17).
-- Release builds are minified with R8 (#16).
-- The build fails if a variant's merged manifest, including library manifests, requests `INTERNET` (#44).
-- Tests: `OverlayPolicy` characterization tests (#18), Robolectric Compose UI tests (#25), and an emulator end-to-end smoke test in its own workflow (#27).
-- `ProjectRulesTest` guards package boundaries, session changes through `SessionRuntimeCoordinator` and the offline manifest. Claude Code settings add an edit hook for hard rules 1, 2 and 8. `gradlew` is executable (#35).
-- The "Attribution" workflow and a Claude Code hook reject Claude session links in commits and PR texts; agent tools add them by default. Model names and co-author trailers are allowed. The workflow removes the session footer from PR descriptions by itself.
-- The "Blocker rules" workflow comments on pull requests that change timing values, poll intervals, the accessibility config or `OverlayPolicyTest` expectations (hard rules 1 and 2), without an LLM and without sending code out of GitHub Actions. The `blocker-guard` subagent runs the same check first and treats its verdict as the minimum, so the two never disagree downward.
-- Compose UI tests use the v2 test rule (`StandardTestDispatcher`); the remaining Kotlin and Robolectric warnings in the test build are fixed (#43).
-- Puck pairing decisions moved out of `MainActivity` into `PuckEnrollment` with a typed `EnrollmentStatus`, covered by unit tests (including one write per attempt when NFC reports a tag several times) and a Compose test for every pairing text.
-- Settings gets the device name instead of the whole `DeviceProfile`; screens in `feature` now depend only on `core` and `domain`, which `ProjectRulesTest` checks. `DeviceProfileTest` covers the name shown in Settings.
-- Durations on the start dialog, the dashboard's focus total and the session timer take their wording and unit symbols from `strings.xml` (`core/ui/DurationText.kt`) instead of hard-coded "min", "h", "m" and "d"; the shown text is unchanged and covered by `DurationTextTest`.
-- `domain` and `data` no longer depend on Compose: `LaunchableApp` carries no icon, `AppRepository` returns the icon as an Android `Bitmap` (`InstalledApp`), and the picker draws its own `AppPickerItem`. `ProjectRulesTest` keeps Compose out of both packages.
-- The puck pairing is stored by `PuckPairingRepository` in `data`; `NfcRepository` only reads and writes the tag. Existing pairings keep working (same keys, pinned by a test), and `ProjectRulesTest` keeps `PreferenceKeys` and `PreferencesDataSource` inside `data`.
-- The main UI observes one `NownAppState` from `NownAppController` instead of a refresh counter that `MainActivity` and about eight UI actions had to raise by hand. Stored data is reread after every committed write (`PreferencesDataSource.revision`), system state after `refreshSystem()`; reads run off the main thread and pause in the background (`lifecycle-runtime-compose`, already a transitive dependency). `kotlinx-coroutines-test` is added for the controller's flow tests.
-- CI runs on GitHub Actions again; the self-hosted Gitea runner, the mirror and the status bridge are gone. The Android workflows run for pull requests against `main` and for pushes to `main`. "Attribution" checks PR titles, descriptions and commits again and removes the session footer; "Blocker rules" comments on the PR again. Android E2E opens `/dev/kvm` with a udev rule, as GitHub's runners need it.
-- A failed Android CI or Android E2E run prints a failure digest between `=== NOWN FAILURE DIGEST BEGIN/END ===` markers (`scripts/ci_failure_digest.py`): failed tests with assertion and stack trace, lint issues, Kotlin compiler errors and Gradle's "What went wrong". It also goes to the job summary and as annotations. Post-job steps fill the tail of the job log, where the cause was hard to find. Unit tests now log failures in full, and Android CI uploads `nown-ci-reports` on failure.
-- Spotless no longer walks `build/` while checking text files. It walked all build output before filtering it out, so a resource-merge task deleting a directory there could fail `spotlessCheck` with "Could not read path". `.gitignore` and `.gitattributes`, which Gradle's default excludes had always hidden from it, are now checked too.
-- Session rules (duration limits, focused time, expiry, restoring a stored session) live in `FocusSession`; `SessionRuntimeCoordinator` owns the lifecycle and writes through a `SessionStore` port, so `SessionRepository` only persists. New unit and Robolectric tests pin the session lifecycle.
-- `NownAppController` holds the actions behind the main UI (start confirmation, end, expiry, autostart review, onboarding, selection cleanup); `NownApp` only renders and navigates and no longer looks up the container. `ProjectRulesTest` keeps composables away from the container.
-- `device` no longer depends on `nfc`: `ProtectionStatusReader` gets the pairing state as a function; `ProjectRulesTest` keeps `device` free of feature, NFC, blocking and session code.
-- Start routing takes a `ProtectionStatus` instead of single flags; the rule that a recognized puck tap proves the puck lives in `ProtectionStatus.afterPuckTap()` (hard rule 5). The routing order is unchanged.
-- NFC: reading the token straight from a tag always closes the tag connection, also when the read fails; tag and token-record parsing live in one place (`NfcIntents.kt`) and recognizing the paired puck is unit-tested.
-- The session notification's content (remaining time, profile, which warning to show) is decided in `SessionNotificationContent` and unit-tested; the foreground service only turns it into text.
-- Compose UI test for the emergency exit dialog: the 60-second lock, Cancel, confirm, and the wait across rotation (#45).
-- Lint cleanup: obsolete SDK check and `-v26` resource folder removed, KTX `toUri()`, `mutableIntStateOf`; `commit()` for preferences is kept on purpose and documented (#36).
-- Agent readiness: configuration cache, build cache and parallel builds on; keystores and `keystore.properties` ignored by git; `AGENTS.md` points other coding agents to `CLAUDE.md`; Claude Code settings deny force pushes and pushes to `main`; README build notes match the JDK 25 daemon and the tracked wrapper JAR (#46).
-- Standard Gradle 9.8.1 wrapper with a pinned distribution checksum replaces the hand-written `gradlew`; CI runs `./gradlew` and validates the wrapper JAR instead of installing Gradle separately (#47).
-- Gradle 9.9.1 (wrapper JAR and distribution checksum updated).
-- Kotlin and Gradle scripts are formatted with ktlint through Spotless (`.editorconfig`); CI runs `spotlessCheck`. The one-time reformat leaves the compiled code unchanged apart from line numbers and Compose source positions. Other text files are checked for trailing whitespace and a final newline. Kotlin compiler warnings and Android Lint warnings are errors (#48).
-- `scripts/agent-setup.sh` sets up JDK 25 and the Android SDK packages on Debian/Ubuntu for agents and new machines; CI checks that its versions match `compileSdk`, the workflows and the daemon JDK (#49).
-- ktlint runs Compose Rules: public composables take a `modifier`, callbacks are named in the present tense (`onDurationChange`, `onSelectionChange`, `onPendingUiActionConsume`), and effects call callback parameters through `rememberUpdatedState` (#50).
-- Puck display IDs are formatted with `Locale.ROOT`, independent of the device language (unchanged output, now covered by a test); puck pairing catches `Exception` instead of `Throwable`, so JVM errors are no longer swallowed.
-- Claude Code subagent `blocker-guard` reviews a diff against hard rules 1 and 2, including indirect effects on the blocker that the path-based edit hook misses (#62).
+### Privacy
+- Nown's data no longer moves to a new phone with the device-to-device transfer of Android 12 and newer, which the switched-off cloud backup did not cover. On a new phone Nown starts with onboarding, and the puck has to be paired again (#37).
+- The build fails if the app or one of its libraries requests internet access (#44).
+
+### Under the hood
+- **Architecture:** one place each decides whether Nown is ready (`ProtectionStatus`, #20), what a session may do (`FocusSession`) and when it changes (`SessionRuntimeCoordinator`). The screens observe one app state instead of being refreshed by hand. Packages depend on each other without cycles (#23), and `ProjectRulesTest` keeps it that way.
+- **Tests:** unit tests for blocking decisions (#18), session lifecycle and puck pairing, Compose UI tests on the JVM (#25), and an end-to-end test that drives the real block screen on an emulator (#27).
+- **Release builds** are minified with R8 (#16).
+- **Design system:** shared components and design tokens in `core/ui` (#11). All texts, also durations, come from the string resources.
+- **Loading:** app lists and icons load off the main thread (#17), and so does stored data after the first read (#76).
+
+### Project and CI
+- Nown is released under the MIT License. The README is a short overview, and the details are in `docs/`.
+- GitHub Actions runs formatting, tests, lint and both builds on every pull request, prints the cause of a failure in one block, and comments on changes to the blocking engine's timing.
+- Kotlin is formatted with ktlint and Compose Rules (#48, #50). Compiler and lint warnings are errors.
+- The build uses Gradle 9.9.1 through the standard wrapper with a pinned checksum (#47, #53), and `scripts/agent-setup.sh` sets up a new machine (#49).
+- Coding agents follow the same written rules as people (`CLAUDE.md`), backed by hooks and CI checks.
 
 ## 1.18 HyperOS reliability gating
 

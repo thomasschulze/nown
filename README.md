@@ -44,8 +44,10 @@ backup. It sees which app is in front, never what you read or type.
 You need a phone with Android 8.0 or newer and NFC, and a writable NFC tag as your
 puck.
 
-There is no ready-made download yet. With the Android SDK installed,
-`./gradlew installDebug` builds the app and installs it on a connected phone.
+From version 1.19 on, each [release](https://github.com/thomasschulze/nown/releases)
+comes with a signed APK. To build Nown yourself, connect a phone and run
+`./gradlew installDebug`; this needs the Android SDK. Android does not install one
+over the other, so uninstall Nown before you switch, which deletes its pairing and settings.
 [Build, test and release](docs/development.md) lists the versions the build needs.
 
 On first start Nown guides you through pairing the puck and the permissions it

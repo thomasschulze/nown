@@ -14,7 +14,9 @@ Everything runs on the device.
 - **Accessibility and Usage Access:** the package name of the app in front, and
   nothing else. Accessibility could read window content; Nown does not read
   screen text or input.
-- **Installed apps:** names and icons, for the app picker.
+- **Installed apps:** names and icons, for the app picker, and which apps Android
+  uses for calls, SMS, settings, clock, camera, maps and the home screen, so that
+  these are never paused.
 - **NFC:** the puck. Pairing writes a random 32-byte token to it.
 
 ## What it stores
