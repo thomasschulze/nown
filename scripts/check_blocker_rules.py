@@ -22,7 +22,7 @@ detected; the blocker-guard subagent and the device test cover those.
 
     check_blocker_rules.py BASE HEAD    # prints a Markdown report
 
-In a workflow run (Gitea Actions) the verdict is also written to $GITHUB_OUTPUT.
+In a workflow run the verdict is also written to $GITHUB_OUTPUT.
 """
 import argparse
 import os
@@ -248,8 +248,6 @@ REQUIREMENTS = {
 
 def render(findings, areas):
     result = verdict(findings)
-    # The CI bridge (thomasschulze/ci-tools) reads this exact line from the log to show the
-    # verdict in the GitHub status description; keep its wording.
     lines = [MARKER, f"**Blocker rules check: {result}**", ""]
     if findings:
         lines += ["| File | Rule | Finding |", "|---|---|---|"]

@@ -54,7 +54,7 @@ been renamed, so match by content when a name is missing.
 | `res/xml/*backup*`, `*extraction*` rules, `allowBackup` | No backup or device transfer |
 | `build.gradle.kts`, `gradle/libs.versions.toml`, ProGuard/R8 rules | Release build (test the **minified** `nown-release-apk`), Quick smoke test |
 | `app/src/debug` or `app/src/release` (`diagnostics/DeviceDiagnostics`) | Development diagnostics; for `release`, also Release build |
-| `.github/workflows/android-e2e.yml` or runner/container configuration only | Device test: not needed; validate the workflow on the configured Gitea runner. For Unraid KVM failures, verify host `/dev/kvm`, runner device passthrough and job-container read/write access; do not add host udev setup to the job. |
+| `.github/workflows` only | Device test: not needed; validate the workflow with a run on GitHub Actions. |
 
 Several rows can apply. Dependency or AGP updates count as "could affect
 everything": run the Quick smoke test on the release APK.

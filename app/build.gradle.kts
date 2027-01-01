@@ -63,8 +63,8 @@ android {
         unitTests.all {
             it.jvmArgs("--enable-native-access=ALL-UNNAMED")
             // Gradle only prints "There were failing tests" and a link to a local
-            // HTML report. CI logs (and the excerpt the Gitea-to-GitHub bridge
-            // forwards) need the failing test, its assertion and the stack trace.
+            // HTML report. CI logs need the failing test, its assertion and the
+            // stack trace.
             it.testLogging {
                 events(TestLogEvent.FAILED)
                 exceptionFormat = TestExceptionFormat.FULL

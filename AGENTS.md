@@ -69,6 +69,6 @@ and Android SDK packages. The environment versions are documented and checked
 by CI. The full build requires the Android SDK and network access to the
 configured Gradle, Maven and Google repositories.
 
-GitHub PR records are not mirrored to Gitea. A mirrored PR branch is tested
-through the Gitea workflow's `push` trigger; compare the run's commit SHA with
-the GitHub PR head SHA rather than expecting a matching Gitea PR.
+CI runs on GitHub Actions for pull requests against `main` and for pushes to
+`main`. A branch without a PR is not tested; open a PR or start the Android
+workflows by hand (`gh workflow run android-ci.yml --ref <branch>`).
