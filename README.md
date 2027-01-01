@@ -68,3 +68,6 @@ phones need in addition.
 Changes go through feature branch → pull request → CI → review → device test →
 merge. [CLAUDE.md](CLAUDE.md) holds the project's rules, for people and coding
 agents alike; issues start from the templates in `.github/ISSUE_TEMPLATE/`.
+
+Released under the [MIT License](LICENSE), except for a few
+[third-party files](THIRD_PARTY_NOTICES.md).
