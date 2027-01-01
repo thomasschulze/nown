@@ -3,12 +3,12 @@
 Notable changes per app version. Ongoing work is tracked in pull requests; see
 [docs/architecture.md](docs/architecture.md) for the current architecture.
 
-## 1.19 First public release
+## 1.19 Essential apps and a more reliable setup
 
 Nown pauses distracting apps during a timed session, which you start in the app or
-by tapping your phone on a small NFC tag, the puck. This is the first version with
-a signed APK to download. Setup, puck and session display are more reliable, and
-the code behind them was reorganised and covered with tests.
+by tapping your phone on a small NFC tag, the puck. In this version setup, puck and
+session display are more reliable, and the code behind them was reorganised and
+covered with tests.
 
 ### New
 - Nown asks Android which apps are essential (phone, SMS, settings, clock, camera and maps) instead of comparing English app names. They are recognised in every language and can never be paused, also when you change a default app during a session. An app is no longer protected only because it is called "Clock" or "Messages". No new permission.
