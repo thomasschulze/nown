@@ -28,7 +28,7 @@ change needs, or "not needed" with the reason (e.g. no app or APK change) -->
 ---
 
 - [ ] `REGRESSION_TESTS.md` has a concrete device check for any behaviour change
-- [ ] `CHANGELOG.md` (Unreleased) and `README.md` reflect the change where relevant
+- [ ] `CHANGELOG.md` (Unreleased) and the pages in `docs/` reflect the change where relevant
 - [ ] Hard rules checked: no timing change without a reproducible bug (1);
       `OverlayPolicyTest` expectations unchanged, or the full device checklist
       is planned (2); session changes only via `SessionRuntimeCoordinator` (6);
