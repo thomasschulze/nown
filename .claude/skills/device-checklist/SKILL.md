@@ -10,9 +10,8 @@ one, compare the current branch with `origin/main`.
 
 ## 1. Collect the change
 
-Fetch `main` first, following the repository's git rules. Then run:
-
 ```sh
+git fetch origin main
 git diff --stat origin/main...HEAD
 git diff origin/main...HEAD
 ```
@@ -26,7 +25,8 @@ If only these change, the answer is **"Device test: not needed"**, with the
 reason:
 
 - docs (`*.md`)
-- `.github/`, `.claude/`, CI workflows
+- `.github/`, `.claude/`, `scripts/`; validate a changed workflow with a run on
+  GitHub Actions
 - tests only (`app/src/test`, `app/src/androidTest`)
 - comments, or lint suppressions with no code change
 
@@ -49,14 +49,16 @@ been renamed, so match by content when a name is missing.
 | onboarding (`OnboardingStep`, `feature/onboarding`), `StartSessionFlow` | Onboarding steps and start requests, Session start |
 | `app/NownApp.kt`, `app/NownUiState.kt`, `feature/dashboard` | App loading and idle dashboard, Session start |
 | `feature/settings` notification or unused-app cards | Notifications (optional), Optional unused-app recommendation |
+| `feature/apppicker`, `data/AppRepository.kt` | App loading and idle dashboard; for the protected-app rules also Blocking |
+| `feature/session` | UI / accessibility (and Shared cards), Protection status |
 | `core/ui`, strings, layouts, icons, any visual change | UI / accessibility (and Shared cards) |
 | `AndroidManifest.xml` permissions | Protection status, and the section of the feature that uses the permission |
 | `res/xml/*backup*`, `*extraction*` rules, `allowBackup` | No backup or device transfer |
 | `build.gradle.kts`, `gradle/libs.versions.toml`, ProGuard/R8 rules | Release build (test the **minified** `nown-release-apk`), Quick smoke test |
 | `app/src/debug` or `app/src/release` (`diagnostics/DeviceDiagnostics`) | Development diagnostics; for `release`, also Release build |
-| `.github/workflows` only | Device test: not needed; validate the workflow with a run on GitHub Actions. |
 
-Several rows can apply. Dependency or AGP updates count as "could affect
+Several rows can apply. For a path in no row, follow its callers to the feature
+it serves and take that row. Dependency or AGP updates count as "could affect
 everything": run the Quick smoke test on the release APK.
 
 ## 4. Read the sections
@@ -66,8 +68,8 @@ the diff can affect. Copy them in their checklist wording. Do not paraphrase
 them into something vaguer.
 
 If the change alters behaviour and no item covers it, add a concrete item to
-the matching section of `REGRESSION_TESTS.md` in the same PR (CLAUDE.md,
-documentation rules). Mark it as new in the output.
+the matching section of `REGRESSION_TESTS.md` in the same PR. Mark it
+as new in the output.
 
 ## 5. Output
 
