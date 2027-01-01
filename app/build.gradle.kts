@@ -17,8 +17,8 @@ android {
         applicationId = "com.nown.app"
         minSdk = 26
         targetSdk = 37
-        versionCode = 23
-        versionName = "1.18"
+        versionCode = 24
+        versionName = "1.19"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
