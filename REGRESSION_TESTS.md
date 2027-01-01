@@ -211,6 +211,9 @@ The device checklist below remains mandatory for behavior that depends on Androi
 - Switch selected app -> Nown -> selected app repeatedly: no flicker and no delayed miss.
 - Open an allowed app during a session: no blocker.
 - Home launcher, Phone, Settings and other protected packages never become blocked even if stale preferences contain them.
+- With the phone set to German, "Choose apps" shows the phone, messages, clock, settings, camera and maps apps as "Always available for your safety", without a checkbox. Every other app can still be selected.
+- Select another phone or SMS app, start a session, then make it the default in Android's settings without opening Nown: it opens without the blocker, at the latest after a brief flash on the first try. After opening Nown it is no longer selected.
+- Make the previous app the default again and reopen Nown: the other app can be selected again, and the preinstalled phone app stays protected throughout.
 - Session expiry removes the blocker and restores selected apps.
 
 ## Puck

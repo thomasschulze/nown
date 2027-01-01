@@ -8,6 +8,7 @@ the README for the current architecture.
 Changes merged since 1.18; the version number has not been raised yet.
 
 ### Behaviour
+- Essential apps are recognised in every language: Nown asks Android for the phone, SMS, settings, clock, camera and maps apps instead of comparing English app names, and notices a changed default app during a session. The fixed package list stays as a fallback. Launchers show as always available in "Choose apps". An app is no longer protected only because it is called "Clock" or "Messages". No new permission.
 - Stored changes made outside Nown's screens (by the session services or puck pairing) show while Nown stays open; the screens no longer depend on a refresh after each action.
 - Reopening "Choose apps" shows the app list at once instead of a spinner; it reloads in the background.
 - The in-app session countdown changes exactly when a second has passed instead of on its own one-second phase, so it no longer trails the session notification by up to a second; an expired session also ends on time.
