@@ -212,7 +212,7 @@ The device checklist below remains mandatory for behavior that depends on Androi
 - Open an allowed app during a session: no blocker.
 - Home launcher, Phone, Settings and other protected packages never become blocked even if stale preferences contain them.
 - With the phone set to German, "Choose apps" shows the phone, messages, clock, settings, camera and maps apps as "Always available for your safety", without a checkbox. No app you would want to pause is marked that way (any preinstalled app that handles calls, alarms, the camera or map links is).
-- Select another phone or SMS app, start a session, then make it the default in Android's settings without opening Nown: it opens without the blocker, at the latest after a brief flash on the first try. After opening Nown it is no longer selected.
+- Select another phone or SMS app (one without `dialer` or `telecom` in its package name, as those are always protected), start a session, then make it the default in Android's settings without opening Nown: it opens without the blocker, at the latest after a brief flash on the first try. After opening Nown it is no longer selected.
 - Make the previous app the default again and reopen Nown: the other app can be selected again and is then blocked in a session, and the preinstalled phone app stays protected throughout.
 - Session expiry removes the blocker and restores selected apps.
 

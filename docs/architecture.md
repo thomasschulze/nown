@@ -55,7 +55,8 @@ The foreground-detection stack is tested on hardware and kept stable on purpose:
    selected, blockable. `AppRepository` never lets launchers, Nown itself and
    essential apps be blockable. It asks Android for the default phone and SMS apps and
    for the default and preinstalled apps that handle calls, settings, alarms, the
-   camera and maps; a fixed list of package names is the fallback.
+   camera and maps; a fixed list of package names, and `dialer` or `telecom` in the
+   name, are the fallback.
    `ProtectedPackages` keeps the last answer and renews it in the background, so the
    blocker notices a changed default without waiting for it.
 5. `OverlayPolicy` turns signals into typed decisions: block, request leaving,
