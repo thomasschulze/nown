@@ -3,6 +3,10 @@ agp = "9.5.1"
 activityCompose = "1.13.0"
 composeBom = "2026.09.00"
 coreKtx = "1.19.1"
+# Already resolved transitively (activity-compose, material3); declared because Nown uses it directly.
+lifecycle = "2.10.0"
+# Must match the kotlinx-coroutines-core version the Compose BOM resolves.
+kotlinxCoroutines = "1.9.0"
 junit = "4.13.2"
 robolectric = "4.18"
 androidxTestRunner = "1.7.0"
@@ -17,6 +21,8 @@ composeRules = "0.6.8"
 androidx-compose-bom = { group = "androidx.compose", name = "compose-bom", version.ref = "composeBom" }
 androidx-activity-compose = { group = "androidx.activity", name = "activity-compose", version.ref = "activityCompose" }
 androidx-core-ktx = { group = "androidx.core", name = "core-ktx", version.ref = "coreKtx" }
+androidx-lifecycle-runtime-compose = { group = "androidx.lifecycle", name = "lifecycle-runtime-compose", version.ref = "lifecycle" }
+kotlinx-coroutines-test = { group = "org.jetbrains.kotlinx", name = "kotlinx-coroutines-test", version.ref = "kotlinxCoroutines" }
 kotlin-gradle-plugin = { group = "org.jetbrains.kotlin", name = "kotlin-gradle-plugin", version.ref = "kotlinGradlePlugin" }
 androidx-compose-material3 = { group = "androidx.compose.material3", name = "material3" }
 androidx-compose-foundation = { group = "androidx.compose.foundation", name = "foundation" }

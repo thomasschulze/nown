@@ -150,8 +150,17 @@ so a blocked app next to it stays blocked.
   confirmation with revalidation, end, emergency unlock, expiry, autostart
   review, onboarding completion, selection cleanup). Methods return typed
   results such as `StartConfirmation`; navigation stays in `NownUiState`.
-  `NownApp` renders, navigates and refreshes on resume through `refresh`. Expensive package-manager work (app list with icons, selection
-  cleanup) runs on `Dispatchers.IO`. The one-second ticker runs only while a
+  What the screens show comes from one observable `NownAppState`
+  (`NownAppController.state`). It is read again after every committed write
+  (`PreferencesDataSource.revision`, raised by the UI, both services and
+  pairing alike) and after every `refreshSystem()`, which `MainActivity` calls
+  on resume, on new intents, on NFC adapter changes and after system screens
+  return, because permissions, NFC, battery settings and installed apps change
+  without telling Nown. Reads run on `Dispatchers.Default` and only while the
+  UI is started (`collectAsStateWithLifecycle`), so the blocker's writes in the
+  background cost nothing. `NownApp` renders and navigates and never triggers
+  a refresh after its own changes. Expensive package-manager work (app list
+  with icons, selection cleanup) runs on `Dispatchers.IO`. The one-second ticker runs only while a
   session exists and ticks where the remaining whole seconds change
   (`FocusSession.millisUntilNextSecondAt`).
 

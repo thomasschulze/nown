@@ -11,7 +11,15 @@ import com.nown.app.domain.model.ProtectionStatus
 import com.nown.app.domain.model.UnusedAppRestrictionsState
 import com.nown.app.domain.usecase.StartSessionDestination
 import com.nown.app.session.SessionRuntimeCoordinator
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.update
 
 /** Outcome of confirming the start dialog. */
 sealed interface StartConfirmation {
@@ -20,6 +28,25 @@ sealed interface StartConfirmation {
 
     data class Started(val session: FocusSession) : StartConfirmation
 }
+
+/**
+ * What the main UI shows from storage and the system, read together.
+ *
+ * [systemRevision] counts [NownAppController.refreshSystem] calls. Work that
+ * depends on the system but is not part of this state (dropping uninstalled
+ * apps from the selection, reloading the app list, a pending puck request) is
+ * keyed on it.
+ */
+data class NownAppState(
+    val selectedPackages: Set<String>,
+    val defaultDurationMinutes: Int,
+    val protection: ProtectionStatus,
+    /** Also an expired session that is not finished yet; keeps the countdown alive until expiry is handled. */
+    val storedSession: FocusSession?,
+    val stats: FocusStats,
+    val pairedPuckId: String?,
+    val systemRevision: Long,
+)
 
 /**
  * Application actions behind Nown's main UI.
@@ -43,23 +70,54 @@ class NownAppController(
     private val unusedAppRestrictionsMonitor: UnusedAppRestrictionsMonitor,
     /** The phone's name for Settings, e.g. "Redmi Note 13". */
     val deviceName: String,
+    /** Raised by every committed write to Nown's storage, from any thread. */
+    dataRevision: StateFlow<Long>,
+    /** Where [state] reads; protection queries system services. */
+    readDispatcher: CoroutineDispatcher = Dispatchers.Default,
 ) {
+    private val systemRevision = MutableStateFlow(0L)
+
+    /**
+     * Nown's state, read again after every stored change (from the UI, the
+     * services or pairing) and every [refreshSystem]. Reads run on
+     * [readDispatcher] and only while someone collects.
+     */
+    val state: Flow<NownAppState> = combine(dataRevision, systemRevision) { _, system -> readState(system) }
+        .distinctUntilChanged()
+        .flowOn(readDispatcher)
+
+    /**
+     * Reads [state] on the calling thread, as the value to show before the first
+     * emission arrives, so no screen starts with an empty status.
+     */
+    fun currentState(): NownAppState = readState(systemRevision.value)
+
+    /**
+     * Permissions, NFC, battery settings and installed apps change without
+     * telling Nown. Call this whenever they may have changed, e.g. on resume or
+     * after a system dialog returns.
+     */
+    fun refreshSystem() {
+        systemRevision.update { it + 1 }
+    }
+
+    private fun readState(system: Long) = NownAppState(
+        selectedPackages = settingsRepository.selectedPackages(),
+        defaultDurationMinutes = settingsRepository.defaultDurationMinutes(),
+        protection = readProtection(),
+        storedSession = sessionRepository.storedSession(),
+        stats = statsRepository.stats(),
+        pairedPuckId = pairedPuckDisplayId(),
+        systemRevision = system,
+    )
+
     /** Optional Settings recommendation; never gates a session (CLAUDE.md hard rule 3). */
     val unusedAppRestrictions: StateFlow<UnusedAppRestrictionsState> get() = unusedAppRestrictionsMonitor.state
 
     fun initialScreen(): NownScreen =
         if (settingsRepository.onboardingCompleted()) NownScreen.DASHBOARD else NownScreen.ONBOARDING
 
-    fun protection(): ProtectionStatus = readProtection()
-
     fun startDestination(): StartSessionDestination = readStartDestination()
-
-    /** Also an expired session that is not finished yet; keeps the countdown alive until expiry is handled. */
-    fun storedSession(): FocusSession? = sessionRepository.storedSession()
-
-    fun activeSession(nowMillis: Long): FocusSession? = sessionRepository.activeSession(nowMillis)
-
-    fun remainingMillis(nowMillis: Long): Long = sessionRepository.remainingMillis(nowMillis)
 
     fun isSessionActive(): Boolean = sessionRepository.isActive()
 
@@ -84,8 +142,6 @@ class NownAppController(
     /** Finishes a session whose end has passed; true when one was finished. */
     fun finishExpiredSession(nowMillis: Long): Boolean = sessionRuntimeCoordinator.finishExpired(nowMillis)
 
-    fun selectedPackages(): Set<String> = settingsRepository.selectedPackages()
-
     fun setSelectedPackages(packages: Set<String>) {
         settingsRepository.setSelectedPackages(packages)
     }
@@ -101,8 +157,6 @@ class NownAppController(
 
     /** Loads labels and icons: call it off the main thread. */
     fun loadLaunchableApps(): List<InstalledApp> = launchableApps()
-
-    fun defaultDurationMinutes(): Int = settingsRepository.defaultDurationMinutes()
 
     fun setDefaultDurationMinutes(minutes: Int) {
         settingsRepository.setDefaultDurationMinutes(minutes)
@@ -124,10 +178,6 @@ class NownAppController(
     fun completeOnboarding() {
         settingsRepository.setOnboardingCompleted(true)
     }
-
-    fun stats(): FocusStats = statsRepository.stats()
-
-    fun pairedPuckId(): String? = pairedPuckDisplayId()
 
     fun refreshUnusedAppRestrictions() {
         unusedAppRestrictionsMonitor.refresh()

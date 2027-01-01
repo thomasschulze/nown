@@ -29,9 +29,12 @@ becomes a shared component in `core/ui`.
   `AppContainer` or `Context` lookups inside the composable. `app/NownApp.kt`
   wires data and callbacks from `NownAppController`; add new reads or actions
   there, with a case in `NownAppControllerTest`.
-- **Readiness:** take a `ProtectionStatus` (read through
-  `NownAppController.protection()` in `NownApp`). Never pass or recombine raw permission
+- **Readiness:** take a `ProtectionStatus` (`state.protection` from
+  `NownAppController.state` in `NownApp`). Never pass or recombine raw permission
   flags (hard rule 5).
+- **Stored data:** add new values to `NownAppState`; they update by themselves
+  after every write. Something that changes in the system without a signal needs
+  `refreshSystem()` where Nown learns it may have changed.
 - **Session changes:** expose a callback. `NownApp` calls the controller, which
   goes through `SessionRuntimeCoordinator` (hard rule 6).
 - **Parameter order:** required parameters, then `modifier: Modifier = Modifier`,

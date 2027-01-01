@@ -1,6 +1,5 @@
 package com.nown.app.app
 
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasText
@@ -16,6 +15,7 @@ import com.nown.app.nfc.EnrollResult
 import com.nown.app.nfc.EnrollmentStatus
 import com.nown.app.testing.ComposeUiTest
 import com.nown.app.testing.NownAppHarness
+import com.nown.app.testing.protectionStatus
 import java.util.concurrent.CountDownLatch
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -26,7 +26,6 @@ import org.junit.Test
 /** The start flow through NownApp and its controller: dashboard, confirmation, session or rerouting. */
 class NownAppTest : ComposeUiTest() {
     private val harness = NownAppHarness()
-    private val refresh = mutableIntStateOf(0)
     private val enrollment = mutableStateOf<EnrollmentStatus>(EnrollmentStatus.Idle)
     private var enrollmentCancels = 0
 
@@ -37,7 +36,6 @@ class NownAppTest : ComposeUiTest() {
         setNownContent {
             NownApp(
                 controller = harness.controller,
-                refresh = refresh.intValue,
                 enrollment = enrollment.value,
                 pendingUiAction = null,
                 onPendingUiActionConsume = {},
@@ -50,7 +48,6 @@ class NownAppTest : ComposeUiTest() {
                 onOpenUsageAccessSettings = {},
                 onOpenAppSettings = {},
                 onOpenAutostartSettings = {},
-                onRefresh = { refresh.intValue++ },
             )
         }
     }
@@ -77,6 +74,39 @@ class NownAppTest : ComposeUiTest() {
         compose.onNodeWithText(str(R.string.onboarding_guard_title)).assertExists()
         assertFalse(harness.controller.isSessionActive())
         assertEquals(0, enrollmentCancels)
+    }
+
+    @Test
+    fun `a session finished outside the UI leaves the session screen`() {
+        compose.onNodeWithText(str(R.string.start_focus_fmt)).performClick()
+        confirmStart()
+        compose.onNodeWithText(str(R.string.focus_locked_in)).assertExists()
+
+        // A puck tap or the service's expiry check, while Nown stays open.
+        harness.coordinator.finish()
+
+        compose.onNodeWithText(str(R.string.focus_locked_in)).assertDoesNotExist()
+        compose.onNodeWithText(str(R.string.start_focus_fmt)).assertExists()
+    }
+
+    @Test
+    fun `blocked attempts recorded by the blocker show on the dashboard`() {
+        compose.onNodeWithText("7").assertDoesNotExist()
+
+        repeat(7) { harness.stats.incrementBlockedAttempt() }
+
+        compose.onNodeWithText("7").assertExists()
+    }
+
+    @Test
+    fun `a system change shows after a system refresh`() {
+        // NFC switched off in the system: Nown is not told until it refreshes.
+        harness.protection = protectionStatus(nfcEnabled = false)
+        compose.onNodeWithText(str(R.string.nfc_disabled)).assertDoesNotExist()
+
+        harness.controller.refreshSystem()
+
+        compose.onNodeWithText(str(R.string.nfc_disabled)).assertExists()
     }
 
     @Test
