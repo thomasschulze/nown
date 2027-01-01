@@ -38,7 +38,6 @@ class AppRepositoryTest {
     @Before
     fun startWithoutDefaults() {
         telecom.setDefaultDialerPackage(null)
-        telecom.setSystemDialerPackage(null)
         ShadowTelephony.ShadowSms.setDefaultSmsPackage(null)
         // Like Android: several handlers without a default resolve to the chooser.
         packages.setShouldShowActivityChooser(true)
@@ -54,9 +53,8 @@ class AppRepositoryTest {
 
     @Test
     fun `the preinstalled dialer stays protected next to another default`() {
-        install(PHONE, "Telefon")
-        install(OTHER, "Anrufer")
-        telecom.setSystemDialerPackage(PHONE)
+        install(PHONE, "Telefon", system = true, handles = actionFilter(Intent.ACTION_DIAL))
+        install(OTHER, "Anrufer", handles = actionFilter(Intent.ACTION_DIAL))
         telecom.setDefaultDialerPackage(OTHER)
 
         assertProtected(PHONE)

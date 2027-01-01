@@ -4,13 +4,12 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.ApplicationInfo
 import android.content.pm.PackageManager
-import android.net.Uri
-import android.os.Build
 import android.provider.AlarmClock
 import android.provider.MediaStore
 import android.provider.Settings
 import android.provider.Telephony
 import android.telecom.TelecomManager
+import androidx.core.net.toUri
 
 /**
  * Asks Android which apps are the phone, messages, clock, settings, camera, maps
@@ -23,21 +22,13 @@ import android.telecom.TelecomManager
 class SystemEssentialPackages(private val context: Context) {
     private val packageManager = context.packageManager
 
-    fun read(): Set<String> = buildSet {
-        addAll(lookUp { dialers() })
-        addAll(lookUp { setOfNotNull(Telephony.Sms.getDefaultSmsPackage(context)) })
-        ESSENTIAL_INTENTS.forEach { intent -> addAll(lookUp { handlers(intent) }) }
-        addAll(lookUp { homeLaunchers() })
-    }
-
-    /** One failing system service must not hide what the others answer. */
-    private fun lookUp(query: () -> Set<String>): Set<String> = runCatching(query).getOrDefault(emptySet())
-
-    /** The preinstalled dialer stays essential next to another default: Android falls back to it. */
-    private fun dialers(): Set<String> {
-        val telecom = context.getSystemService(TelecomManager::class.java) ?: return emptySet()
-        val preinstalled = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) telecom.systemDialerPackage else null
-        return setOfNotNull(telecom.defaultDialerPackage, preinstalled)
+    /** One query per kind of app, for [ProtectedPackages]. */
+    val queries: List<() -> Set<String>?> = buildList {
+        // Null also when the phone service does not answer, so it counts as no answer.
+        add { context.getSystemService(TelecomManager::class.java)?.defaultDialerPackage?.let(::setOf) }
+        add { Telephony.Sms.getDefaultSmsPackage(context)?.let(::setOf) }
+        ESSENTIAL_INTENTS.forEach { intent -> add { handlers(intent) } }
+        add { homeLaunchers() }
     }
 
     /**
@@ -61,10 +52,12 @@ class SystemEssentialPackages(private val context: Context) {
     private companion object {
         // Keep in step with <queries> in the manifest.
         val ESSENTIAL_INTENTS = listOf(
+            // The preinstalled phone app stays essential next to another default.
+            Intent(Intent.ACTION_DIAL),
             Intent(Settings.ACTION_SETTINGS),
             Intent(AlarmClock.ACTION_SHOW_ALARMS),
             Intent(MediaStore.INTENT_ACTION_STILL_IMAGE_CAMERA),
-            Intent(Intent.ACTION_VIEW, Uri.parse("geo:0,0")),
+            Intent(Intent.ACTION_VIEW, "geo:0,0".toUri()),
         )
     }
 }

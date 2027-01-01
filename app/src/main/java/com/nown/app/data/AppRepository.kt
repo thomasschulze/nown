@@ -17,7 +17,7 @@ data class InstalledApp(val app: LaunchableApp, val icon: Bitmap?)
 class AppRepository(private val context: Context) {
     private val protectedPackages = ProtectedPackages(
         ownPackage = context.packageName,
-        readFromSystem = SystemEssentialPackages(context)::read,
+        systemQueries = SystemEssentialPackages(context).queries,
         refreshExecutor = Dispatchers.IO.asExecutor(),
         elapsedRealtime = SystemClock::elapsedRealtime,
     )

@@ -75,9 +75,8 @@ fun NownApp(
     }
 
     // Drop selected apps that were uninstalled or became protected. Querying the
-    // package manager (and resolving labels for protected apps) is slow, so it runs
-    // off the main thread; the result is applied only if the selection did not
-    // change in the meantime.
+    // package manager is slow, so it runs off the main thread; the result is applied
+    // only if the selection did not change in the meantime.
     LaunchedEffect(state.systemRevision) {
         val snapshot = selected
         val cleaned = withContext(Dispatchers.IO) { controller.cleanSelection(snapshot) }

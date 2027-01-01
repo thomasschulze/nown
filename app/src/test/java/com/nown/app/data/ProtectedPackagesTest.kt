@@ -7,15 +7,19 @@ import org.junit.Test
 
 class ProtectedPackagesTest {
     private var system = setOf(PHONE)
+    private var otherQuery: () -> Set<String>? = { emptySet() }
     private var reads = 0
     private var now = 0L
     private val background = ArrayDeque<Runnable>()
     private val protectedPackages = ProtectedPackages(
         ownPackage = "com.nown.app",
-        readFromSystem = {
-            reads++
-            system
-        },
+        systemQueries = listOf(
+            {
+                reads++
+                system
+            },
+            { otherQuery() },
+        ),
         refreshExecutor = background::addLast,
         elapsedRealtime = { now },
     )
@@ -70,8 +74,29 @@ class ProtectedPackagesTest {
         assertTrue(GAME in protectedPackages)
     }
 
+    @Test
+    fun `a query without an answer keeps its last one and does not hide the others`() {
+        otherQuery = { setOf(SMS) }
+        assertTrue(SMS in protectedPackages)
+
+        listOf<() -> Set<String>?>({ null }, { error("service died") }).forEach { failing ->
+            otherQuery = failing
+            system = setOf(GAME)
+            protectedPackages.refresh()
+
+            assertTrue(SMS in protectedPackages)
+            assertTrue(GAME in protectedPackages)
+            assertFalse(PHONE in protectedPackages)
+        }
+
+        otherQuery = { emptySet() }
+        protectedPackages.refresh()
+        assertFalse(SMS in protectedPackages)
+    }
+
     private companion object {
         const val PHONE = "de.example.telefon"
+        const val SMS = "de.example.nachrichten"
         const val GAME = "de.example.spiel"
     }
 }
