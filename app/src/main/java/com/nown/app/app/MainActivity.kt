@@ -9,31 +9,26 @@ import android.nfc.NfcAdapter
 import android.os.Bundle
 import android.provider.Settings
 import androidx.activity.ComponentActivity
-import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.core.content.ContextCompat
 import androidx.core.content.IntentCompat
-import androidx.core.net.toUri
 import androidx.core.view.WindowCompat
+import com.nown.app.R
 import com.nown.app.core.ui.NownTheme
 import com.nown.app.core.util.NownActions
 import com.nown.app.device.HyperOsSettingsNavigator
+import com.nown.app.device.appDetailsIntent
+import com.nown.app.device.openSettingsPage
 import com.nown.app.domain.model.PendingUiAction
-import com.nown.app.feature.onboarding.NownSplash
 import com.nown.app.nfc.EnrollResult
 import com.nown.app.nfc.NfcAvailability
 import com.nown.app.nfc.NfcTagDispatchGuard
 import com.nown.app.nfc.PuckEnrollment
 import com.nown.app.nfc.vibratePuckSuccess
-import kotlin.time.Duration.Companion.milliseconds
-import kotlinx.coroutines.delay
 
 class MainActivity : ComponentActivity() {
     private val enrollment = PuckEnrollment()
@@ -65,15 +60,15 @@ class MainActivity : ComponentActivity() {
     private fun openUnusedAppSettings() {
         val target = runCatching {
             IntentCompat.createManageUnusedAppRestrictionsIntent(this, packageName)
-        }.getOrElse {
-            Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, "package:$packageName".toUri())
-        }
-        unusedAppSettingsLauncher.launch(target)
+        }.getOrElse { appDetailsIntent() }
+        openSettingsPage(target) { unusedAppSettingsLauncher.launch(it) }
     }
 
     private val container get() = (application as NownApplication).container
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        // The manifest theme is only for the starting window; its logo must not stay behind the UI.
+        setTheme(R.style.Theme_Nown)
         super.onCreate(savedInstanceState)
         captureUiAction(intent)
         nfcAdapter = NfcAdapter.getDefaultAdapter(this)
@@ -81,45 +76,35 @@ class MainActivity : ComponentActivity() {
         WindowCompat.getInsetsController(window, window.decorView).isAppearanceLightNavigationBars = true
 
         setContent {
-            var showSplash by remember { mutableStateOf(true) }
-            LaunchedEffect(Unit) {
-                delay(900.milliseconds)
-                showSplash = false
-            }
-
             NownTheme {
-                if (showSplash) {
-                    // The short splash has no previous page; don't close the app on Back.
-                    BackHandler { }
-                    NownSplash()
-                } else {
-                    nfcAdapter = NfcAdapter.getDefaultAdapter(this)
-                    val enrollmentStatus by enrollment.status.collectAsState()
-                    NownApp(
-                        controller = container.nownAppController,
-                        enrollment = enrollmentStatus,
-                        onEnrollTag = ::beginEnrollment,
-                        onCancelEnrollment = ::cancelEnrollment,
-                        onOpenUnusedAppSettings = ::openUnusedAppSettings,
-                        onOpenNotificationSettings = {
-                            startActivity(
-                                Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
-                                    .putExtra(Settings.EXTRA_APP_PACKAGE, packageName),
-                            )
-                        },
-                        onOpenNfcSettings = { startActivity(Intent(Settings.ACTION_NFC_SETTINGS)) },
-                        onOpenAccessibilitySettings = { startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) },
-                        onOpenUsageAccessSettings = { startActivity(Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS)) },
-                        pendingUiAction = pendingUiAction.value,
-                        onPendingUiActionConsume = { pendingUiAction.value = null },
-                        onOpenAppSettings = {
-                            startActivity(HyperOsSettingsNavigator.batteryIntent(this))
-                        },
-                        onOpenAutostartSettings = {
-                            startActivity(HyperOsSettingsNavigator.autostartIntent(this))
-                        },
-                    )
-                }
+                nfcAdapter = NfcAdapter.getDefaultAdapter(this)
+                val enrollmentStatus by enrollment.status.collectAsState()
+                NownApp(
+                    controller = container.nownAppController,
+                    enrollment = enrollmentStatus,
+                    onEnrollTag = ::beginEnrollment,
+                    onCancelEnrollment = ::cancelEnrollment,
+                    onOpenUnusedAppSettings = ::openUnusedAppSettings,
+                    onOpenNotificationSettings = {
+                        openSettingsPage(
+                            Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+                                .putExtra(Settings.EXTRA_APP_PACKAGE, packageName),
+                        )
+                    },
+                    onOpenNfcSettings = { openSettingsPage(Intent(Settings.ACTION_NFC_SETTINGS)) },
+                    onOpenAccessibilitySettings = {
+                        openSettingsPage(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
+                    },
+                    onOpenUsageAccessSettings = { openSettingsPage(Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS)) },
+                    pendingUiAction = pendingUiAction.value,
+                    onPendingUiActionConsume = { pendingUiAction.value = null },
+                    onOpenAppSettings = {
+                        openSettingsPage(HyperOsSettingsNavigator.batteryIntent(this))
+                    },
+                    onOpenAutostartSettings = {
+                        openSettingsPage(HyperOsSettingsNavigator.autostartIntent(this))
+                    },
+                )
             }
         }
     }

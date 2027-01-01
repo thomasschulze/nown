@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!--
+        What Android shows while MainActivity starts: the logo on the app background.
+        MainActivity switches to Theme.Nown before it draws. This is a style of its own
+        because values-night would win over values-v31 for an entry in Theme.Nown.
+    -->
+    <style name="Theme.Nown.Starting" parent="Theme.Nown">
+        <item name="android:windowBackground">@drawable/splash_window</item>
+    </style>
+</resources>

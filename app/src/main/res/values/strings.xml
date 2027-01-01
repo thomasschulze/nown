@@ -2,7 +2,6 @@
 <resources xmlns:tools="http://schemas.android.com/tools">
     <!-- App & Brand -->
     <string name="app_name">Nown</string>
-    <string name="app_tagline">Own your now.</string>
     <string name="accessibility_service_label">Nown Presence Guard</string>
     <string name="accessibility_description">Detects foreground apps so Nown can gently pause selected distractions during your focus time. Everything stays 100% on your device with no internet access.</string>
     <string name="app_is_locked">%1$s is taking a pause.</string>
@@ -81,9 +80,6 @@
     <string name="open_accessibility_settings">Open Accessibility Settings</string>
     <string name="enable_presence_guard">Enable Presence Guard</string>
     <string name="presence_guard_settings_desc">Detects distracting apps during sessions without reading your messages or what you type.</string>
-    <string name="automation_schedules_title">Routines &amp; Schedules</string>
-    <string name="pro_badge">PRO</string>
-    <string name="pro_supporting">Create recurring mindful routines, connect multiple Nown pucks, and discover deeper insights into your focused time.</string>
 
     <!-- Onboarding -->
     <string name="onboarding_intro_body">Give your attention a little room to breathe.</string>
@@ -161,6 +157,7 @@
 
     <!-- Toasts & Messages -->
     <string name="toast_unrecognized_puck">This isn\'t your connected Nown puck.</string>
+    <string name="toast_settings_page_unavailable">This settings page can\'t be opened from Nown. Look for it in Android settings.</string>
     <string name="msg_no_nfc_hardware">This device doesn\'t have NFC.</string>
     <string name="msg_turn_on_nfc">Turn NFC on, then tap Connect Puck again.</string>
     <string name="msg_hold_nfc_puck">Hold your Nown puck against the back of your phone. Existing NDEF data will be replaced.</string>

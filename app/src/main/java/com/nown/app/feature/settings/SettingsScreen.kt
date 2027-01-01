@@ -254,7 +254,6 @@ fun SettingsScreen(
             item {
                 UnusedAppRestrictionsCard(unusedAppRestrictionsState, onOpenUnusedAppSettings, onRetryUnusedAppCheck)
             }
-            item { ProFeaturesCard() }
         }
     }
 }

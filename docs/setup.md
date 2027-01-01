@@ -19,6 +19,10 @@ In onboarding order:
 During first-run setup a puck tap only brings Nown to the front. It never starts
 a session or leaves the current step.
 
+Nown opens the matching page in Android's settings for a step. If the phone does
+not have that page or blocks it, Nown's own page in Android settings opens
+instead, or a message asks you to look for the setting yourself.
+
 ## HyperOS
 
 Xiaomi, Redmi and POCO phones need both settings before a session can start.

@@ -71,6 +71,7 @@ Kotlin compiler warnings and Android Lint warnings fail the build.
   onboarding, active session including the emergency exit's 60-second wait,
   dashboard and Settings with fake `ProtectionStatus` inputs. They run on the JVM
   inside `testDebugUnitTest`. `ComposeUiTest` is the base class.
+  `MainActivityTest` (in `app/`) starts the real activity with the real container.
 - **Project rules** (`ProjectRulesTest`) read the source tree and fail on
   - package-boundary violations: lower packages using `app`, `core` using feature
     or blocking code, `device` using feature, NFC, blocking or session code,
@@ -78,6 +79,8 @@ Kotlin compiler warnings and Android Lint warnings fail the build.
     the container,
   - Compose types in `domain` or `data`,
   - `PreferenceKeys` or `PreferencesDataSource` outside `data` and `AppContainer`,
+  - activities started with a plain `startActivity` instead of `openSettingsPage`,
+    which handles missing and blocked settings pages,
   - session writes (`save`, `clear`) outside `SessionRuntimeCoordinator`,
   - an `INTERNET` permission in any source manifest, and backup or device-transfer
     rules that do not exclude every data domain.

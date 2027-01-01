@@ -23,6 +23,9 @@ Changes merged since 1.18; the version number has not been raised yet.
 - The emergency exit dialog keeps its countdown across rotation (#14).
 - Duration chips use the theme colors (#15).
 - Optional "Keep Nown ready" recommendation for unused-app restrictions in Settings (#10).
+- Settings no longer advertises "Routines & Schedules – PRO", which never existed.
+- A system settings page that is missing or blocked on a phone no longer crashes Nown. Nown's page in Android settings opens instead, or a short message appears.
+- Nown opens without the fixed 0.9-second splash, which also ran after every rotation and when a puck tap started Nown. Android's own starting screen shows the logo on the app background instead.
 
 ### Architecture and quality
 - The README is a short overview; its details moved to `docs/` (setup, privacy, architecture, UI, development, CI). `CLAUDE.md` is the one place for the project's rules, and `AGENTS.md` points to it.
