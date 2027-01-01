@@ -20,11 +20,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.core.content.ContextCompat
 import androidx.core.content.IntentCompat
-import androidx.core.net.toUri
 import androidx.core.view.WindowCompat
 import com.nown.app.core.ui.NownTheme
 import com.nown.app.core.util.NownActions
 import com.nown.app.device.HyperOsSettingsNavigator
+import com.nown.app.device.appDetailsIntent
+import com.nown.app.device.openSettingsPage
 import com.nown.app.domain.model.PendingUiAction
 import com.nown.app.feature.onboarding.NownSplash
 import com.nown.app.nfc.EnrollResult
@@ -65,10 +66,8 @@ class MainActivity : ComponentActivity() {
     private fun openUnusedAppSettings() {
         val target = runCatching {
             IntentCompat.createManageUnusedAppRestrictionsIntent(this, packageName)
-        }.getOrElse {
-            Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, "package:$packageName".toUri())
-        }
-        unusedAppSettingsLauncher.launch(target)
+        }.getOrElse { appDetailsIntent() }
+        openSettingsPage(target) { unusedAppSettingsLauncher.launch(it) }
     }
 
     private val container get() = (application as NownApplication).container
@@ -102,21 +101,23 @@ class MainActivity : ComponentActivity() {
                         onCancelEnrollment = ::cancelEnrollment,
                         onOpenUnusedAppSettings = ::openUnusedAppSettings,
                         onOpenNotificationSettings = {
-                            startActivity(
+                            openSettingsPage(
                                 Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
                                     .putExtra(Settings.EXTRA_APP_PACKAGE, packageName),
                             )
                         },
-                        onOpenNfcSettings = { startActivity(Intent(Settings.ACTION_NFC_SETTINGS)) },
-                        onOpenAccessibilitySettings = { startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) },
-                        onOpenUsageAccessSettings = { startActivity(Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS)) },
+                        onOpenNfcSettings = { openSettingsPage(Intent(Settings.ACTION_NFC_SETTINGS)) },
+                        onOpenAccessibilitySettings = {
+                            openSettingsPage(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
+                        },
+                        onOpenUsageAccessSettings = { openSettingsPage(Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS)) },
                         pendingUiAction = pendingUiAction.value,
                         onPendingUiActionConsume = { pendingUiAction.value = null },
                         onOpenAppSettings = {
-                            startActivity(HyperOsSettingsNavigator.batteryIntent(this))
+                            openSettingsPage(HyperOsSettingsNavigator.batteryIntent(this))
                         },
                         onOpenAutostartSettings = {
-                            startActivity(HyperOsSettingsNavigator.autostartIntent(this))
+                            openSettingsPage(HyperOsSettingsNavigator.autostartIntent(this))
                         },
                     )
                 }

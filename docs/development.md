@@ -78,6 +78,8 @@ Kotlin compiler warnings and Android Lint warnings fail the build.
     the container,
   - Compose types in `domain` or `data`,
   - `PreferenceKeys` or `PreferencesDataSource` outside `data` and `AppContainer`,
+  - activities started with a plain `startActivity` instead of `openSettingsPage`,
+    which handles missing and blocked settings pages,
   - session writes (`save`, `clear`) outside `SessionRuntimeCoordinator`,
   - an `INTERNET` permission in any source manifest, and backup or device-transfer
     rules that do not exclude every data domain.

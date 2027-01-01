@@ -3,8 +3,6 @@ package com.nown.app.device
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
-import android.provider.Settings
-import androidx.core.net.toUri
 
 /**
  * Best-effort navigation into HyperOS reliability settings.
@@ -14,7 +12,7 @@ import androidx.core.net.toUri
  * Unsupported OEM routes fall back to Nown's regular app-details page.
  */
 object HyperOsSettingsNavigator {
-    fun batteryIntent(context: Context): Intent = appDetailsIntent(context)
+    fun batteryIntent(context: Context): Intent = context.appDetailsIntent()
 
     fun autostartIntent(context: Context): Intent {
         val candidates = listOf(
@@ -28,11 +26,6 @@ object HyperOsSettingsNavigator {
         )
         return candidates.firstOrNull { intent ->
             intent.resolveActivity(context.packageManager) != null
-        } ?: appDetailsIntent(context)
+        } ?: context.appDetailsIntent()
     }
-
-    private fun appDetailsIntent(context: Context): Intent =
-        Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
-            data = "package:${context.packageName}".toUri()
-        }
 }

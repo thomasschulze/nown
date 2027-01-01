@@ -102,6 +102,15 @@ class ProjectRulesTest {
     }
 
     @Test
+    fun `settings pages open only through openSettingsPage`() {
+        val violations = allKotlinFiles()
+            .filterNot { it.relativePath in ACTIVITY_STARTERS }
+            .flatMap { it.matchesOf(ACTIVITY_START) }
+
+        assertNone("A missing or blocked page crashes a plain startActivity; use openSettingsPage()", violations)
+    }
+
+    @Test
     fun `no manifest requests network access`() {
         val manifests = SOURCE_SETS.listFiles().orEmpty()
             .map { File(it, "AndroidManifest.xml") }
@@ -233,6 +242,12 @@ class ProjectRulesTest {
 
         const val SESSION_COORDINATOR = "session/SessionRuntimeCoordinator.kt"
         val SESSION_MUTATION = Regex("""\b[sS]ession(?:Repository|Store)\??\.(save|clear)\(""")
+
+        // openSettingsPage itself, and the puck tap that opens Nown's own main screen.
+        val ACTIVITY_STARTERS = setOf("device/SettingsPages.kt", "nfc/NfcUnlockActivity.kt")
+        val ACTIVITY_START = Regex(
+            """\bstartActivity(?:ForResult)?\b|^(?!.*openSettingsPage\().*SettingsLauncher\.launch\(.*""",
+        )
 
         const val NETWORK_PERMISSION = "android.permission.INTERNET"
 

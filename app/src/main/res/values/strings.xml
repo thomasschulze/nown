@@ -158,6 +158,7 @@
 
     <!-- Toasts & Messages -->
     <string name="toast_unrecognized_puck">This isn\'t your connected Nown puck.</string>
+    <string name="toast_settings_page_unavailable">This settings page can\'t be opened from Nown. Look for it in Android settings.</string>
     <string name="msg_no_nfc_hardware">This device doesn\'t have NFC.</string>
     <string name="msg_turn_on_nfc">Turn NFC on, then tap Connect Puck again.</string>
     <string name="msg_hold_nfc_puck">Hold your Nown puck against the back of your phone. Existing NDEF data will be replaced.</string>

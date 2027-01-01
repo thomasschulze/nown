@@ -173,6 +173,8 @@ CI runs the pure regression tests on every pull request. They currently lock dow
 - recognizing the paired puck in an NFC dispatch intent (`NfcRepositoryTest`):
   token record among other records, MIME type in any case, foreign tokens and
   missing pairings rejected.
+- opening system settings pages (`SettingsPagesTest`): a missing or blocked page
+  falls back to Nown's app details, then to a message.
 - the session notification content (`SessionNotificationContentTest`): time
   format below and above one hour, profile, and which warning shows which text.
 - the overlay decisions of the blocking engine (`OverlayPolicyTest`): which
@@ -261,6 +263,10 @@ Also verify fresh onboarding still requires and completes puck pairing, and that
 - In Settings, check the puck, permission, device, notifications and optional
   unused-app cards. No card advertises functions Nown does not have. Borders, corners, text wrapping and button positions should match
   main; settings/retry actions must still work.
+- Tap every button in Settings that leads to a system page (accessibility, app
+  activity, battery, autostart, notifications, unused-app setting, and NFC while
+  it is off). Each opens its page, or Nown's page in Android settings where the
+  phone has no such page; Nown never closes.
 - In HyperOS setup, check both requirement cards, including the autostart
   confirmation button. Required setup must still gate Continue as before.
 - During a session, check the early-stop card and the Emergency exit dialog.

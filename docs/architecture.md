@@ -18,7 +18,7 @@ com.nown.app
 │   ├── detector/        # Accessibility and UsageStats foreground detection
 │   ├── policy/          # OverlayPolicy: pure overlay decision rules
 │   └── overlay/         # native block overlay (TYPE_ACCESSIBILITY_OVERLAY)
-├── device/              # device profile, HyperOS navigation, protection reader, unused-app monitor
+├── device/              # device profile, system settings pages, protection reader, unused-app monitor
 ├── diagnostics/         # DeviceDiagnostics: logs in src/debug, empty in src/release
 └── nfc/                 # puck dispatch, tap handling, enrollment guard
 ```
