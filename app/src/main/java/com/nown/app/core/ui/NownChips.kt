@@ -5,12 +5,16 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 
-/** Single-choice chip, e.g. one of several session duration presets. */
+/**
+ * Single-choice chip, e.g. one of several session duration presets. The selected one is
+ * filled with clay like a checked checkbox, so it stands out without relying on its border.
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun NownChoiceChip(text: String, selected: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
@@ -23,8 +27,8 @@ fun NownChoiceChip(text: String, selected: Boolean, onClick: () -> Unit, modifie
         colors = FilterChipDefaults.filterChipColors(
             containerColor = NownChipContainer,
             labelColor = NownInk,
-            selectedContainerColor = NownChipSelectedContainer,
-            selectedLabelColor = NownInk,
+            selectedContainerColor = MaterialTheme.colorScheme.primary,
+            selectedLabelColor = MaterialTheme.colorScheme.onPrimary,
         ),
     )
 }
