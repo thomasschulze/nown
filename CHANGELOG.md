@@ -3,6 +3,11 @@
 Notable changes per app version. Ongoing work is tracked in pull requests; see
 [docs/architecture.md](docs/architecture.md) for the current architecture.
 
+## Unreleased
+
+### Fixed
+- Dialogs and the borders of time and settings buttons use Nown's warm colors instead of Material's default lilac.
+
 ## 1.19 Essential apps and a more reliable setup
 
 Nown pauses distracting apps during a timed session, which you start in the app or

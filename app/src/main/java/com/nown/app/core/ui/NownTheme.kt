@@ -50,6 +50,8 @@ val NownWarningSurface = Color(NownPalette.WarningSurface)
 val NownChipContainer = Color(NownPalette.ChipContainer)
 val NownChipSelectedContainer = Color(NownPalette.ChipSelectedContainer)
 
+// Set every role a Material component can use: an unset one falls back to Material's
+// lilac default. NownThemeTest checks this.
 private val NownLightColors = lightColorScheme(
     primary = NownOrange,
     onPrimary = Color.White,
@@ -59,14 +61,34 @@ private val NownLightColors = lightColorScheme(
     onSecondary = Color.White,
     secondaryContainer = Color(0xFFDCEAE0),
     onSecondaryContainer = NownInk,
+    tertiary = NownWarmAmber,
+    onTertiary = Color.White,
+    tertiaryContainer = NownWarningContainer,
+    onTertiaryContainer = NownInk,
     background = NownBackground,
     onBackground = NownInk,
     surface = NownSurface,
     onSurface = NownInk,
     surfaceVariant = NownSurfaceHigh,
     onSurfaceVariant = NownMuted,
+    // Dialogs, menus and sheets look like cards. Muted and orange text stays readable
+    // (WCAG AA) on all of these, which it would not on NownSurfaceHigh.
+    surfaceContainerLowest = NownSurface,
+    surfaceContainerLow = NownSurface,
+    surfaceContainer = NownSurface,
+    surfaceContainerHigh = NownSurface,
+    surfaceContainerHighest = NownBackground,
+    surfaceBright = NownSurface,
+    surfaceDim = NownSurfaceHigh,
+    inverseSurface = NownInk,
+    inverseOnSurface = NownBackground,
+    inversePrimary = NownWarningContainer,
     outline = NownBorder,
+    outlineVariant = NownBorder,
     error = Color(0xFFA54136),
+    onError = Color.White,
+    errorContainer = NownWarningContainer,
+    onErrorContainer = NownInk,
 )
 
 private val NownTypography = Typography(

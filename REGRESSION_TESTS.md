@@ -296,6 +296,9 @@ Also verify fresh onboarding still requires and completes puck pairing, and that
   never "NFC off" with an NFC button.
 - Dashboard "Start focus" and the onboarding primary button keep their size and
   color; with large fonts their labels wrap instead of being clipped.
+- No lilac anywhere: the start, end and Emergency exit dialogs are cream like the
+  cards, also behind the locked "End Session" button. The borders of the time
+  buttons and of the outlined buttons in Settings and HyperOS setup are beige.
 - All cards share 18 dp inner padding (HyperOS setup cards were 16 dp, the
   early-stop card 20 dp). Content must still fit without awkward wrapping.
 - Onboarding: the back arrow sits at the leading edge before the logo, as in
