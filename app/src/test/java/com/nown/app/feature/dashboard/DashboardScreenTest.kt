@@ -1,6 +1,8 @@
 package com.nown.app.feature.dashboard
 
 import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.assertIsNotSelected
+import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -18,11 +20,18 @@ class DashboardScreenTest : ComposeUiTest() {
     private var openedSettings = 0
     private var choseApps = 0
     private var duration: Int? = null
+    private val presets = listOf(
+        R.string.preset_15_min,
+        R.string.preset_45_min,
+        R.string.preset_1_hour,
+        R.string.preset_2_hours,
+        R.string.preset_8_hours,
+    )
 
-    private fun showDashboard(protection: ProtectionStatus = protectionStatus()) = setNownContent {
+    private fun showDashboard(protection: ProtectionStatus = protectionStatus(), minutes: Int = 60) = setNownContent {
         DashboardScreen(
             state = DashboardUiState(
-                durationMinutes = 60,
+                durationMinutes = minutes,
                 selectedCount = 2,
                 protection = protection,
                 tagDisplayId = null,
@@ -56,6 +65,22 @@ class DashboardScreenTest : ComposeUiTest() {
         compose.onNodeWithText(str(R.string.preset_15_min)).performClick()
 
         assertEquals(15, duration)
+    }
+
+    @Test
+    fun `only the chosen preset is announced as selected`() {
+        showDashboard(minutes = 45)
+
+        presets.filter { it != R.string.preset_45_min }
+            .forEach { compose.onNodeWithText(str(it)).assertIsNotSelected() }
+        compose.onNodeWithText(str(R.string.preset_45_min)).assertIsSelected()
+    }
+
+    @Test
+    fun `a custom time selects no preset`() {
+        showDashboard(minutes = 50)
+
+        presets.forEach { compose.onNodeWithText(str(it)).assertIsNotSelected() }
     }
 
     @Test

@@ -4,8 +4,8 @@ import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.luminance
 import com.nown.app.testing.ComposeUiTest
+import com.nown.app.testing.contrast
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -54,9 +54,4 @@ class NownThemeTest : ComposeUiTest() {
     private fun rolesOf(scheme: ColorScheme): Map<String, Color> = ColorScheme::class.java.methods
         .filter { it.name.startsWith("get") && it.returnType == Long::class.javaPrimitiveType && "Fixed" !in it.name }
         .associate { it.name.removePrefix("get").substringBefore('-') to Color((it.invoke(scheme) as Long).toULong()) }
-
-    private fun contrast(a: Color, b: Color): Float {
-        val (dark, light) = listOf(a.luminance(), b.luminance()).sorted()
-        return (light + 0.05f) / (dark + 0.05f)
-    }
 }

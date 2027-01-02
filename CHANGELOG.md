@@ -3,11 +3,6 @@
 Notable changes per app version. Ongoing work is tracked in pull requests; see
 [docs/architecture.md](docs/architecture.md) for the current architecture.
 
-## Unreleased
-
-### Fixed
-- Dialogs and the borders of time and settings buttons use Nown's warm colors instead of Material's default lilac.
-
 ## 1.19 Essential apps and a more reliable setup
 
 Nown pauses distracting apps during a timed session, which you start in the app or
@@ -26,6 +21,7 @@ covered with tests.
 - Nown opens without its fixed 0.9-second splash, which also ran after every rotation and when a puck tap started Nown. Android's own starting screen shows the logo instead.
 - The session notification appears at once instead of up to 10 seconds after the start (#28).
 - Changes made by a running session or by pairing a puck show at once while Nown is open.
+- The selected time on the start screen is filled with clay instead of slightly lighter, so it is clear at a glance.
 - "Choose apps" shows the list at once when opened again, and marks launchers as always available.
 
 ### Fixed
@@ -37,6 +33,7 @@ covered with tests.
 - The countdown in the app no longer trails the session notification by up to a second, and an expired session ends on time.
 - A system settings page that is missing or blocked on a phone no longer crashes Nown. Nown's page in Android settings opens instead, or a short message appears.
 - The session screen uses the singular for one paused app (#36).
+- Dialogs and the borders of the time buttons and of the buttons in Settings and HyperOS setup use Nown's warm colors instead of Material's default lilac.
 - Settings no longer advertises "Routines & Schedules – PRO", which never existed.
 
 ### Privacy
